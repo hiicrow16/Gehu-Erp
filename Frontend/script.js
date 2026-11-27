@@ -680,8 +680,20 @@ const STORE_ICONS = STORE_FALLBACK_PRODUCTS.reduce((map, p) => {
   return map;
 }, {});
 
-const STORE_CATEGORIES = ["All", "Dress", "Stationery", "Pens", "Books", "Clothes"];
-const STORE_COLOR_HEX = { Black: "#14161c", White: "#f4f4f4", Navy: "#1f2f6b", Grey: "#8b909a", Red: "#c62828", Blue: "#1e5bd8" };
+// Category tabs come from the live products (the admin can add/rename categories), in shop order.
+function storeCategories() {
+  const seen = [];
+  storeProducts.forEach(p => { if (p.category && !seen.includes(p.category)) seen.push(p.category); });
+  return ["All", ...seen];
+}
+// Photos uploaded by the admin are served by the backend ("/api/store/images/..."); make them absolute.
+function storeAsset(u) {
+  if (!u) return "";
+  if (/^(https?:|data:)/i.test(u)) return u;
+  if (u.startsWith("/api/")) return String(API).replace(/\/api\/?$/, "") + u;
+  return u;
+}
+const STORE_COLOR_HEX = { Black: "#14161c", White: "#f4f4f4", Navy: "#1f2f6b", Grey: "#8b909a", Red: "#c62828", Blue: "#1e5bd8", Green: "#2e7d32", Yellow: "#f2c200", Maroon: "#6d1a2b", Orange: "#ef6c00", Pink: "#e07aa5", Purple: "#6a3fa0", Brown: "#6d4c41", Beige: "#d9c9a8", Silver: "#b8bcc4", Gold: "#c9a227" };
 const STORE_MAX_QTY = 50;       // must match the limit in Backend/lib/pricing.js
 const STORE_RECENT_MAX = 6;
 
@@ -722,11 +734,12 @@ function variantText(size, color) {
   return [size, color].filter(Boolean).join(", ");
 }
 function productVisual(p, big) {
+  const icon = escapeStoreHtml(p.icon || "🛍️");
   if (p.image) {
-    return `<img src="${escapeStoreHtml(p.image)}" alt="${escapeStoreHtml(p.name)}" loading="lazy"
-      onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${p.icon || "🛍️"}'}))">`;
+    return `<img src="${escapeStoreHtml(storeAsset(p.image))}" alt="${escapeStoreHtml(p.name)}" loading="lazy" data-icon="${icon}"
+      onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:this.dataset.icon}))">`;
   }
-  return `<span>${p.icon || "🛍️"}</span>`;
+  return `<span>${icon}</span>`;
 }
 
 let storeToastTimer;
@@ -757,12 +770,14 @@ async function loadStoreProducts() {
   try {
     const res = await fetch(`${API}/store/items`);
     const data = await res.json();
-    storeProducts = data.success && data.items.length
-      ? data.items.map(p => ({ ...p, icon: STORE_ICONS[p.id] || "🛍️" }))
-      : STORE_FALLBACK_PRODUCTS;
+    if (!data.success) throw new Error("store unavailable");
+    // The admin manages the catalog, so an empty list really means "nothing on sale right now".
+    storeProducts = data.items.map(p => ({ ...p, icon: p.icon || STORE_ICONS[p.id] || "🛍️" }));
+    applyStoreSettings(data.settings || {});
   } catch (err) {
-    storeProducts = STORE_FALLBACK_PRODUCTS;
+    storeProducts = STORE_FALLBACK_PRODUCTS; // backend unreachable: show the built-in list (ordering will fail with a clear message)
   }
+  if (storeActiveCategory !== "All" && !storeCategories().includes(storeActiveCategory)) storeActiveCategory = "All";
 
   pruneStoreCart();
   renderStoreFilters();
@@ -770,6 +785,22 @@ async function loadStoreProducts() {
   renderStoreRecent();
   saveStoreCart(getStoreCart());
   refreshStoreQuote();
+}
+
+// Notice banner + UPI QR image, both editable by the admin (Store Manager > Settings).
+function applyStoreSettings(st) {
+  const notice = document.getElementById("storeNotice");
+  if (notice) {
+    notice.textContent = st.notice || "";
+    notice.hidden = !st.notice;
+  }
+  const qr = document.querySelector(".store-qr-img");
+  if (qr && st.upiQr) qr.src = storeAsset(st.upiQr);
+  const upi = document.getElementById("storeUpiId");
+  if (upi) {
+    upi.textContent = st.upiId ? `UPI ID: ${st.upiId}` : "";
+    upi.hidden = !st.upiId;
+  }
 }
 
 /* ---------- cart ----------
@@ -911,7 +942,7 @@ function renderStoreCartItems() {
     row.dataset.key = key;
     row.innerHTML = `
       <div class="info">
-        <h5>${product.icon || "🛍️"} ${escapeStoreHtml(product.name)}</h5>
+        <h5>${escapeStoreHtml(product.icon || "🛍️")} ${escapeStoreHtml(product.name)}</h5>
         ${vt ? `<em class="store-cart-variant">${escapeStoreHtml(vt)}</em>` : ""}
         <span>${rupee(product.price)} x ${line.qty} = ${rupee(product.price * line.qty)}</span>
       </div>
@@ -1103,7 +1134,7 @@ function renderStoreFilters() {
   const bar = document.getElementById("storeFilterBar");
   if (!bar) return;
   bar.innerHTML = "";
-  STORE_CATEGORIES.forEach(cat => {
+  storeCategories().forEach(cat => {
     const btn = document.createElement("button");
     btn.className = "store-filter-btn" + (!storeWishOnly && cat === storeActiveCategory ? " active" : "");
     btn.innerText = cat;
@@ -1153,7 +1184,8 @@ function renderStoreProducts() {
 
   grid.innerHTML = "";
   if (!filtered.length) {
-    grid.innerHTML = `<div class="store-empty-note">${storeWishOnly && !search
+    grid.innerHTML = `<div class="store-empty-note">${!storeProducts.length ? "The store has no items on sale right now. Please check back soon."
+      : storeWishOnly && !search
       ? "Your wishlist is empty. Tap the ♡ on any item to save it for later."
       : "No items match your search."}</div>`;
     return;

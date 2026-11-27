@@ -28,6 +28,7 @@
         '<div class="nud-head"><b>' + esc(name) + '</b><span>' + esc(LABEL[role] || role) + '</span></div>' +
         (dash ? '<a href="' + dash + '">' + (role === "admin" ? "Admin Dashboard" : role === "faculty" ? "Faculty Portal" : "My Dashboard") + '</a>'
               : '<span class="nud-note">Faculty dashboard coming soon</span>') +
+        (role === "admin" ? '<a href="admin-store.html">Store Manager</a>' : '') +
         '<button type="button" id="navLogout">Logout</button>' +
       '</div>';
     var drop = document.getElementById("navUserDrop");

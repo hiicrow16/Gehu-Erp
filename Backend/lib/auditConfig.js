@@ -51,7 +51,7 @@ const audited = {
   }),
   store: auditMutations("Order", {
     snap: { orders: plainModel(Order) }, fields: { orders: ["status", "paymentStatus", "refundStatus"] },
-    label: (o) => o.customerName || "", entityMap: { stock: "Stock" },
+    label: (o) => o.customerName || o.name || o.code || "", entityMap: { stock: "Stock", products: "Product", coupons: "Coupon", settings: "StoreSettings", categories: "Product" },
     skip: (req) => req.method === "POST" && (req.path === "/orders" || req.path === "/quote"),
   }),
   academics: auditMutations("Academics", {

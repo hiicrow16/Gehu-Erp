@@ -28,15 +28,47 @@ h3{margin:18px 0 6px;font-size:15px}
 .act{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.hint{font-size:12px;color:var(--mut);margin-top:6px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:30}
 td input[type=number]{width:84px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.chip{border:1px solid #dfe5f1;background:#f7f9fd;border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer}.chip:hover{border-color:var(--blue);color:var(--blue)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.pc{border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;background:#fff}.pc.off{opacity:.6}
+.pimg{height:150px;background:#eef1f7;display:flex;align-items:center;justify-content:center;font-size:54px;overflow:hidden;position:relative}.pimg img{width:100%;height:100%;object-fit:cover}
+.pimg .tag{position:absolute;top:8px;left:8px}
+.pbody{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}.pbody h4{margin:0;font-size:15px;line-height:1.25}.pbody .meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--mut)}
+.pbtns{display:flex;gap:6px;margin-top:auto;padding-top:8px;flex-wrap:wrap}.pbtns .btn{padding:6px 10px}
+.f label{display:block;font-size:12px;font-weight:700;color:var(--mut);margin:14px 0 4px;text-transform:uppercase;letter-spacing:.03em}.f input[type=text],.f input[type=number],.f input[type=date],.f textarea,.f select{width:100%}
+.f textarea{padding:8px 10px;border:1px solid #dfe5f1;border-radius:8px;font:inherit;min-height:80px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.drop{border:2px dashed #c9d3e6;border-radius:14px;height:210px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#f7f9fd;cursor:pointer;font-size:70px;position:relative;transition:.15s}
+.drop.over,.drop:hover{border-color:var(--blue);background:#eef4ff}.drop img{width:100%;height:100%;object-fit:cover}
+.drop .cta{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.78);color:#fff;font-size:12px;padding:4px 12px;border-radius:99px;white-space:nowrap}
+.chk{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:14px}.chk input{width:auto}
+.stick{position:sticky;bottom:-22px;background:#fff;padding:14px 0 6px;margin-top:18px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
+.setcard{max-width:640px}.setcard h3{margin-top:0}.qrbox{width:160px;height:160px;border:1px solid var(--line);border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#f7f9fd;color:var(--mut);font-size:13px;text-align:center}.qrbox img{width:100%;height:100%;object-fit:contain}
+@media(max-width:560px){.row2{grid-template-columns:1fr}}
 </style>
 <script src="config.js"></script>
 </head>
 <body>
-<header><b>Store Manager</b><a href="admin-dashboard.html">&larr; Back to admin</a></header>
+<header><b>Store Manager</b><span><a href="store.html" target="_blank" rel="noopener" style="margin-right:18px">View store &nearr;</a><a href="admin-dashboard.html">&larr; Back to admin</a></span></header>
 <main>
-  <div class="tabs"><button id="tOrders" class="on" onclick="tab('orders')">Orders</button><button id="tStock" onclick="tab('stock')">Stock</button></div>
+  <div class="tabs"><button id="tProducts" class="on" onclick="tab('products')">Products</button><button id="tOrders" onclick="tab('orders')">Orders</button><button id="tStock" onclick="tab('stock')">Stock</button><button id="tCoupons" onclick="tab('coupons')">Coupons</button><button id="tSettings" onclick="tab('settings')">Settings</button></div>
 
-  <div id="vOrders">
+  <div id="vProducts">
+    <div class="stats" id="pStats"></div>
+    <div class="card">
+      <div class="bar">
+        <button class="btn" onclick="openProduct(null)">+ Add product</button>
+        <input id="pQ" placeholder="Search products" style="flex:1;min-width:180px" oninput="drawProducts()">
+        <select id="pCat" onchange="drawProducts()"></select>
+        <button class="btn o" onclick="loadProducts()">Refresh</button>
+      </div>
+      <div class="chips" id="pChips"></div>
+      <div class="hint" style="margin:0 0 10px">Everything here changes the live store straight away. Hidden products stay here but customers can't see or buy them.</div>
+      <div class="pgrid" id="pGrid"></div>
+    </div>
+  </div>
+
+  <div id="vOrders" style="display:none">
     <div class="stats" id="oStats"></div>
     <div class="card">
       <div class="bar">
@@ -58,6 +90,16 @@ td input[type=number]{width:84px}
       <div class="hint">Customers can't buy more than what's in stock. "Add / remove" is safest while orders are coming in (e.g. +50 for a delivery, -2 for damaged items). Cancelled orders put their units back automatically.</div>
     </div>
   </div>
+
+  <div id="vCoupons" style="display:none">
+    <div class="card">
+      <div class="bar"><button class="btn" onclick="openCoupon(null)">+ Add coupon</button><button class="btn o" onclick="loadCoupons()">Refresh</button></div>
+      <div class="scroll"><table><thead><tr><th>Code</th><th>Offer</th><th>Min. order</th><th>Used</th><th>Expires</th><th>Status</th><th></th></tr></thead><tbody id="cBody"></tbody></table></div>
+      <div class="hint">Only one discount applies per order - whichever saves the buyer more (coupon or student discount).</div>
+    </div>
+  </div>
+
+  <div id="vSettings" style="display:none"><div id="setBody"></div></div>
 </main>
 
 <div class="veil" id="veil" onclick="closeD()"></div>
@@ -79,7 +121,37 @@ async function call(path, method = "GET", body) {
   const r = await fetch(API + path, { method, headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("token")}` }, body: body ? JSON.stringify(body) : undefined });
   const d = await r.json().catch(() => ({})); if (!d.success) throw new Error(d.message || "Request failed"); return d;
 }
-function tab(t) { $("vOrders").style.display = t === "orders" ? "" : "none"; $("vStock").style.display = t === "stock" ? "" : "none"; $("tOrders").classList.toggle("on", t === "orders"); $("tStock").classList.toggle("on", t === "stock"); if (t === "stock") loadStock(); }
+const ORIGIN = String(API).replace(/\/api\/?$/, "");
+const asset = u => !u ? "" : /^(https?:|data:|blob:)/i.test(u) ? u : u.startsWith("/api/") ? ORIGIN + u : u;
+// multipart upload (photo / QR). No Content-Type header: the browser adds the boundary.
+async function upload(path, blob, filename, method = "POST") {
+  const fd = new FormData(); fd.append("image", blob, filename);
+  const r = await fetch(API + path, { method, headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }, body: fd });
+  const d = await r.json().catch(() => ({})); if (!d.success) throw new Error(d.message || "Upload failed"); return d;
+}
+// Shrink a chosen picture in the browser before uploading (keeps the store fast and uploads small).
+function shrink(file, max, png) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      URL.revokeObjectURL(url);
+      const k = Math.min(1, max / Math.max(im.width, im.height)), w = Math.round(im.width * k), h = Math.round(im.height * k);
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      const x = c.getContext("2d"); if (!png) { x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); }
+      x.drawImage(im, 0, 0, w, h);
+      c.toBlob(b => b ? resolve(b) : reject(new Error("fail")), png ? "image/png" : "image/jpeg", 0.86);
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); reject(new Error("fail")); };
+    im.src = url;
+  });
+}
+const TABS = ["products", "orders", "stock", "coupons", "settings"];
+const LOADERS = { products: () => loadProducts(), orders: () => loadOrders(), stock: () => loadStock(), coupons: () => loadCoupons(), settings: () => loadSettings() };
+function tab(t) {
+  if (!TABS.includes(t)) t = "products";
+  TABS.forEach(n => { const N = n[0].toUpperCase() + n.slice(1); $("v" + N).style.display = n === t ? "" : "none"; $("t" + N).classList.toggle("on", n === t); });
+  closeD(); history.replaceState(null, "", "#" + t); LOADERS[t]();
+}
 const sc = s => ({ Pending: "a", Processing: "", "Ready for Pickup": "", Completed: "g", Cancelled: "r" }[s] || "m");
 const pc = s => ({ Paid: "g", "Awaiting Verification": "a", Failed: "r", "Pay on Pickup": "m" }[s] || "m");
 
@@ -155,7 +227,185 @@ function setStock(id) { const v = $("set_" + id).value; if (v === "") return toa
 function addStock(id) { const v = $("add_" + id).value; if (v === "") return toast("Enter a number to add (or a negative number to remove)"); stockCall(id, { adjust: Number(v) }, "Stock updated"); }
 function saveLow(id, v) { stockCall(id, { lowStockAt: Number(v) }, "Low-stock level saved"); }
 
-loadOrders();
+/* ---------- PRODUCTS ---------- */
+let products = [], ed = null; // ed = { isNew, p, file, previewUrl, remove }
+const emoji = p => esc(p.icon || "🛍️");
+async function loadProducts() { try { products = (await call("/store/products")).items; } catch (e) { return toast(e.message); } drawProducts(); }
+const cats = () => [...new Set(products.map(p => p.category))];
+function visibleProducts() {
+  const q = $("pQ").value.trim().toLowerCase(), c = $("pCat").value;
+  return products.filter(p => (!c || p.category === c) && (!q || p.name.toLowerCase().includes(q)));
+}
+function drawProducts() {
+  const sel = $("pCat"), cur = sel.value;
+  sel.innerHTML = `<option value="">All categories</option>` + cats().map(c => `<option ${c === cur ? "selected" : ""}>${esc(c)}</option>`).join("");
+  $("pStats").innerHTML = [["Products", products.length], ["Visible in shop", products.filter(p => p.active).length], ["Hidden", products.filter(p => !p.active).length], ["Without a photo", products.filter(p => !p.image).length]]
+    .map(([l, v]) => `<div class="card st"><span>${l}</span><b>${v}</b></div>`).join("");
+  $("pChips").innerHTML = cats().map(c => `<button class="chip" title="Rename this category" data-cat="${esc(c)}">${esc(c)} (${products.filter(p => p.category === c).length}) &#9998;</button>`).join("");
+  const list = visibleProducts();
+  $("pGrid").innerHTML = list.length ? list.map(p => { const [t, c] = level(p); return `<div class="pc ${p.active ? "" : "off"}">
+    <div class="pimg">${p.image ? `<img loading="lazy" src="${esc(asset(p.image))}" alt="" onerror="this.remove()">` : ""}${p.image ? "" : emoji(p)}${p.active ? "" : '<span class="pill m tag">Hidden</span>'}</div>
+    <div class="pbody"><h4>${esc(p.name)}</h4>
+      <div class="meta"><span class="pill m">${esc(p.category)}</span><b style="color:var(--ink);font-size:14px">${rs(p.price)}</b></div>
+      <div class="meta"><span class="pill ${c}">${p.stock} in stock</span><span>${p.sold} sold</span></div>
+      <div class="pbtns"><button class="btn" data-edit="${esc(p.productId)}">Edit</button><button class="btn o" data-tog="${esc(p.productId)}">${p.active ? "Hide" : "Show"}</button><button class="btn o" title="Move earlier" data-mv="${esc(p.productId)}" data-d="-1">&uarr;</button><button class="btn o" title="Move later" data-mv="${esc(p.productId)}" data-d="1">&darr;</button></div></div></div>`; }).join("")
+    : `<div style="color:var(--mut);padding:20px">${products.length ? "No products match." : "No products yet. Click “Add product”."}</div>`;
+}
+$("pGrid").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.edit) openProduct(b.dataset.edit); else if (b.dataset.tog) togP(b.dataset.tog); else if (b.dataset.mv) moveP(b.dataset.mv, Number(b.dataset.d));
+});
+$("pChips").addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return; const from = b.dataset.cat;
+  const to = prompt(`Rename category “${from}” to (all its products move; use an existing name to merge):`, from);
+  if (!to || !to.trim() || to.trim() === from) return;
+  try { const d = await call("/store/categories/rename", "POST", { from, to: to.trim() }); toast(`${d.updated} product(s) moved to “${to.trim()}”`); loadProducts(); } catch (er) { toast(er.message); }
+});
+async function togP(id) {
+  const p = products.find(x => x.productId === id);
+  try { await call("/store/products/" + id, "PUT", { active: !p.active }); toast(p.active ? "Hidden from the shop" : "Now visible in the shop"); loadProducts(); } catch (e) { toast(e.message); }
+}
+async function moveP(id, dir) {
+  const vis = visibleProducts(), i = vis.findIndex(p => p.productId === id), j = i + dir; if (j < 0 || j >= vis.length) return;
+  const a = products.indexOf(vis[i]), b = products.indexOf(vis[j]); [products[a], products[b]] = [products[b], products[a]];
+  drawProducts();
+  try { await call("/store/products/reorder", "POST", { order: products.map(p => p.productId) }); } catch (e) { toast(e.message); loadProducts(); }
+}
+function openProduct(id) {
+  const p = id ? products.find(x => x.productId === id) : { name: "", category: "", price: "", description: "", icon: "", sizes: [], colors: [], active: true, stock: 0, lowStockAt: 10, image: "" };
+  ed = { isNew: !id, p, file: null, previewUrl: "", remove: false };
+  $("drawer").innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">${id ? "Edit product" : "Add product"}</h2><button class="btn o" onclick="closeD()">Close</button></div>
+  <div class="f">
+    <label>Photo</label>
+    <div class="drop" id="pf_drop" title="Click or drop a picture here"></div>
+    <input type="file" id="pf_file" accept="image/jpeg,image/png,image/webp" hidden>
+    <div class="act" style="margin-top:8px"><button class="btn o" type="button" onclick="$('pf_file').click()">Choose photo</button><button class="btn d" type="button" id="pf_rm" onclick="rmPhoto()">Remove photo</button></div>
+    <div class="hint">JPG, PNG or WEBP. Large pictures are shrunk automatically. Square photos look best. Without a photo the emoji below is shown.</div>
+    <label>Name *</label><input type="text" id="pf_name" maxlength="80" value="${esc(p.name)}">
+    <div class="row2"><div><label>Category *</label><input type="text" id="pf_cat" maxlength="30" list="pf_cats" value="${esc(p.category)}"><datalist id="pf_cats">${cats().map(c => `<option value="${esc(c)}">`).join("")}</datalist></div>
+    <div><label>Price (₹) *</label><input type="number" id="pf_price" min="0" step="1" value="${esc(p.price)}"></div></div>
+    <div class="row2"><div><label>In stock</label><input type="number" id="pf_stock" min="0" step="1" value="${esc(p.stock)}"></div>
+    <div><label>Low-stock warning at</label><input type="number" id="pf_low" min="0" step="1" value="${esc(p.lowStockAt)}"></div></div>
+    <label>Description</label><textarea id="pf_desc" maxlength="600">${esc(p.description)}</textarea>
+    <div class="row2"><div><label>Sizes (comma separated)</label><input type="text" id="pf_sizes" placeholder="S, M, L, XL" value="${esc(p.sizes.join(", "))}"></div>
+    <div><label>Colors (comma separated)</label><input type="text" id="pf_colors" placeholder="Black, Navy" value="${esc(p.colors.join(", "))}"></div></div>
+    <div class="hint">Leave empty if the product has no sizes / colors. If filled, buyers must choose one. <a href="#" onclick="$('pf_sizes').value='S, M, L, XL, XXL';return false">Use S–XXL</a></div>
+    <label>Emoji (shown when there is no photo)</label><input type="text" id="pf_icon" maxlength="8" value="${esc(p.icon)}" style="width:100px" oninput="setPreview()">
+    <label class="chk"><input type="checkbox" id="pf_active" ${p.active ? "checked" : ""}> Visible in the shop</label>
+    <div class="stick"><button class="btn" id="pf_save" onclick="saveProduct()">${id ? "Save changes" : "Add product"}</button><button class="btn o" onclick="closeD()">Cancel</button>${id ? `<button class="btn d" style="margin-left:auto" onclick="delProduct()">Delete</button>` : ""}</div>
+  </div>`;
+  const drop = $("pf_drop");
+  drop.onclick = () => $("pf_file").click();
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+  drop.ondragleave = () => drop.classList.remove("over");
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); pickPhoto(e.dataTransfer.files[0]); };
+  $("pf_file").onchange = e => { pickPhoto(e.target.files[0]); e.target.value = ""; };
+  setPreview(); $("drawer").classList.add("on"); $("veil").classList.add("on");
+}
+function setPreview() {
+  const url = ed.previewUrl || (!ed.remove && ed.p.image ? asset(ed.p.image) : "");
+  $("pf_drop").innerHTML = url ? `<img src="${esc(url)}" alt="">` : esc($("pf_icon") && $("pf_icon").value || "🛍️");
+  $("pf_drop").insertAdjacentHTML("beforeend", `<span class="cta">${url ? "Click to replace photo" : "Click or drop a photo"}</span>`);
+  $("pf_rm").style.display = url ? "" : "none";
+}
+async function pickPhoto(file) {
+  if (!file) return;
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return toast("Please choose a JPG, PNG or WEBP picture");
+  try {
+    const blob = await shrink(file, 1000, false);
+    if (ed.previewUrl) URL.revokeObjectURL(ed.previewUrl);
+    ed.file = blob; ed.remove = false; ed.previewUrl = URL.createObjectURL(blob); setPreview();
+  } catch (e) { toast("Couldn't read that picture - try another one"); }
+}
+function rmPhoto() { if (ed.previewUrl) URL.revokeObjectURL(ed.previewUrl); ed.file = null; ed.previewUrl = ""; ed.remove = true; setPreview(); }
+async function saveProduct() {
+  const v = id => $(id).value, price = v("pf_price").trim();
+  if (!v("pf_name").trim()) return toast("Enter the product name");
+  if (!v("pf_cat").trim()) return toast("Enter a category");
+  if (price === "" || Number(price) < 0) return toast("Enter a price");
+  const body = { name: v("pf_name").trim(), category: v("pf_cat").trim(), price, description: v("pf_desc"), icon: v("pf_icon"), sizes: v("pf_sizes"), colors: v("pf_colors"), active: $("pf_active").checked, stock: v("pf_stock"), lowStockAt: v("pf_low") };
+  const btn = $("pf_save"); btn.disabled = true; btn.textContent = "Saving...";
+  try {
+    let item = (await (ed.isNew ? call("/store/products", "POST", body) : call("/store/products/" + ed.p.productId, "PUT", body))).item, photoErr = "";
+    try {
+      if (ed.file) { btn.textContent = "Uploading photo..."; item = (await upload("/store/products/" + item.productId + "/image", ed.file, "photo.jpg")).item; }
+      else if (ed.remove && item.image) item = (await call("/store/products/" + item.productId + "/image", "DELETE")).item;
+    } catch (e) { photoErr = e.message; }
+    await loadProducts();
+    if (photoErr) { toast("Saved, but the photo failed: " + photoErr); openProduct(item.productId); } else { toast(ed.isNew ? "Product added" : "Product saved"); closeD(); }
+  } catch (e) { toast(e.message); btn.disabled = false; btn.textContent = ed.isNew ? "Add product" : "Save changes"; }
+}
+async function delProduct() {
+  if (!confirm(`Delete “${ed.p.name}” permanently?\n\nPast orders keep their details. If you only want to stop selling it for now, use Hide instead.`)) return;
+  try { await call("/store/products/" + ed.p.productId, "DELETE"); toast("Product deleted"); closeD(); loadProducts(); } catch (e) { toast(e.message); }
+}
+
+/* ---------- COUPONS ---------- */
+let coupons = [], cpn = null;
+async function loadCoupons() { try { coupons = (await call("/store/coupons")).items; } catch (e) { return toast(e.message); } drawCoupons(); }
+function drawCoupons() {
+  $("cBody").innerHTML = coupons.length ? coupons.map(c => {
+    const offer = c.type === "percent" ? `${c.value}% off${c.maxDiscount ? " (max " + rs(c.maxDiscount) + ")" : ""}` : `${rs(c.value)} off`;
+    const expired = c.expires && new Date(c.expires + "T23:59:59") < new Date();
+    return `<tr><td><b>${esc(c.code)}</b></td><td>${esc(offer)}<br><small style="color:var(--mut)">${esc(c.label)}</small></td><td>${c.minSubtotal ? rs(c.minSubtotal) : "—"}</td>
+      <td>${c.used}${c.maxUses ? " / " + c.maxUses : ""}</td><td>${c.expires ? esc(c.expires) : "Never"}</td>
+      <td><span class="pill ${!c.active ? "m" : expired ? "r" : "g"}">${!c.active ? "Off" : expired ? "Expired" : "Active"}</span>${c.oncePerCustomer ? ' <span class="pill m">1 per customer</span>' : ""}</td>
+      <td style="white-space:nowrap"><button class="btn o" onclick="openCoupon('${esc(c.code)}')">Edit</button> <button class="btn d" onclick="delCoupon('${esc(c.code)}')">Delete</button></td></tr>`;
+  }).join("") : `<tr><td colspan="7" style="color:var(--mut)">No coupons yet.</td></tr>`;
+}
+function openCoupon(code) {
+  const c = code ? coupons.find(x => x.code === code) : { code: "", label: "", type: "percent", value: "", maxDiscount: 0, minSubtotal: 0, oncePerCustomer: false, maxUses: 0, expires: "", active: true };
+  cpn = { isNew: !code, c };
+  $("drawer").innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">${code ? "Edit coupon" : "Add coupon"}</h2><button class="btn o" onclick="closeD()">Close</button></div>
+  <div class="f">
+    <label>Code *</label><input type="text" id="cf_code" maxlength="30" value="${esc(c.code)}" ${code ? "disabled" : ""} placeholder="e.g. WELCOME10" style="text-transform:uppercase">
+    <label>Description shown to buyer *</label><input type="text" id="cf_label" maxlength="100" value="${esc(c.label)}" placeholder="Welcome offer: 10% off">
+    <div class="row2"><div><label>Type</label><select id="cf_type" onchange="cfType()"><option value="percent" ${c.type === "percent" ? "selected" : ""}>Percent off</option><option value="flat" ${c.type === "flat" ? "selected" : ""}>Flat ₹ off</option></select></div>
+    <div><label id="cf_vl">Value *</label><input type="number" id="cf_value" min="1" value="${esc(c.value)}"></div></div>
+    <div class="row2"><div id="cf_maxw"><label>Max discount (₹, 0 = none)</label><input type="number" id="cf_max" min="0" value="${esc(c.maxDiscount || 0)}"></div>
+    <div><label>Minimum order (₹)</label><input type="number" id="cf_min" min="0" value="${esc(c.minSubtotal || 0)}"></div></div>
+    <div class="row2"><div><label>Total uses allowed (0 = unlimited)</label><input type="number" id="cf_uses" min="0" value="${esc(c.maxUses || 0)}"></div>
+    <div><label>Expires (last valid day)</label><input type="date" id="cf_exp" value="${esc(c.expires || "")}"></div></div>
+    <label class="chk"><input type="checkbox" id="cf_once" ${c.oncePerCustomer ? "checked" : ""}> One use per customer (email / student ID)</label>
+    <label class="chk"><input type="checkbox" id="cf_active" ${c.active ? "checked" : ""}> Active</label>
+    <div class="stick"><button class="btn" onclick="saveCoupon()">${code ? "Save changes" : "Add coupon"}</button><button class="btn o" onclick="closeD()">Cancel</button></div></div>`;
+  cfType(); $("drawer").classList.add("on"); $("veil").classList.add("on");
+}
+function cfType() { const pct = $("cf_type").value === "percent"; $("cf_vl").textContent = pct ? "Percent off *" : "Rupees off *"; $("cf_maxw").style.display = pct ? "" : "none"; }
+async function saveCoupon() {
+  const v = id => $(id).value, body = { label: v("cf_label").trim(), type: v("cf_type"), value: v("cf_value"), maxDiscount: v("cf_max"), minSubtotal: v("cf_min"), maxUses: v("cf_uses"), expires: v("cf_exp"), oncePerCustomer: $("cf_once").checked, active: $("cf_active").checked };
+  if (cpn.isNew) body.code = v("cf_code").trim();
+  try { await (cpn.isNew ? call("/store/coupons", "POST", body) : call("/store/coupons/" + cpn.c.code, "PUT", body)); toast("Coupon saved"); closeD(); loadCoupons(); } catch (e) { toast(e.message); }
+}
+async function delCoupon(code) { if (!confirm(`Delete coupon ${code}? Past orders keep their details.`)) return; try { await call("/store/coupons/" + code, "DELETE"); toast("Coupon deleted"); loadCoupons(); } catch (e) { toast(e.message); } }
+
+/* ---------- SETTINGS ---------- */
+async function loadSettings() { try { drawSettings((await call("/store/settings")).settings); } catch (e) { toast(e.message); } }
+function drawSettings(st) {
+  const sd = st.studentDiscount;
+  $("setBody").innerHTML = `
+  <div class="card setcard f"><h3>Store notice</h3><div class="hint" style="margin-top:0">A short message shown at the top of the store page (opening hours, a sale, a delay). Leave empty to hide it.</div>
+    <input type="text" id="st_notice" maxlength="200" value="${esc(st.notice)}" placeholder="e.g. Store closed on Sunday"><div class="act"><button class="btn" onclick="saveNotice()">Save notice</button></div></div>
+  <div class="card setcard f"><h3>Student discount</h3><div class="hint" style="margin-top:0">Applied automatically for logged-in students (not stacked with coupons - the bigger saving wins).</div>
+    <label class="chk" style="margin-top:6px"><input type="checkbox" id="sd_on" ${sd.enabled ? "checked" : ""}> Enabled</label>
+    <div class="row2"><div><label>Percent off</label><input type="number" id="sd_pct" min="0" max="100" value="${esc(sd.percent)}"></div><div><label>Max discount (₹)</label><input type="number" id="sd_max" min="0" value="${esc(sd.maxDiscount)}"></div></div>
+    <div class="act"><button class="btn" onclick="saveSD()">Save discount</button></div></div>
+  <div class="card setcard f"><h3>UPI payment</h3>
+    <label style="margin-top:0">UPI ID (shown under the QR code)</label><input type="text" id="st_upi" maxlength="60" value="${esc(st.upiId)}" placeholder="name@bank"><div class="act"><button class="btn" onclick="saveUpi()">Save UPI ID</button></div>
+    <label>QR code image</label><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div class="qrbox">${st.upiQr ? `<img src="${esc(asset(st.upiQr))}" alt="UPI QR">` : "Using the default placeholder"}</div>
+    <div><input type="file" id="qr_file" accept="image/jpeg,image/png,image/webp" hidden onchange="uploadQr(this)"><button class="btn o" onclick="$('qr_file').click()">${st.upiQr ? "Replace QR" : "Upload your QR"}</button> ${st.upiQr ? '<button class="btn d" onclick="rmQr()">Remove</button>' : ""}
+    <div class="hint">Upload a clear screenshot of your payment QR. Customers scan it at checkout.</div></div></div></div>`;
+}
+async function saveSettings(body, msg) { try { drawSettings((await call("/store/settings", "PUT", body)).settings); toast(msg); } catch (e) { toast(e.message); } }
+const saveNotice = () => saveSettings({ notice: $("st_notice").value }, "Notice saved");
+const saveUpi = () => saveSettings({ upiId: $("st_upi").value }, "UPI ID saved");
+const saveSD = () => saveSettings({ studentDiscount: { enabled: $("sd_on").checked, percent: $("sd_pct").value, maxDiscount: $("sd_max").value } }, "Student discount saved");
+async function uploadQr(inp) {
+  const f = inp.files[0]; inp.value = ""; if (!f) return;
+  if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return toast("Please choose a JPG, PNG or WEBP picture");
+  try { const b = await shrink(f, 900, true); drawSettings((await upload("/store/settings/upi-qr", b, "qr.png")).settings); toast("QR code updated"); } catch (e) { toast(e.message || "Couldn't upload that picture"); }
+}
+async function rmQr() { if (!confirm("Remove your QR code? The default placeholder will be shown.")) return; try { drawSettings((await call("/store/settings/upi-qr", "DELETE")).settings); toast("QR code removed"); } catch (e) { toast(e.message); } }
+
+tab(location.hash.slice(1) || "products");
 </script>
-</body>
-</html>

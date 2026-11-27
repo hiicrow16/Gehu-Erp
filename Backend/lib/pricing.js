@@ -2,21 +2,21 @@
 // real checkout (POST /store/orders) can never disagree. Nothing in this file
 // trusts prices, discounts or totals sent by the browser.
 
-const { findProduct } = require("./storeCatalog");
-const { findCoupon, STUDENT_DISCOUNT } = require("./coupons");
+// The product list, the coupon and the student-discount settings are loaded from the
+// database by the caller (routes/store.js) and passed in, so this file stays pure.
 
 class PricingError extends Error {}
 
 const clean = (v) => (v == null ? "" : String(v).trim());
 
 // Turn the cart sent by the browser into trusted order lines.
-function buildLines(items) {
+function buildLines(items, products) {
   if (!Array.isArray(items) || items.length === 0) throw new PricingError("Cart is empty.");
 
   const lines = [];
   for (const raw of items) {
-    const product = findProduct(raw && raw.productId);
-    if (!product) throw new PricingError(`Unknown product: ${raw && raw.productId}`);
+    const product = products[raw && raw.productId];
+    if (!product) throw new PricingError("One of the items in your cart is no longer available. Please remove it and try again.");
 
     const quantity = Number(raw.quantity);
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 50) {
@@ -26,14 +26,17 @@ function buildLines(items) {
     const size = clean(raw.size);
     const color = clean(raw.color);
 
-    if (product.sizes) {
+    const hasSizes = product.sizes && product.sizes.length > 0;
+    const hasColors = product.colors && product.colors.length > 0;
+
+    if (hasSizes) {
       if (!size) throw new PricingError(`Please choose a size for ${product.name}.`);
       if (!product.sizes.includes(size)) throw new PricingError(`Invalid size for ${product.name}.`);
     } else if (size) {
       throw new PricingError(`${product.name} doesn't come in sizes.`);
     }
 
-    if (product.colors) {
+    if (hasColors) {
       if (!color) throw new PricingError(`Please choose a color for ${product.name}.`);
       if (!product.colors.includes(color)) throw new PricingError(`Invalid color for ${product.name}.`);
     } else if (color) {
@@ -65,29 +68,29 @@ function couponDiscount(coupon, subtotal) {
   return Math.min(amount, subtotal);
 }
 
-// opts: { couponCode, isStudent }
+// opts: { couponCode, isStudent, products (map by id, active only), coupon (already looked up, or null),
+//         student: { enabled, percent, maxDiscount } }
 // Only ONE discount applies: whichever saves the buyer more (no stacking).
 function priceOrder(items, opts = {}) {
-  const lines = buildLines(items);
+  const lines = buildLines(items, opts.products || {});
   const subtotal = lines.reduce((sum, l) => sum + l.price * l.quantity, 0);
 
   let best = { amount: 0, label: "", couponCode: "", student: false };
   let coupon = null;
 
   if (clean(opts.couponCode)) {
-    coupon = findCoupon(opts.couponCode);
+    coupon = opts.coupon || null;
     if (!coupon) throw new PricingError("That coupon code isn't valid.");
     const amount = couponDiscount(coupon, subtotal);
     best = { amount, label: coupon.label, couponCode: coupon.code, student: false };
   }
 
-  if (opts.isStudent) {
-    const amount = Math.min(
-      Math.round((subtotal * STUDENT_DISCOUNT.percent) / 100),
-      STUDENT_DISCOUNT.maxDiscount
-    );
+  const sd = opts.student;
+  if (opts.isStudent && sd && sd.enabled && sd.percent > 0) {
+    let amount = Math.round((subtotal * sd.percent) / 100);
+    if (sd.maxDiscount) amount = Math.min(amount, sd.maxDiscount);
     if (amount > best.amount) {
-      best = { amount, label: STUDENT_DISCOUNT.label, couponCode: "", student: true };
+      best = { amount, label: `Student discount: ${sd.percent}% off`, couponCode: "", student: true };
     }
   }
 

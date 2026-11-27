@@ -2,20 +2,24 @@
 // (stock >= qty), so two buyers can never both take the last unit.
 
 const Stock = require("../models/Stock");
-const { STORE_CATALOG } = require("./storeCatalog");
+const Product = require("../models/Product");
+const catalog = require("./catalog");
 const { PricingError } = require("./pricing");
 
 let seeded = false;
 
-// Create a stock row for any catalog product that doesn't have one yet (starting value from the catalog file).
+// Make sure every product has a stock row (new products created by the admin get theirs
+// straight away; this is only a safety net, starting at 0).
 async function ensureStock() {
   if (seeded) return;
-  await Stock.bulkWrite(
-    STORE_CATALOG.map((p) => ({
-      updateOne: { filter: { productId: p.id }, update: { $setOnInsert: { productId: p.id, stock: p.stock || 0 } }, upsert: true },
-    })),
-    { ordered: false }
-  );
+  await catalog.ensureSeeded();
+  const ids = (await Product.find().select("productId").lean()).map((p) => p.productId);
+  if (ids.length) {
+    await Stock.bulkWrite(
+      ids.map((id) => ({ updateOne: { filter: { productId: id }, update: { $setOnInsert: { productId: id, stock: 0 } }, upsert: true } })),
+      { ordered: false }
+    );
+  }
   seeded = true;
 }
 

@@ -63,6 +63,39 @@ enough chunk that I can build and actually verify it in one pass.
 
 ---
 
+## Store Manager (admin) - added
+
+The college store is now fully managed from the website. Log in as admin, then open
+**Admin Dashboard > Store Manager** (or the account menu > Store Manager) - page: `Frontend/admin-store.html`.
+
+| Tab | What the admin can do |
+|---|---|
+| Products | Add / edit / hide / delete products, **upload, replace or remove the photo**, price, description, sizes, colors, emoji, category (rename categories), reorder what customers see |
+| Orders | Verify payment, move orders through Processing > Ready > Completed, cancel, refunds |
+| Stock | Set / add / remove stock and low-stock warning levels |
+| Coupons | Create, edit, switch off, delete coupons (percent / flat, minimum order, expiry, once per customer, usage limit) |
+| Settings | Store notice banner, student discount, UPI ID and **UPI QR image** |
+
+How it works / things to know:
+
+- Products, coupons and settings now live in MongoDB (`Product`, `Coupon`, `StoreSettings`). The first
+  time the server starts it copies the old built-in list (`lib/storeCatalog.js`, `lib/coupons.js`) into the
+  database **once**; existing stock numbers are kept. After that, editing those files has no effect.
+- Photos are stored **in MongoDB** (`StoreImage`), not on disk, so they survive Render redeploys.
+  They are shrunk in the browser before upload (max 1000 px) and served publicly at `/api/store/images/:id`.
+  Only JPG / PNG / WEBP are accepted (real file signature is checked; SVG is refused). Max 2.5 MB.
+- "Hidden" products disappear from the shop and can't be ordered; deleting a product keeps past orders intact.
+- Prices, discounts and stock are still calculated on the server at checkout - the browser is never trusted.
+- Every admin change is written to the Audit Log (entities: Product, Coupon, StoreSettings, Stock, Order).
+- The store is on the home page too: a "Store" link in the top menu and a live products strip (`Frontend/store-home.js`).
+
+New API (all admin-only unless noted): `GET/POST /api/store/products`, `PUT/DELETE /api/store/products/:id`,
+`POST/DELETE /api/store/products/:id/image`, `POST /api/store/products/reorder`, `POST /api/store/categories/rename`,
+`GET/POST /api/store/coupons`, `PUT/DELETE /api/store/coupons/:code`, `GET/PUT /api/store/settings`,
+`POST/DELETE /api/store/settings/upi-qr`; public: `GET /api/store/items`, `GET /api/store/images/:id`.
+
+---
+
 ## Project structure
 
 ```
