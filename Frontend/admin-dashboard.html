@@ -544,10 +544,22 @@ async function reviewAdmission(id) {
   });
 }
 async function viewAdmDoc(appId, docId) {
-  const r = await fetch(API + "/admissions/" + appId + "/documents/" + docId, { headers: { Authorization: "Bearer " + localStorage.getItem("token") } });
-  if (!r.ok) return toast("Could not load document", 1);
-  const blob = await r.blob();
-  window.open(URL.createObjectURL(blob), "_blank");
+  // Open the tab right away (inside the click) so the browser's pop-up blocker allows it, then fill it in
+  const w = window.open("", "_blank");
+  try {
+    const r = await fetch(API + "/admissions/" + appId + "/documents/" + docId, { headers: { Authorization: "Bearer " + localStorage.getItem("token") } });
+    if (!r.ok) {
+      let msg = "";
+      try { msg = (await r.json()).message || ""; } catch (e) { /* not JSON */ }
+      if (w) w.close();
+      return toast("Could not load document (" + r.status + ")" + (msg ? ": " + msg : ""), 1);
+    }
+    const url = URL.createObjectURL(await r.blob());
+    if (w) w.location.href = url; else window.open(url, "_blank");
+  } catch (e) {
+    if (w) w.close();
+    toast("Could not load document: " + e.message, 1);
+  }
 }
 
 /* ---------- store orders ---------- */
