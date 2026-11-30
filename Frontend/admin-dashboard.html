@@ -138,7 +138,7 @@ const send = (m, path, body) => api(path, { method: m, body: body ? JSON.stringi
 async function load(k, path, prop) { const d = await api(path); if (d.success) S[k] = d[prop]; return d; }
 function toast(msg, bad) { const t = document.createElement("div"); t.className = "toast" + (bad ? " err" : ""); t.textContent = msg; $("#toasts").append(t); setTimeout(() => t.remove(), 3500); }
 const alertBox = (msg, retry) => `<div class="alert"><span>⚠ ${esc(msg)}</span>${retry ? `<button class="btn sm" onclick="${retry}">Retry</button>` : ""}</div>`;
-const table = (heads, rows, empty) => `<div class="tw"><table><thead><tr>${heads.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.length ? rows.map(r => `<tr>${r.map(c => `<td${c.startsWith("<button") ? ' class="act"' : ""}>${c}</td>`).join("")}</tr>`).join("") : `<tr><td class="empty" colspan="${heads.length}">${empty}</td></tr>`}</tbody></table></div>`;
+const table = (heads, rows, empty) => `<div class="tw"><table><thead><tr>${heads.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.length ? rows.map(r => `<tr>${r.map(c => { c = c == null ? "" : String(c); return `<td${c.startsWith("<button") ? ' class="act"' : ""}>${c}</td>`; }).join("")}</tr>`).join("") : `<tr><td class="empty" colspan="${heads.length}">${empty}</td></tr>`}</tbody></table></div>`;
 const sel = (id, label, opts, noBlank, val, extra = "") => `<label>${label}<select id="${id}" name="${id}" ${extra}>${noBlank ? "" : '<option value="">Select…</option>'}${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(val) ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
 const btn = (label, fn, cls = "") => `<button class="btn sm ${cls}" onclick="${fn}">${label}</button>`;
 
@@ -469,7 +469,12 @@ async function viewAtt(id) {
 const ADM_STATUSES = ["Submitted", "Under Review", "Documents Required", "Approved", "Rejected"];
 const admSlug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-");
 let ADM = [];
+// Wrapper: if anything in rendering throws, show an error with Retry instead of hanging on "Loading…"
 async function loadAdmissions() {
+  try { await loadAdmissionsInner(); }
+  catch (e) { console.error(e); $("#sec-admissions").innerHTML = alertBox("Could not display applications: " + e.message, "loadAdmissions()"); }
+}
+async function loadAdmissionsInner() {
   const status = $("#admStatus")?.value || "", q = $("#admQ")?.value || "";
   const el = $("#sec-admissions");
   el.innerHTML = '<p class="empty">Loading…</p>';
@@ -495,7 +500,7 @@ async function loadAdmissions() {
       esc(a.name) + "<br><small style='color:var(--mut)'>" + esc(a.email) + "</small>",
       esc(a.course),
       new Date(a.createdAt).toLocaleDateString(),
-      a.documents.length,
+      String((a.documents || []).length),
       statSel(a),
       btn("Review", `reviewAdmission('${a._id}')`)
     ]), "No applications match.")}`;
@@ -509,7 +514,7 @@ async function reviewAdmission(id) {
   const d = await api("/admissions/" + id);
   if (!d.success) return toast(d.message || "Could not load application", 1);
   const a = d.application;
-  const docsHtml = a.documents.length
+  const docsHtml = (a.documents || []).length
     ? a.documents.map(doc => `<div class="list-item" style="display:flex;justify-content:space-between;align-items:center;padding:6px 0">
         <span>${esc(doc.originalName)} <small style="color:var(--mut)">(${(doc.size / 1024).toFixed(0)} KB)</small></span>
         <button type="button" class="btn sm" onclick="viewAdmDoc('${a._id}','${doc._id}')">View</button></div>`).join("")

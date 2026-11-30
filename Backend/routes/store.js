@@ -16,6 +16,11 @@ const inventory = require("../lib/stock");
 const rules = require("../lib/orderRules");
 const { protect, optionalAuth, authorize } = require("../middleware/auth");
 const { sendOrderSms } = require("../lib/sms");
+const { rateLimit } = require("../lib/rateLimit");
+
+// Each order reserves stock, so an unlimited public checkout lets one bot empty the shelves.
+const orderLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 15, message: "Too many orders from this connection. Please try again later." });
+const trackLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 40, message: "Too many lookups. Please wait a few minutes and try again." });
 
 const DELIVERY_DAYS = 7;
 
@@ -223,7 +228,7 @@ router.post("/quote", optionalAuth, async (req, res) => {
 });
 
 // POST /api/store/orders - public checkout submission (no login required)
-router.post("/orders", optionalAuth, async (req, res) => {
+router.post("/orders", orderLimiter, optionalAuth, async (req, res) => {
   let reserved = null;
   try {
     const { customerName, email, phone, address, studentId, items, paymentMethod, transactionRef, couponCode } = req.body;
@@ -300,7 +305,7 @@ router.post("/orders", optionalAuth, async (req, res) => {
 // GET /api/store/track?orderId=...&studentId=...
 // Public order lookup ("Track Your Order" form). Needs BOTH the order ID and the
 // student ID entered at checkout. Returns status + timeline only, never email/phone/address.
-router.get("/track", async (req, res) => {
+router.get("/track", trackLimiter, async (req, res) => {
   try {
     const { orderId, studentId } = req.query;
     if (!orderId || !studentId) return fail(res, 400, "Enter both your Order ID and Student ID.");

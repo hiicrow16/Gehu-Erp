@@ -3,7 +3,7 @@ const router = express.Router();
 
 const User = require("../models/User");
 const Student = require("../models/Student");
-const { protect, authorize } = require("../middleware/auth");
+const { protect, authorize, forgetUser } = require("../middleware/auth");
 
 // Student logins that no Student profile points to.
 async function findOrphanLogins() {
@@ -227,6 +227,7 @@ router.put("/:id/active", protect, authorize("admin"), async (req, res) => {
     if (!student) return res.status(404).json({ success: false, message: "Student not found" });
     const active = !(req.body.isActive === false || req.body.isActive === "false");
     await User.findByIdAndUpdate(student.user, { isActive: active });
+    forgetUser(student.user); // take effect immediately, not after the auth cache expires
     res.json({ success: true, isActive: active });
   } catch (err) {
     res.status(500).json({ success: false, message: "Could not update the account" });
@@ -240,6 +241,7 @@ router.delete("/:id", protect, authorize("admin"), async (req, res) => {
 
     await Student.deleteOne({ _id: student._id });
     await User.deleteOne({ _id: student.user });
+    forgetUser(student.user);
 
     res.json({ success: true, message: "Student deleted" });
   } catch (err) {

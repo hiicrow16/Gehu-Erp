@@ -5,13 +5,24 @@ const router = express.Router();
 const User = require("../models/User");
 const Student = require("../models/Student");
 const Faculty = require("../models/Faculty");
+const { rateLimit } = require("../lib/rateLimit");
+
+// Slow down password guessing: 10 tries per 15 minutes per IP + username
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: "Too many login attempts. Please wait 15 minutes and try again.",
+  key: (req) => `${req.ip}:${String((req.body && req.body.username) || "").toLowerCase()}`,
+});
 
 // POST /api/auth/login
 // Accepts { username, password }. Verifies against the hashed password in
 // MongoDB (never plain text) and returns a signed JWT.
-router.post("/login", async (req, res) => {
+router.post("/login", loginLimiter, async (req, res) => {
   try {
-    const { username, password } = req.body;
+    // String() so a JSON body like {"username":{"$ne":null}} can't be used as a Mongo query operator
+    const username = String((req.body && req.body.username) || "").trim();
+    const password = String((req.body && req.body.password) || "");
 
     if (!username || !password) {
       return res.status(400).json({ success: false, message: "Username and password are required" });

@@ -2,9 +2,16 @@
   "name": "gehu-portal-frontend",
   "private": true,
   "scripts": {
+    "dev": "node scripts/dev.js",
+    "dev:frontend": "node scripts/dev.js frontend",
+    "dev:backend": "node scripts/dev.js backend",
     "build:help": "esbuild src-home/help-entry.js --bundle --minify --format=iife --target=es2020 --outfile=Frontend/help.min.js",
     "build:home": "esbuild src-home/home.src.js --bundle --minify --format=esm --target=es2020 --outfile=Frontend/home.min.js"
   },
-  "dependencies": { "three": "0.170.0" },
-  "devDependencies": { "esbuild": "^0.24.0" }
+  "dependencies": {
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  }
 }

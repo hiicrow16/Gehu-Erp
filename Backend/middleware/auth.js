@@ -1,4 +1,27 @@
 const jwt = require("jsonwebtoken");
+const User = require("../models/User");
+
+// A JWT stays valid for days, so on its own it can't notice that an admin has since
+// disabled or deleted the account. Check the user still exists and is active, caching
+// the answer briefly so this doesn't add a database query to every single request.
+const ACTIVE_TTL_MS = 30 * 1000;
+const activeCache = new Map(); // userId -> { ok, at }
+
+async function stillActive(userId) {
+  const key = String(userId);
+  const hit = activeCache.get(key);
+  if (hit && Date.now() - hit.at < ACTIVE_TTL_MS) return hit.ok;
+  const user = await User.findById(key).select("isActive").lean();
+  const ok = !!user && user.isActive !== false;
+  if (activeCache.size > 5000) activeCache.clear();
+  activeCache.set(key, { ok, at: Date.now() });
+  return ok;
+}
+
+// Call after disabling/deleting a user so the change takes effect immediately.
+function forgetUser(userId) {
+  activeCache.delete(String(userId));
+}
 
 // Verifies the JWT sent in the Authorization header and attaches the
 // decoded payload ({ id, role, profileId }) to req.user.
@@ -10,13 +33,24 @@ function protect(req, res, next) {
     return res.status(401).json({ success: false, message: "Not authenticated" });
   }
 
+  let payload;
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = payload;
-    next();
+    payload = jwt.verify(token, process.env.JWT_SECRET);
   } catch (err) {
     return res.status(401).json({ success: false, message: "Invalid or expired token" });
   }
+
+  stillActive(payload.id)
+    .then((ok) => {
+      if (!ok) return res.status(401).json({ success: false, message: "This account is disabled or no longer exists" });
+      req.user = payload;
+      next();
+    })
+    .catch((err) => {
+      // Database trouble is not the user's fault: 503 (not 401) so the dashboard doesn't log them out
+      console.error("Auth check failed:", err.message);
+      res.status(503).json({ success: false, message: "Service temporarily unavailable" });
+    });
 }
 
 // Like protect(), but never rejects: a missing, expired or bad token just means
@@ -46,4 +80,4 @@ function authorize(...allowedRoles) {
   };
 }
 
-module.exports = { protect, optionalAuth, authorize };
+module.exports = { protect, optionalAuth, authorize, forgetUser };

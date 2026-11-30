@@ -1,6 +1,7 @@
 # Backend
 Backend/node_modules/
 Backend/.env
+Backend/.env.local
 Backend/uploads/
 
 # OS / editor

@@ -1,5 +1,6 @@
-require("dotenv").config();
+const { isProd, describeDatabase } = require("./config/env"); // loads .env.local (local only) then .env
 const express = require("express");
+require("./lib/asyncSafe"); // forward errors from async route handlers instead of crashing the server
 const cors = require("cors");
 const connectDB = require("./config/db");
 
@@ -24,7 +25,21 @@ const faceRoutes = require("./routes/face");
 const pyqRoutes = require("./routes/pyq");
 const audited = require("./lib/auditConfig");
 
+// Without a real secret every token check fails (or, worse, tokens are signed with "undefined")
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 16) {
+  console.error("JWT_SECRET is missing or too short (use at least 32 random characters). See .env.example.");
+  process.exit(1);
+}
+
+// Log (don't die on) stray promise rejections that slip past the route handlers
+process.on("unhandledRejection", (reason) => console.error("Unhandled rejection:", reason));
+
 const app = express();
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+  res.set("X-Content-Type-Options", "nosniff");
+  next();
+});
 // Render sits behind a proxy; this makes req.ip the visitor's real IP (used by the review spam guard)
 app.set("trust proxy", 1);
 
@@ -34,14 +49,31 @@ const allowedOrigins = (process.env.CLIENT_URL || "")
   .map((o) => o.trim())
   .filter(Boolean);
 
+// While developing, any page served from your own machine / Wi-Fi (localhost, 127.0.0.1, 192.168.x.x)
+// may call the API on whatever port it happens to use (Live Server 5500, serve 3000, ...).
+// On the live server (NODE_ENV=production) ONLY the origins listed in CLIENT_URL are allowed.
+const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$/;
+
 app.use(
   cors({
-    origin: allowedOrigins.length ? allowedOrigins : true,
+    origin: (origin, cb) => {
+      if (!origin) return cb(null, true); // curl, server-to-server, same-origin
+      if (!allowedOrigins.length) return cb(null, true); // CLIENT_URL not set: allow all (as before)
+      if (allowedOrigins.includes(origin)) return cb(null, true);
+      if (!isProd && LOCAL_ORIGIN.test(origin)) return cb(null, true);
+      cb(null, false); // not allowed: browser blocks it, no server error
+    },
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
 app.use(express.json({ limit: "1mb" })); // face enrolment sends a small resized photo
+// A broken JSON body should be a 400, not a generic 500
+app.use((err, req, res, next) => {
+  if (err && err.type === "entity.parse.failed") return res.status(400).json({ success: false, message: "Invalid JSON in request body" });
+  if (err && err.type === "entity.too.large") return res.status(413).json({ success: false, message: "Request body too large" });
+  next(err);
+});
 
 app.get("/", (req, res) =>
   res.json({ success: true, message: "GEHU ERP API. See /api/health for a status check." })
@@ -75,6 +107,10 @@ app.use("/api", (req, res) => {
 
 // Central error handler - never leaks stack traces to the client
 app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  // A malformed id in the URL (e.g. /api/admissions/abc) is the caller's mistake, not a server fault
+  if (err && err.name === "CastError") return res.status(400).json({ success: false, message: "Invalid id or value" });
+  if (err && err.name === "ValidationError") return res.status(400).json({ success: false, message: err.message });
   console.error(err);
   res.status(500).json({ success: false, message: "Internal server error" });
 });
@@ -83,6 +119,17 @@ const PORT = process.env.PORT || 5000;
 
 connectDB().then(() => {
   app.listen(PORT, () => {
+    const db = describeDatabase();
     console.log(`GEHU Backend running on port ${PORT}`);
+    console.log(`  Mode:     ${isProd ? "PRODUCTION (live)" : "development (local)"}`);
+    console.log(`  Database: ${db.host}${db.isLocalDb ? " (local)" : " (remote)"}`);
+    if (!isProd) {
+      console.log(`  Open:     http://localhost:${PORT}/api/health`);
+      if (!db.isLocalDb) {
+        console.warn("  WARNING:  this LOCAL server is connected to a REMOTE database. Anything you add, edit or delete");
+        console.warn("            while testing changes that database. To test safely, set MONGODB_URI in Backend/.env.local");
+        console.warn("            to a local MongoDB (mongodb://127.0.0.1:27017/gehu_erp_local). See .env.local.example.");
+      }
+    }
   });
 });

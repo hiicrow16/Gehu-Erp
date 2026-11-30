@@ -2,7 +2,7 @@
 // Run with:  npm run seed:admin
 // Reads ADMIN_SEED_USERNAME / ADMIN_SEED_PASSWORD from your .env file.
 
-require("dotenv").config({ path: require("path").join(__dirname, "..", ".env") });
+require("../config/env"); // loads .env.local (local only) then .env, same as the server
 const connectDB = require("../config/db");
 const User = require("../models/User");
 

@@ -272,9 +272,39 @@ Uses the photo on each person's **ID card** as their face template — students 
 `<div class="p-photo"><img src="img/programs/btech.webp" alt="Describe the photo" width="1200" height="800" loading="lazy" decoding="async"></div>`
 Hover zoom and spacing are already styled.
 
-**Run locally**
-1. Backend: copy `Backend/.env.example` to `Backend/.env`, fill in real values, then `cd Backend && npm install && npm run dev`.
-2. Frontend: serve the `Frontend/` folder (e.g. `npx serve Frontend` or VS Code Live Server). `Frontend/config.js` sets `API_BASE`; point it at `http://localhost:5000/api` for local work and add your frontend origin to `CLIENT_URL`.
+### Running locally AND live (same code, no edits)
+
+The project now works in both places without changing any file when you switch.
+
+| | Local (your computer) | Live (hiicrow.site + Render) |
+|---|---|---|
+| Frontend | `http://localhost:5500` | hiicrow.site |
+| Backend | `http://localhost:5000` | the Render service |
+| Database | local MongoDB (recommended) | Atlas |
+| Picks API address | automatically, from the page's hostname (`Frontend/config.js`) | automatically |
+| Settings from | `Backend/.env.local`, then `Backend/.env` | Render environment variables |
+
+**One-time local setup**
+1. Install Node 18+ and (recommended) MongoDB Community Server, or make a separate free Atlas database just for testing.
+2. `cd Backend && npm install`
+3. Copy `Backend/.env.local.example` to `Backend/.env.local` and adjust it. The defaults use a local MongoDB.
+   Settings in `.env.local` override `.env`, so your live `.env` can stay untouched.
+4. `npm run seed:admin` (from `Backend/`) to create your local admin login.
+
+**Every time**: from the project root run `npm run dev`. It starts the frontend on port 5500 and the backend on 5000
+(the backend restarts when you edit it). Open `http://localhost:5500`. A small green **LOCAL BACKEND** badge in the
+corner confirms which backend the page is using. Use `npm run dev:frontend` or `npm run dev:backend` to run only one.
+VS Code Live Server also works: any localhost / 127.0.0.1 / 192.168.x.x port is accepted by the backend while developing.
+
+**Going live**: deploy as before. On Render keep `NODE_ENV=production` (already in `render.yaml`) and set `CLIENT_URL`
+to your real site. In production `.env.local` is ignored and only the origins in `CLIENT_URL` can call the API.
+
+**Mixing them**: on a *local* page add `?api=live` to the address to point it at the live backend (the badge turns red,
+because you are then touching real data), and `?api=local` to switch back. The live website ignores this and always uses the live backend.
+
+**Safety note**: if `Backend/.env.local` is missing, the local backend falls back to `.env`, which may point at your
+live database. The startup log then prints `WARNING: this LOCAL server is connected to a REMOTE database`. Don't test
+deletes or edits in that state.
 
 **Test checklist**: nav links and mobile menu; Apply links (`apply.html?course=...`); program finder; notices strip and news list (needs a public notice in the database); Help tabs (FAQ, track order, track admission, ticket, cheat notes); login for student, faculty and admin; open the page with "reduce motion" enabled in the OS and confirm nothing moves.
 
