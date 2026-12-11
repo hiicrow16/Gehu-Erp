@@ -99,4 +99,9 @@ async function sendOrderSms(order) {
   }
 }
 
-module.exports = { sendOrderSms, normalizePhone };
+// True when a provider is configured, so the site only promises an SMS it will actually try to send
+function smsEnabled() {
+  return ["twilio", "fast2sms"].includes((process.env.SMS_PROVIDER || "").toLowerCase());
+}
+
+module.exports = { sendOrderSms, normalizePhone, smsEnabled };

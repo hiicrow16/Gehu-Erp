@@ -1373,13 +1373,13 @@ function buildReceiptHtml(order) {
     </div>`;
 }
 
-function showOrderConfirmation(order) {
+function showOrderConfirmation(order, smsSent) {
   lastStoreReceiptHtml = buildReceiptHtml(order);
   const box = document.getElementById("checkoutSuccess");
   box.innerHTML = `
     <h4>Order placed! 🎉</h4>
     <p>Thank you, ${escapeStoreHtml(order.customerName.split(" ")[0])}! Your package will be delivered within 7 days.
-       We've sent a confirmation SMS to <b>${escapeStoreHtml(order.phone)}</b>.</p>
+       ${smsSent ? `We've sent a confirmation SMS to <b>${escapeStoreHtml(order.phone)}</b>.` : "Save or print the receipt below for your records."}</p>
     ${lastStoreReceiptHtml}
     <div class="receipt-actions">
       <button class="store-checkout-btn" onclick="printStoreReceipt()">Download / Print Receipt</button>
@@ -1563,7 +1563,7 @@ function initCheckoutForm() {
         form.style.display = "none";
         updateStorePaymentUI();
         renderStoreSummary();
-        showOrderConfirmation(data.order);
+        showOrderConfirmation(data.order, data.smsSent);
       } else {
         msg.textContent = data.message || "Could not place order. Please try again.";
         refreshStoreQuote(); // keep the amount on screen honest

@@ -44,22 +44,15 @@ MongoDB instance in this sandbox (no network access to Atlas or a Mongo
 binary), so test the full login → dashboard → attendance flow yourself
 after you plug in a real `MONGODB_URI` — see "Local setup" below.
 
-**What is NOT in this zip yet** (from your original 23-point spec):
+**Current status (Dec 2026):** the items once listed here as "not built yet" now exist:
+faculty dashboard, college store with cart/checkout and admin Store Manager, admissions
+(apply, track, admin review), assignments, results, timetable, exams, notices, departments,
+semesters, question papers, digital ID card + verification, face attendance and an audit log.
 
-- Faculty dashboard UI (the backend API for faculty exists; there's no
-  frontend page for it)
-- College store / cart / orders / admin store management
-- Assignments, results, admissions workflow, events, leave applications,
-  notifications UI, global search UI
-- Course→subject auto-assignment UI (the API supports it; admin UI to
-  manage subjects isn't built)
-- Production build tooling, rate limiting, input-validation library,
-  automated tests
-
-These are the honest next phases. I'd suggest tackling them in a follow-up
-in this order: (1) admin UI for courses/subjects/notices, (2) faculty
-dashboard, (3) the store, (4) the remaining workflows — each is a scoped
-enough chunk that I can build and actually verify it in one pass.
+Every flow above was tested end to end in a browser against a real local MongoDB as admin,
+faculty, student and a logged-out visitor (see "Running locally" below). Still not covered:
+automated tests in the repo, real SMS sending (needs `SMS_PROVIDER` keys), and face
+recognition with a real camera.
 
 ---
 

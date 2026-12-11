@@ -27,16 +27,36 @@ router.post("/", protect, authorize("admin"), async (req, res) => {
       return res.status(400).json({ success: false, message: "username, password, facultyId and name are required" });
     }
 
+    // Check the faculty ID first so a duplicate can't leave a login account behind.
+    if (await Faculty.exists({ facultyId })) {
+      return res.status(409).json({ success: false, message: `Faculty ID "${facultyId}" already exists` });
+    }
+    const existingUser = await User.findOne({ username });
+    if (existingUser) {
+      const orphan = existingUser.role === "faculty" && !(await Faculty.exists({ user: existingUser._id }));
+      if (!orphan) {
+        return res.status(409).json({ success: false, message: `Username "${username}" is already taken` });
+      }
+      // Leftover faculty login with no profile (from an earlier failed attempt): safe to replace.
+      await User.deleteOne({ _id: existingUser._id });
+    }
+
     const user = await User.create({ username, password, role: "faculty" });
-    const faculty = await Faculty.create({
-      user: user._id,
-      facultyId,
-      name,
-      email,
-      phone,
-      department,
-      subjects: subjects || [],
-    });
+    let faculty;
+    try {
+      faculty = await Faculty.create({
+        user: user._id,
+        facultyId,
+        name,
+        email,
+        phone,
+        department,
+        subjects: subjects || [],
+      });
+    } catch (err) {
+      await User.deleteOne({ _id: user._id }); // never leave a login with no faculty profile
+      throw err;
+    }
 
     res.status(201).json({ success: true, faculty });
   } catch (err) {

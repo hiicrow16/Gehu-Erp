@@ -15,7 +15,7 @@ const { priceOrder, PricingError } = require("../lib/pricing");
 const inventory = require("../lib/stock");
 const rules = require("../lib/orderRules");
 const { protect, optionalAuth, authorize } = require("../middleware/auth");
-const { sendOrderSms } = require("../lib/sms");
+const { sendOrderSms, smsEnabled } = require("../lib/sms");
 const { rateLimit } = require("../lib/rateLimit");
 
 // Each order reserves stock, so an unlimited public checkout lets one bot empty the shelves.
@@ -293,7 +293,7 @@ router.post("/orders", orderLimiter, optionalAuth, async (req, res) => {
     // Not awaited on purpose: a slow or failing SMS provider must never delay or break a saved order.
     sendOrderSms(order);
 
-    res.status(201).json({ success: true, order });
+    res.status(201).json({ success: true, order, smsSent: smsEnabled() });
   } catch (err) {
     if (reserved) await inventory.release(reserved).catch((e) => console.error("Stock rollback failed:", e.message));
     if (err instanceof PricingError) return fail(res, 400, err.message);
