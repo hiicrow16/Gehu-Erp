@@ -12,3 +12,5 @@ Thumbs.db
 
 .git.zip
 *.zip
+# Root dev tooling (npm run dev / build scripts)
+node_modules/
