@@ -3,7 +3,7 @@
 const mongoose = require("mongoose");
 const { Schema } = mongoose;
 
-const LEVELS = ["easy", "medium", "hard"];
+const LEVELS = ["easy", "medium", "hard", "extreme"];
 const CATEGORIES = ["flirty", "romantic", "confessions", "fantasy", "funny", "bold"];
 const DAY = 24 * 3600;
 
@@ -13,6 +13,7 @@ const cardFields = {
   level: { type: String, enum: LEVELS, required: true, index: true },
   category: { type: String, enum: CATEGORIES, required: true },
   on: { type: Boolean, default: true },
+  seats: { type: String, enum: ["any", "duo", "group"], default: "any" }, // duo: exactly two players, group: three or more
 };
 const questionSchema = new Schema(cardFields, { timestamps: true });
 const dareSchema = new Schema(cardFields, { timestamps: true });

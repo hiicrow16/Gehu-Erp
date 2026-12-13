@@ -32,12 +32,13 @@ const RULES = [
   [/(\d[\s-]?){8,}|\S+@\S+\.\w+/, "Leave out phone numbers and email addresses."],
   [/\b(minors?|under\s?-?age[d]?|child(ren|hood)?|kids?|toddler|bab(y|ies) (girl|boy)|pre-?teens?|teens?|teenage[rd]?s?|school\s?-?(girl|boy|kid)s?|lolis?|shota|little (girl|boy)s?|jailbait|(?:[1-9]|1[0-7])[\s-]*(?:years?[\s-]*old|y\/?o)\b)/i, "Cards must be about adults only."],
   [/\b(rape[sd]?|rapist|molest\w*|incest\w*|bestial\w*|roofie\w*|non-?consen\w*|forc(e|ed|ing) (him|her|them|someone|somebody|you|me)|against (his|her|their|your) will|passed out|unconscious|drugged?)\b/i, "Everything in this game has to be something people agree to."],
-  [/\b(nudes?|naked|dick ?pics?|sex ?tapes?|strip|undress|get topless|flash (us|your|the)|take off (your|all|his|her) (clothes|shirt|top|pants|underwear|bra)|remove (your|his|her) (clothes|shirt|top|pants|underwear|bra)|(send|show|share) (us |me |everyone )?(an? |your )?(nude|intimate|private|sexy|hot) (pics?|photos?|pictures?|videos?)|masturbat\w*|orgasm for|have sex with|give (him|her|someone) (a )?(blow|hand) ?job|(touch|grope|lick|suck|finger) (his|her|their|your|someone))/i, "No dares that need nudity, intimate pictures or sexual contact."],
+  [/^\W*(please )?(strip|undress|get (naked|topless)|flash|film|record) |\b(send|show|share|post) (us |me |them |everyone |someone )?(an? |your |some )?(nudes?|naked|(intimate|private|sexy|hot|dirty) (pics?|photos?|pictures?|videos?))/i, "No cards that ask for nudity or private pictures."],
+  [/\b(nudes?|naked|dick ?pics?|sex ?tapes?|strip|undress|get topless|flash (us|your|the)|take off (your|all|his|her) (clothes|shirt|top|pants|underwear|bra)|remove (your|his|her) (clothes|shirt|top|pants|underwear|bra)|(send|show|share) (us |me |everyone )?(an? |your )?(nude|intimate|private|sexy|hot) (pics?|photos?|pictures?|videos?)|masturbat\w*|orgasm for|have sex with|give (him|her|someone) (a )?(blow|hand) ?job|(touch|grope|lick|suck|finger) (his|her|their|your|someone))/i, "No dares that need nudity, intimate pictures or sexual contact.", "dare"], // a truth may talk about it, a dare may not ask for it
   [/\b(kill yourself|suicide|self[- ]?harm|cut yourself|choke (yourself|him|her)|cocaine|heroin|meth|bleach|gun|knife)\b/i, "That could hurt someone. Try a safer one."],
 ];
-function checkText(s) { const t = clean(s, 240); need(t.length >= 8, "Write at least a few words."); for (const [r, why] of RULES) need(!r.test(t), why); return t; }
+function checkText(s, kind) { const t = clean(s, 240); need(t.length >= 8, "Write at least a few words."); for (const [r, why, only] of RULES) need((only && only !== kind) || !r.test(t), why); return t; }
 const checkKind = (k) => { need(k === "truth" || k === "dare", "Choose Truth or Dare."); return k; };
-const checkLevel = (l) => { need(LEVELS.includes(l), "Choose Easy, Medium or Hard."); return l; };
+const checkLevel = (l) => { need(LEVELS.includes(l), "Choose Easy, Medium, Hard or Extreme."); return l; };
 function checkNick(s) { const n = clean(s, 16); need(n.length >= 2, "Your nickname needs at least 2 letters."); need(!/https?:|www\./i.test(n), "Choose a different nickname."); return n; }
 
 /* ------------------------------------------------------------------ settings and the card piles */
@@ -47,12 +48,15 @@ function tidySettings(d) {
   return { publicRooms: s.publicRooms === true, privateRooms: s.privateRooms !== false, maxPlayers: n(s.maxPlayers, 2, 6, 6), level: LEVELS.includes(s.level) ? s.level : "easy", expireMinutes: n(s.expireMinutes, 10, 1440, 60), custom: s.custom !== false, skips: n(s.skips, 1, 10, 5), categories: cats.length ? cats : CATEGORIES };
 }
 async function saveSettings(d) { settings = tidySettings({ ...settings, ...d }); await Settings.updateOne({ key: "main" }, { data: settings }, { upsert: true }); return settings; }
-async function loadCards() { const [t, d] = await Promise.all([Question.find({ on: true }).lean(), Dare.find({ on: true }).lean()]), f = (c) => ({ id: String(c._id), text: c.text, level: c.level, category: c.category }); pool.truth = t.map(f); pool.dare = d.map(f); }
+async function loadCards() { const [t, d] = await Promise.all([Question.find({ on: true }).lean(), Dare.find({ on: true }).lean()]), f = (c) => ({ id: String(c._id), text: c.text, level: c.level, category: c.category, seats: c.seats || "any" }); pool.truth = t.map(f); pool.dare = d.map(f); }
 // The starter cards go in once. Cards an admin deletes later stay deleted.
 async function seed() {
-  const s = await Settings.findOneAndUpdate({ key: "main" }, { $setOnInsert: { key: "main", data: DEFAULTS } }, { upsert: true, returnDocument: "after" }); settings = tidySettings(s.data); if (s.seeded >= 1) return;
-  for (const [M, kind] of [[Question, "truth"], [Dare, "dare"]]) await M.bulkWrite(starter.filter((c) => c.kind === kind).map((c) => ({ updateOne: { filter: { key: keyOf(c.text) }, update: { $setOnInsert: { text: c.text, key: keyOf(c.text), level: c.level, category: c.category, on: true } }, upsert: true } })));
-  await Settings.updateOne({ key: "main" }, { seeded: 1 }); console.log(`Truth or Dare: ${starter.length} starter cards added`);
+  const s = await Settings.findOneAndUpdate({ key: "main" }, { $setOnInsert: { key: "main", data: DEFAULTS } }, { upsert: true, returnDocument: "after" }); settings = tidySettings(s.data); const had = s.seeded || 0, latest = Math.max(...starter.map((c) => c.added)); if (had >= latest) return; const add = starter.filter((c) => c.added > had);
+  for (const [M, kind] of [[Question, "truth"], [Dare, "dare"]]) {
+    await M.bulkWrite(add.filter((c) => c.kind === kind).map((c) => ({ updateOne: { filter: { key: keyOf(c.text) }, update: { $setOnInsert: { text: c.text, key: keyOf(c.text), level: c.level, category: c.category, seats: c.seats, on: true } }, upsert: true } })));
+    if (had === 1) await M.updateMany({ key: { $in: starter.filter((c) => c.kind === kind && c.seats === "group").map((c) => keyOf(c.text)) } }, { seats: "group" });
+  }
+  await Settings.updateOne({ key: "main" }, { seeded: latest }); console.log(`Truth or Dare: ${add.length} starter cards added`);
 }
 
 /* ------------------------------------------------------------------ keeping a copy in the database */
@@ -72,8 +76,8 @@ function after(r, k, t, f) { stop(r, k); r.timers[k] = setTimeout(() => { r.time
 function view(r, me) {
   const t = r.turn, host = r.host === me.id, cards = (a) => a.map((c) => ({ id: c.id, kind: c.kind, level: c.level, text: c.text, by: c.by, on: c.on, pack: c.pack }));
   return { v: r.v, code: r.code, name: r.name, phase: r.phase, host: r.host, you: me.id, level: r.level, locked: r.locked, open: r.public, max: r.max, skips: r.skips, categories: r.categories, custom: r.custom && settings.custom, game: r.game && { no: r.game.no, truths: r.game.truths, dares: r.game.dares, skipped: r.game.skipped },
-    players: r.players.map((p) => ({ id: p.id, nick: p.nick, avatar: p.avatar, hearts: p.hearts, on: online(p), done: p.done, truths: p.truths, dares: p.dares })),
-    turn: t && { no: t.no, player: t.player, kind: t.kind, text: t.card && t.card.text, custom: !!(t.card && t.card.custom), result: t.result, wait: r.phase === "spin" ? Math.max(0, t.at + SPIN - Date.now()) : undefined }, spin: SPIN,
+    players: r.players.map((p) => ({ id: p.id, nick: p.nick, avatar: p.avatar, hearts: p.hearts, on: online(p), ok: agreed(r, p), done: p.done, truths: p.truths, dares: p.dares })),
+    turn: t && { no: t.no, player: t.player, kind: t.kind, text: t.card && t.card.text, id: t.card && !t.card.custom ? t.card.id : undefined, custom: !!(t.card && t.card.custom), result: t.result, wait: r.phase === "spin" ? Math.max(0, t.at + SPIN - Date.now()) : undefined }, spin: SPIN,
     customs: host ? cards(r.customs) : undefined, pending: host ? cards(r.pending) : undefined, packs: host ? r.packs : undefined, mine: r.pending.filter((c) => c.from === me.id).length };
 }
 function push(r, event) { // everyone gets the same moment, each with only what they may see
@@ -85,20 +89,23 @@ function shut(r, why) { if (r.closed) return; r.closed = why; Object.keys(r.time
 function endSession(r) { const g = r.game; if (!g || g.over) return; g.over = true; quiet(Session.updateOne({ _id: g.id }, { endedAt: new Date(), turns: g.no, truths: g.truths, dares: g.dares, skips: g.skipped })); }
 
 /* --- cards --- */
-const usable = (r, c) => c.level === r.level && settings.categories.includes(c.category) && r.categories.includes(c.category) && !r.off.includes(c.id);
+const fits = (r, c) => c.seats === "any" || (c.seats === "duo") === (r.players.length === 2);
+const usable = (r, c) => fits(r, c) && c.level === r.level && settings.categories.includes(c.category) && r.categories.includes(c.category) && !r.off.includes(c.id);
 function pile(r, kind) { const own = r.custom && settings.custom ? r.customs.filter((c) => c.kind === kind && c.on && c.level === r.level && (!c.pack || r.packs.some((p) => p.code === c.pack && p.on))).map((c) => ({ ...c, custom: true })) : []; return { main: pool[kind].filter((c) => usable(r, c)), own }; }
 function draw(r, kind) {
   const { main, own } = pile(r, kind), all = [...main, ...own]; need(all.length, `There are no ${kind} cards left on. The host can switch some on.`);
   let used = new Set(r.used[kind]), fresh = all.filter((c) => !used.has(c.id));
   if (!fresh.length) { const ids = new Set(all.map((c) => c.id)), last = r.used[kind][r.used[kind].length - 1]; r.used[kind] = r.used[kind].filter((i) => !ids.has(i)); fresh = all.length > 1 ? all.filter((c) => c.id !== last) : all; } // every card seen: start the pile again
-  const ours = fresh.filter((c) => c.custom), c = ours.length && (ours.length === fresh.length || crypto.randomInt(100) < 40) ? one(ours) : one(fresh.filter((x) => !x.custom).length ? fresh.filter((x) => !x.custom) : fresh);
+  const seen = new Set(r.seen), unseen = fresh.filter((c) => !seen.has(c.id)); if (unseen.length) fresh = unseen; // cards these people had in an earlier room come last
+  const some = (f, chance) => { const a = fresh.filter(f); if (a.length && a.length < fresh.length) fresh = crypto.randomInt(100) < chance ? a : fresh.filter((c) => !f(c)); };
+  some((c) => c.custom, 40); if (!fresh[0].custom) some((c) => c.seats === "duo", 70); const c = one(fresh);
   r.used[kind].push(c.id); return { id: c.id, text: c.text, custom: !!c.custom, pack: c.pack };
 }
 const enough = (r) => { for (const k of ["truth", "dare"]) { const p = pile(r, k); need(p.main.length + p.own.length, `There are no ${k} cards switched on for this level.`); } };
 
 /* --- turns --- */
 function next(r) {
-  ["step", "away"].forEach((k) => stop(r, k)); const a = here(r); if (a.length < 2) { r.phase = "wait"; r.turn = null; return push(r); }
+  ["step", "away"].forEach((k) => stop(r, k)); const a = here(r); if (a.length < 2 || a.some((p) => !agreed(r, p))) { r.phase = "wait"; r.turn = null; return push(r); }
   const few = Math.min(...a.map((p) => p.turns)), w = a.map((p) => (1 / (1 + p.turns - few) ** 2) * (p.id === r.last ? 0.25 : 1)); // random, but nobody waits forever
   let x = (crypto.randomInt(1e9) / 1e9) * w.reduce((m, n) => m + n, 0), i = 0; while (i < a.length - 1 && (x -= w[i]) > 0) i++; const p = a[i];
   p.turns++; r.last = p.id; r.game.no++; r.turn = { no: r.game.no, player: p.id, kind: null, card: null, result: null, at: Date.now() }; r.phase = "spin"; push(r, { type: "spin" }); after(r, "step", SPIN, () => toChoose(r));
@@ -120,7 +127,15 @@ function remove(r, p, how) {
   if (playing(r)) r.seats.push({ dev: p.dev, hearts: p.hearts }); // whoever takes this seat gets the hearts that were left
   r.players = r.players.filter((x) => x !== p); for (const s of live.get(p.id) || []) { s.data.room = s.data.player = null; s.emit("out", how); } live.delete(p.id); quiet(Player.updateOne({ room: r.id, player: p.id }, { leftAt: new Date() }));
   if (!r.players.length) return shut(r, "empty"); if (r.host === p.id) { stop(r, "host"); if (!newHost(r)) r.host = r.players.slice().sort((a, b) => a.joined - b.joined)[0].id; }
-  const e = { type: how === "kicked" ? "kicked" : "left", nick: p.nick }; if (turn) { stop(r, "step"); finish(r, "left", e); } else push(r, e);
+  const e = { type: how === "kicked" ? "kicked" : "left", nick: p.nick }; if (playing(r) && r.players.length < 2) { push(r, e); return next(r); } // alone: nobody could press Done, so the game waits
+  if (turn) { stop(r, "step"); finish(r, "left", e); } else push(r, e);
+}
+
+/* ------------------------------------------------------------------ Extreme: two players, both said yes, skipping is free */
+const extreme = (r) => r.level === "extreme", agreed = (r, p) => !extreme(r) || (r.agreed || []).includes(p.id);
+function setLevel(r, level, by) {
+  if (level === r.level && r.agreed) return; const was = extreme(r); r.level = level; r.agreed = [by.id];
+  if (extreme(r)) { if (!was) r.wide = r.max; r.max = 2; } else if (was) r.max = Math.min(settings.maxPlayers, r.wide || settings.maxPlayers);
 }
 
 /* ------------------------------------------------------------------ what a browser may ask for */
@@ -135,10 +150,12 @@ function newPlayer(b, r) {
   need(b.consent === true, "Please confirm that you're 18 or older first."); const nick = checkNick(b.nick); need(!r.players.some((x) => keyOf(x.nick) === keyOf(nick)), "Someone here already has that nickname.");
   const key = token(24), p = { id: token(9), nick, avatar: Number.isInteger(b.avatar) && b.avatar >= 0 && b.avatar < AVATARS ? b.avatar : 0, key: sha(key), dev: sha(clean(b.device, 64) || key), hearts: r.skips, turns: 0, done: 0, truths: 0, dares: 0, joined: Date.now() }; return [p, key];
 }
+// each browser remembers which cards it has had, so a new room can start with ones they haven't. Only used to choose the order.
+function sawBefore(r, b) { if (Array.isArray(b.seen)) r.seen = [...new Set([...(r.seen || []), ...b.seen.slice(-400).filter((x) => typeof x === "string" && /^[a-f0-9]{24}$/.test(x))])].slice(-1500); }
 const note = (r, p) => Promise.all([Consent.create({ room: r.id, player: p.id, version: CONSENT_VERSION }), Player.create({ room: r.id, player: p.id, nick: p.nick, avatar: p.avatar })]);
 const same = (r, turn) => need(r.turn && r.turn.no === turn, "That turn is already over."); // a late or doubled tap
 const mix = (a) => { const c = CATEGORIES.filter((x) => Array.isArray(a) && a.includes(x)); return c.length ? c : [...CATEGORIES]; };
-const card = (b) => ({ kind: checkKind(b.kind), level: checkLevel(b.level), text: checkText(b.text) });
+const card = (b) => ({ kind: checkKind(b.kind), level: checkLevel(b.level), text: checkText(b.text, b.kind) });
 const mongoId = () => new (require("mongoose").Types.ObjectId)().toString();
 
 const ACTIONS = {
@@ -148,8 +165,8 @@ const ACTIONS = {
   async create(s, b) {
     brake(s.data.ip, "make", 60, 30 * MIN, "You've made a lot of rooms. Wait a little."); const pub = b.public === true; need(pub ? settings.publicRooms : settings.privateRooms, pub ? "Open rooms are switched off right now." : "New rooms are switched off right now."); need(rooms.size < 500, "The game is full right now. Try again soon.");
     let c; do c = code(6); while (rooms.has(c)); const max = Math.min(settings.maxPlayers, Math.max(2, Math.round(Number(b.max)) || settings.maxPlayers));
-    const r = { id: mongoId(), code: c, name: clean(b.name, 28) || "Game night", public: pub, locked: false, max, level: LEVELS.includes(b.level) ? b.level : settings.level, skips: settings.skips, categories: mix(b.categories), custom: b.custom !== false, host: null, players: [], phase: "lobby", turn: null, game: null, last: null, off: [], used: { truth: [], dare: [] }, customs: [], pending: [], packs: [], seats: [], banned: [], v: 0, active: Date.now(), closed: null, timers: {} };
-    const [p, key] = newPlayer(b, r); await note(r, p); r.host = p.id; r.players.push(p); rooms.set(c, r); attachTo(s, r, p); push(r); return { code: c, key };
+    const r = { id: mongoId(), code: c, name: clean(b.name, 28) || "Game night", public: pub, locked: false, max, level: LEVELS.includes(b.level) ? b.level : settings.level, skips: settings.skips, categories: mix(b.categories), custom: b.custom !== false, host: null, players: [], phase: "lobby", turn: null, game: null, last: null, off: [], seen: [], used: { truth: [], dare: [] }, customs: [], pending: [], packs: [], seats: [], banned: [], v: 0, active: Date.now(), closed: null, timers: {} };
+    const [p, key] = newPlayer(b, r); await note(r, p); r.host = p.id; setLevel(r, r.level, p); if (extreme(r)) { r.wide = max; r.max = 2; } r.players.push(p); sawBefore(r, b); rooms.set(c, r); attachTo(s, r, p); push(r); return { code: c, key };
   },
   async join(s, b) {
     brake(s.data.ip, "join", 200, 10 * MIN); const r = roomOf(b.code); need(r, "That room has closed."); const full = () => { need(!r.closed, "That room has closed."); need(!r.locked, "The host has locked this room."); need(r.players.length < r.max, "This room is full."); };
@@ -158,7 +175,7 @@ const ACTIONS = {
     if (mine) { const key = token(24); mine.key = sha(key); await note(r, mine); need(!r.closed && find(r, mine.id), "That room has closed."); attachTo(s, r, mine); came(r, mine); return { code: r.code, key }; }
     full(); const [p, key] = newPlayer(b, r); need(!r.banned.includes(p.dev), "The host removed you from this room."); await note(r, p); full(); need(!r.players.some((x) => keyOf(x.nick) === keyOf(p.nick)), "Someone here already has that nickname.");
     if (playing(r) && r.seats.length) { const i = Math.max(0, r.seats.findIndex((x) => x.dev === p.dev)); p.hearts = r.seats.splice(i, 1)[0].hearts; } // leaving and coming back doesn't refill hearts
-    if (playing(r)) p.turns = Math.min(...r.players.map((x) => x.turns)); r.players.push(p); attachTo(s, r, p); push(r, { type: "joined", nick: p.nick }); if (r.phase === "wait" && here(r).length > 1) next(r); return { code: r.code, key };
+    if (playing(r)) p.turns = Math.min(...r.players.map((x) => x.turns)); r.players.push(p); sawBefore(r, b); attachTo(s, r, p); push(r, { type: "joined", nick: p.nick }); if (r.phase === "wait" && here(r).length > 1) next(r); return { code: r.code, key };
   },
   async resume(s, b) {
     brake(s.data.ip, "back", 2000, 10 * MIN); let r = roomOf(b.code);
@@ -167,25 +184,27 @@ const ACTIONS = {
   },
   leave(s) { const [r, p] = seat(s); remove(r, p, "left"); return {}; },
 
-  start(s) { const [r] = hostOnly(s); need(!playing(r), "The game has already started."); need(here(r).length >= 2, "You need at least 2 players."); enough(r); stop(r, "step"); r.skips = settings.skips; r.seats = []; r.used = { truth: [], dare: [] }; r.last = null; r.players.forEach((p) => Object.assign(p, { hearts: r.skips, turns: 0, done: 0, truths: 0, dares: 0 })); r.game = { id: mongoId(), no: 0, truths: 0, dares: 0, skipped: 0, over: false }; quiet(Session.create({ _id: r.game.id, room: r.id, level: r.level, players: r.players.length })); toAll(r, "begin", null); next(r); return {}; },
+  start(s) { const [r] = hostOnly(s); need(!playing(r), "The game has already started."); need(here(r).length >= 2, "You need at least 2 players."); if (extreme(r)) { need(r.players.length === 2, "Extreme is for exactly 2 players."); need(r.players.every((p) => agreed(r, p)), "The other player has to agree to Extreme first."); } enough(r); stop(r, "step"); r.skips = settings.skips; r.seats = []; r.last = null; r.players.forEach((p) => Object.assign(p, { hearts: r.skips, turns: 0, done: 0, truths: 0, dares: 0 })); r.game = { id: mongoId(), no: 0, truths: 0, dares: 0, skipped: 0, over: false }; quiet(Session.create({ _id: r.game.id, room: r.id, level: r.level, players: r.players.length })); toAll(r, "begin", null); next(r); return {}; },
   choose(s, b) { const [r, p] = seat(s); same(r, b.turn); need(r.phase === "choose" && r.turn.player === p.id, "It isn't your turn to choose."); const k = checkKind(b.kind); r.turn.card = draw(r, k); r.turn.kind = k; r.phase = "card"; push(r, { type: "card" }); watch(r); return {}; },
-  done(s, b) { const [r, p] = seat(s); same(r, b.turn); need(r.phase === "card" && r.turn.player === p.id, "It isn't your card."); p.done++; const k = r.turn.kind === "truth" ? "truths" : "dares"; p[k]++; r.game[k]++; finish(r, "done", { type: "done", nick: p.nick }); return {}; },
-  skip(s, b) { const [r, p] = seat(s); same(r, b.turn); need(r.phase === "card" && r.turn.player === p.id, "It isn't your card."); need(b.confirm === true, "Confirm the skip first."); need(p.hearts > 0, "You have no skips left."); p.hearts--; r.game.skipped++; finish(r, "skip", { type: "heart", player: p.id, nick: p.nick, left: p.hearts }); return {}; },
+  agree(s) { const [r, p] = seat(s); need(extreme(r), "There's nothing to agree to."); if (!agreed(r, p)) r.agreed.push(p.id); if (r.phase === "wait" && here(r).length > 1) next(r); else push(r); return {}; },
+  // somebody else has to agree that the player really did it
+  done(s, b) { const [r, by] = seat(s); same(r, b.turn); need(r.phase === "card", "There's no card to finish."); need(r.turn.player !== by.id, "Another player has to press Done for you."); const p = find(r, r.turn.player); need(p, "That player has left."); p.done++; const k = r.turn.kind === "truth" ? "truths" : "dares"; p[k]++; r.game[k]++; finish(r, "done", { type: "done", nick: p.nick, by: by.nick }); return {}; },
+  skip(s, b) { const [r, p] = seat(s); same(r, b.turn); if (extreme(r)) { need(r.phase === "card", "There's no card to skip."); r.game.skipped++; finish(r, "skip", { type: "free" }); return {}; } need(r.phase === "card" && r.turn.player === p.id, "It isn't your card."); need(b.confirm === true, "Confirm the skip first."); need(p.hearts > 0, "You have no skips left."); p.hearts--; r.game.skipped++; finish(r, "skip", { type: "heart", player: p.id, nick: p.nick, left: p.hearts }); return {}; },
   // the host can always move things on or change a card that isn't right for this group. Neither costs a heart.
   pass(s, b) { const [r] = hostOnly(s); same(r, b.turn); need(["choose", "card"].includes(r.phase), "Nothing to pass right now."); const p = find(r, r.turn.player); finish(r, "pass", { type: "pass", nick: p ? p.nick : "" }); return {}; },
   swap(s, b) { const [r] = hostOnly(s); same(r, b.turn); need(r.phase === "card", "There's no card to change."); r.turn.card = draw(r, r.turn.kind); push(r, { type: "swap" }); return {}; },
   end(s) { const [r] = hostOnly(s); need(playing(r), "There's no game running."); ["step", "away"].forEach((k) => stop(r, k)); endSession(r); r.phase = "ended"; r.turn = null; push(r, { type: "ended" }); return {}; },
   lobby(s) { const [r] = hostOnly(s); need(r.phase === "ended", "End the game first."); r.phase = "lobby"; push(r); return {}; },
 
-  setup(s, b) { const [r] = hostOnly(s); need(!playing(r) || b.level === undefined || b.level === r.level, "End this game before changing the level."); if (b.level !== undefined) r.level = checkLevel(b.level); if (b.categories) r.categories = mix(b.categories); if (typeof b.custom === "boolean") r.custom = b.custom; if (typeof b.locked === "boolean") r.locked = b.locked; if (b.max !== undefined) r.max = Math.min(settings.maxPlayers, Math.max(2, r.players.length, Math.round(Number(b.max)) || 2)); push(r); return {}; },
+  setup(s, b) { const [r] = hostOnly(s); need(!playing(r) || b.level === undefined || b.level === r.level, "End this game before changing the level."); if (b.level !== undefined) { const l = checkLevel(b.level); need(l !== "extreme" || r.players.length <= 2, "Extreme is for exactly 2 players."); if (l !== r.level) setLevel(r, l, find(r, r.host)); } if (b.categories) r.categories = mix(b.categories); if (typeof b.custom === "boolean") r.custom = b.custom; if (typeof b.locked === "boolean") r.locked = b.locked; if (b.max !== undefined && !extreme(r)) r.max = Math.min(settings.maxPlayers, Math.max(2, r.players.length, Math.round(Number(b.max)) || 2)); push(r); return {}; },
   kick(s, b) { const [r, me] = hostOnly(s), p = find(r, b.player); need(p && p !== me, "That player isn't here."); if (online(p)) r.banned.push(p.dev); remove(r, p, "kicked"); return {}; },
   host(s, b) { const [r] = hostOnly(s), p = find(r, b.player); need(p && online(p), "That player isn't connected."); r.host = p.id; push(r, { type: "host", nick: p.nick }); return {}; },
-  cards(s) { const [r] = hostOnly(s), f = (k) => pool[k].filter((c) => c.level === r.level && settings.categories.includes(c.category)).map((c) => ({ id: c.id, kind: k, text: c.text, category: c.category, on: !r.off.includes(c.id) })); return { cards: [...f("truth"), ...f("dare")] }; },
+  cards(s) { const [r] = hostOnly(s), f = (k) => pool[k].filter((c) => fits(r, c) && c.level === r.level && settings.categories.includes(c.category)).map((c) => ({ id: c.id, kind: k, text: c.text, category: c.category, on: !r.off.includes(c.id) })); return { cards: [...f("truth"), ...f("dare")] }; },
   toggle(s, b) { const [r] = hostOnly(s), id = String(b.id), own = r.customs.find((c) => c.id === id); if (own) own.on = b.on === true; else { need(pool.truth.some((c) => c.id === id) || pool.dare.some((c) => c.id === id), "That card is gone."); r.off = r.off.filter((x) => x !== id); if (b.on !== true) { r.off.push(id); try { enough(r); } catch (e) { r.off.pop(); throw new Oops("Keep at least one card of each kind on."); } } } push(r); return {}; },
 
   submit(s, b) { const [r, p] = seat(s); need(settings.custom && r.custom, "Custom cards are switched off in this room."); const c = { ...card(b), id: "c" + token(8), by: p.nick, from: p.id, on: true }; need(!r.customs.concat(r.pending).some((x) => keyOf(x.text) === keyOf(c.text)), "That card is already here."); need(r.customs.length < 200, "This room has enough custom cards."); if (r.host === p.id) r.customs.push(c); else { need(r.pending.filter((x) => x.from === p.id).length < 15 && r.pending.length < 60, "Wait for the host to look at the ones you sent."); r.pending.push(c); } push(r, r.host === p.id ? null : { type: "sent", nick: p.nick }); return {}; },
-  review(s, b) { const [r] = hostOnly(s), i = r.pending.findIndex((c) => c.id === b.id); need(i >= 0, "That one was already handled."); const c = r.pending[i]; if (b.ok === true) { if (b.text !== undefined) c.text = checkText(b.text); r.customs.push(c); } r.pending.splice(i, 1); push(r); return {}; },
-  edit(s, b) { const [r] = hostOnly(s), c = r.customs.find((x) => x.id === b.id); need(c, "That card is gone."); if (b.remove === true) r.customs = r.customs.filter((x) => x !== c); else { const t = checkText(b.text); c.text = t; if (b.level) c.level = checkLevel(b.level); } push(r); return {}; },
+  review(s, b) { const [r] = hostOnly(s), i = r.pending.findIndex((c) => c.id === b.id); need(i >= 0, "That one was already handled."); const c = r.pending[i]; if (b.ok === true) { if (b.text !== undefined) c.text = checkText(b.text, c.kind); r.customs.push(c); } r.pending.splice(i, 1); push(r); return {}; },
+  edit(s, b) { const [r] = hostOnly(s), c = r.customs.find((x) => x.id === b.id); need(c, "That card is gone."); if (b.remove === true) r.customs = r.customs.filter((x) => x !== c); else { const t = checkText(b.text, c.kind); c.text = t; if (b.level) c.level = checkLevel(b.level); } push(r); return {}; },
 
   async packSave(s, b) {
     need(settings.custom, "Custom cards are switched off right now."); brake(s.data.ip, "pack", 120, 30 * MIN); need(b.consent === true, "Please confirm that you're 18 or older first."); const own = sha(clean(b.owner, 80)); need(clean(b.owner, 80).length >= 20, "This browser can't save packs."); const name = clean(b.name, 40); need(name.length >= 2, "Give your pack a name."); need(Array.isArray(b.cards) && b.cards.length >= 1 && b.cards.length <= 60, "A pack has 1 to 60 cards.");

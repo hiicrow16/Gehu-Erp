@@ -23,14 +23,17 @@ private window. To use a phone on the same Wi-Fi, open `http://<this computer's 
 | `Backend/lib/truthOrDare.js` | The live game: rooms, turns, hearts, cards. All rules are decided here |
 | `Backend/routes/truthOrDare.js` | Admin API (`/api/tod/admin/*`) |
 | `Backend/models/TruthDare.js` | Database collections (`tod...`) |
-| `Backend/data/truthOrDare.js` | The 165 starter cards |
+| `Backend/data/truthOrDare.js` | 165 starter cards for any number of players |
+| `Backend/data/truthOrDareDuo.js`, `truthOrDareDuoMore.js` | 195 more that only come up with exactly two players |
+| `Backend/data/truthOrDareExtreme.js` | 85 cards for the Extreme level, plus 21 two-player cards for the other levels |
+| `Backend/data/truthOrDareMore.js` | 107 more: confessions and dating disasters for everyone, couple memories for two |
 | `Frontend/truth-or-dare.{html,css,js}`, `truth-or-dare-art.js` | The game, its avatars and sounds |
 | `Frontend/admin-truth-or-dare.html` | The admin page |
 | `Frontend/vendor/socket.io.min.js` | Socket.IO for the browser. Keep the same version as `Backend/package.json` |
 
 ## Database
 
-Nothing to set up. On the first start the collections are made and the 165 cards go in once. Cards deleted later stay
+Nothing to set up. On the first start the collections are made and the 573 cards go in once. Cards deleted later stay
 deleted. Rooms and players are removed after 7 days, age confirmations after a year. What people say is never sent to
 the server.
 
@@ -55,9 +58,15 @@ The game needs one Node process that stays running, accepts WebSockets over HTTP
 
 - Each person ticks the 18+ box every time they join a room. The server refuses a join without it and stores the time and
   room. It is a confirmation, not proof of age.
-- A skip costs a heart and must be confirmed. Losing connection never costs one, and refreshing, or leaving and
+- The player whose turn it is can only skip. Any one of the other players presses Done to confirm they did it.
+- **Extreme** is only for two players in the same room. Both must agree before it starts (also somebody who joins halfway),
+  either of them can skip any card, and skips are free. Its dares may involve touch; the other levels never ask for it.
+- On the other levels a skip costs a heart and must be confirmed. Losing connection never costs one, and refreshing, or leaving and
   rejoining, never gives one back.
 - If the player whose turn it is is gone for 30 seconds, the game moves on. If the host is gone for 20 seconds in a game
   (3 minutes in the lobby), someone else becomes host.
-- Each kind of card is dealt once before any repeats.
+- Each kind of card is dealt once before any repeats, also over several games in one room. Each browser remembers the last
+  400 cards it had, so a new room starts with ones those players haven't seen.
+- With two players, cards about "the group" stay out and the two-player cards come up more often. The admin page can set this
+  per card ("Used with").
 - Custom cards pass a word filter, then the host. The filter can't catch everything, so anyone can report a card.

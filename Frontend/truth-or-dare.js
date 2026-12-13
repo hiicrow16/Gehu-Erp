@@ -2,7 +2,8 @@
 (function () {
   "use strict";
   var BASE = "/truth-or-dare", app = document.getElementById("app"), ICON = TOD.ICON, still = matchMedia("(prefers-reduced-motion: reduce)");
-  var LEVELS = { easy: ["Easy", "❤️", "Light, flirty and cheeky"], medium: ["Medium", "😈", "Bolder, more personal, spicier"], hard: ["Hard", "🔥", "Very bold, for people who don't blush"] };
+  var LEVELS = { easy: ["Easy", "❤️", "Light, flirty and cheeky"], medium: ["Medium", "😈", "Bolder, more personal, spicier"], hard: ["Hard", "🔥", "Very bold, for people who don't blush"], extreme: ["Extreme", "💋", "Two people, one room, hands allowed"] };
+  var ABOUT_X = "Extreme is for exactly two people in the same room. Some dares involve kissing, touching or undressing. You both have to agree first, and either of you can skip any card for free.";
   var MOODS = { flirty: "Flirty", romantic: "Romantic", confessions: "Confessions", fantasy: "Fantasy", funny: "Funny", bold: "Bold" }, FACES = ["😂", "😳", "🔥", "👏", "😈", "💋"];
   var st = null, code = null, key = null, info = null, stageKey = "", sheet = null, gateOk = false, entering = false;
 
@@ -15,6 +16,9 @@
   var ic = function (n) { return h("span.i", { svg: ICON[n] }); }, av = function (i) { return h("span.face", { svg: TOD.avatar(i) }); };
   var store = { get: function (k) { try { return localStorage.getItem("tod:" + k); } catch (e) { return store.mem[k] || null; } }, set: function (k, v) { store.mem[k] = v; try { v == null ? localStorage.removeItem("tod:" + k) : localStorage.setItem("tod:" + k, v); } catch (e) { /* private mode: this tab only */ } }, mem: {} };
   function me() { var v = store.get("me"); if (!v) { v = Array.from(crypto.getRandomValues(new Uint8Array(24)), function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); store.set("me", v); } return v; }
+  // which cards this browser has had, so the next room can start with different ones
+  function seen() { try { var a = JSON.parse(store.get("seen")); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function saw(id) { var a = seen(); if (a[a.length - 1] === id) return; a = a.filter(function (x) { return x !== id; }); a.push(id); store.set("seen", JSON.stringify(a.slice(-400))); }
   function toast(t, bad) { var el = h("div.toast" + (bad ? ".bad" : ""), t), box = TOASTS; if (sheet && box.parentNode !== sheet) sheet.append(box); box.append(el); // inside an open sheet, or it would be hidden behind it
     while (box.children.length > 3) box.firstChild.remove(); setTimeout(function () { el.classList.add("bye"); setTimeout(function () { el.remove(); }, 350); }, bad ? 4600 : 3000); }
   var TOASTS = document.getElementById("toasts");
@@ -42,7 +46,7 @@
   document.addEventListener("visibilitychange", function () { if (!document.hidden && !sock.connected) sock.disconnect().connect(); });
   addEventListener("online", function () { if (!sock.connected) sock.disconnect().connect(); });
   async function back() { try { await send("resume", { code: code, key: key }); } catch (e) { if (!e.said) return; store.set("room:" + code, null); key = null; st = null; stageKey = ""; closeSheet(); var c = code; toast(e.message, true); roomPage(c); } }
-  sock.on("state", function (s, ev) { if (!code || s.code !== code || (st && s.v < st.v && s.you === st.you)) return; var old = st; st = s; draw(old, ev); });
+  sock.on("state", function (s, ev) { if (!code || s.code !== code || (st && s.v < st.v && s.you === st.you)) return; var old = st; st = s; if (s.turn && s.turn.id) saw(s.turn.id); draw(old, ev); });
   sock.on("closed", function (why) { gone(why === "expired" ? "This room closed because nobody had played for a while." : why === "admin" ? "This room was closed by the site." : "This room has closed."); });
   sock.on("out", function (how) { if (how === "kicked") gone("The host removed you from this room."); });
   sock.on("begin", function () { TOD.play("start"); buzz(60); });
@@ -74,7 +78,7 @@
     ask("info", {}, true).then(function (r) { info = r.settings; if (r.rooms.length && open.isConnected) open.append(h("h2", "Open rooms"), r.rooms.map(function (x) { return h("button.row", { type: "button", onclick: function () { go(BASE + "/room/" + x.code); } }, h("b", x.name), h("span", LEVELS[x.level][0] + " · " + x.players + "/" + x.max)); })); }).catch(function () { /* shown when they try to do something */ });
   }
   function howTo() {
-    openSheet("How to play", function () { return [h("ol.steps", [["Make a room", "Choose a level and send the link to 1 to 5 friends. Each person confirms they're 18+ and joins on their own phone."], ["Spin", "The wheel picks a player. Everyone sees the same spin."], ["Truth or dare?", "That player chooses, and a card turns over for everyone."], ["Done or skip", "Answer out loud, in the room or on a call. Nothing you say is typed or saved. Tap Done when you've finished, or use a skip."], ["Five hearts", "Each skip costs one of your five hearts. They don't come back until a new game starts."]].map(function (s) { return h("li", h("b", s[0]), h("p", s[1])); })), h("p.note", h("b", "House rules. "), "No means no, even with no hearts left: ask the host to change the card, or leave. Nobody has to touch anyone, undress, drink or share private pictures. If a card is out of line, report it.")]; });
+    openSheet("How to play", function () { return [h("ol.steps", [["Make a room", "Choose a level and send the link to 1 to 5 friends. Each person confirms they're 18+ and joins on their own phone."], ["Spin", "The wheel picks a player. Everyone sees the same spin."], ["Truth or dare?", "That player chooses, and a card turns over for everyone."], ["Done or skip", "Answer out loud, in the room or on a call. Nothing you say is typed or saved. When you've finished, another player taps Done. Don't want to do it? Use a skip."], ["Five hearts", "Each skip costs one of your five hearts. They don't come back until a new game starts."], ["Extreme", ABOUT_X]].map(function (s) { return h("li", h("b", s[0]), h("p", s[1])); })), h("p.note", h("b", "House rules. "), "No means no, even with no hearts left: ask the host to change the card, or leave. Yes to one card isn't yes to the next. Nobody has to touch anyone, undress, drink or share private pictures. If a card is out of line, report it.")]; });
   }
 
   /* --- who are you --- */
@@ -93,7 +97,7 @@
   }
 
   function seg(name, opts, val, on) { var box = h("div.seg", { role: "radiogroup", "aria-label": name }, opts.map(function (o) { return h("button." + (o[2] || "opt"), { type: "button", role: "radio", "data-v": o[0], "aria-checked": String(o[0] === val), onclick: function () { set(o[0]); on(o[0]); } }, o[1]); })); function set(v) { [].forEach.call(box.children, function (b) { b.setAttribute("aria-checked", String(b.dataset.v === String(v))); }); } return box; }
-  var levelSeg = function (v, on) { return seg("Level", Object.keys(LEVELS).map(function (k) { return [k, [h("i", LEVELS[k][1]), LEVELS[k][0]], "opt." + k]; }), v, on); };
+  var levelSeg = function (v, on) { var box = seg("Level", Object.keys(LEVELS).map(function (k) { return [k, [h("i", LEVELS[k][1]), LEVELS[k][0]], "opt." + k]; }), v, on); box.classList.add("lv"); return box; };
   function moodsBox(list, on) { var cur = list.slice(), all = info ? info.categories : Object.keys(MOODS); return h("div.chips", all.map(function (k) { var b = h("button.chip", { type: "button", "aria-pressed": String(cur.includes(k)), onclick: function () { var has = cur.includes(k); if (has && cur.length === 1) return toast("Keep at least one kind of card.", true); cur = has ? cur.filter(function (x) { return x !== k; }) : cur.concat(k); b.setAttribute("aria-pressed", String(!has)); on(cur); } }, MOODS[k]); return b; })); }
   function sw(label, sub, v, on) { var b = h("button.switch", { type: "button", role: "switch", "aria-checked": String(v), onclick: function () { var n = b.getAttribute("aria-checked") !== "true"; b.setAttribute("aria-checked", String(n)); Promise.resolve(on(n)).catch(function (e) { b.setAttribute("aria-checked", String(!n)); toast(e.message, true); }); } }, h("span", h("b", label), sub && h("small", sub)), h("i")); return b; }
 
@@ -102,13 +106,15 @@
     var o = { level: info.level, max: info.maxPlayers, categories: info.categories.slice(), custom: info.custom, public: !info.privateRooms };
     if (!info.privateRooms && !info.publicRooms) return page("create", topBar("Create a room"), h("div.panel", h("h1", "New rooms are switched off"), h("p", "You can still join a room that's already open.")));
     var name = h("input", { type: "text", id: "rname", maxlength: 28, autocomplete: "off", placeholder: "Friday night" });
+    var about = h("p.note", ABOUT_X), many2 = h("div", h("span.lab", "Most players")), xtra = function () { about.hidden = o.level !== "extreme"; many2.hidden = !about.hidden; };
     var sizes = []; for (var i = 2; i <= info.maxPlayers; i++) sizes.push([String(i), String(i)]);
+    many2.append(seg("Most players", sizes, String(o.max), function (v) { o.max = Number(v); })); xtra();
     page("create", topBar("Create a room"), h("div.panel", whoForm(function (who) { gate(function () { return enter("create", Object.assign({}, who, o, { name: name.value })); }); }, "Continue", [
-      h("label", { for: "rname" }, "Room name"), name, h("span.lab", "Level"), levelSeg(o.level, function (v) { o.level = v; }), h("span.lab", "Most players"), seg("Most players", sizes, String(o.max), function (v) { o.max = Number(v); }),
+      h("label", { for: "rname" }, "Room name"), name, h("span.lab", "Level"), levelSeg(o.level, function (v) { o.level = v; xtra(); }), about, many2,
       h("details", h("summary", "More options"), h("span.lab", "Kinds of cards"), moodsBox(o.categories, function (c) { o.categories = c; }), info.custom && sw("Custom cards", "Players can send in their own. You approve each one.", o.custom, function (v) { o.custom = v; }), info.publicRooms && info.privateRooms && sw("List this room publicly", "Anyone on the game's homepage can see and join it.", false, function (v) { o.public = v; }))])));
   }
   async function enter(what, body) {
-    entering = true; try { await ready(); var r = await send(what, Object.assign({ consent: true }, body)); code = r.code; key = r.key; store.set("room:" + code, key); store.set("last", code); history[what === "create" ? "pushState" : "replaceState"]({}, "", BASE + "/room/" + code); await send("resume", { code: code, key: key }); } finally { entering = false; }
+    entering = true; try { await ready(); var r = await send(what, Object.assign({ consent: true, seen: seen() }, body)); code = r.code; key = r.key; store.set("room:" + code, key); store.set("last", code); history[what === "create" ? "pushState" : "replaceState"]({}, "", BASE + "/room/" + code); await send("resume", { code: code, key: key }); } finally { entering = false; }
   }
   function joinPage(words) {
     document.title = "Join a room"; var c = h("input.code", { type: "text", id: "rcode", maxlength: 6, autocomplete: "off", autocapitalize: "characters", spellcheck: "false", placeholder: "ABC123", "aria-label": "Room code", oninput: function () { c.value = c.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); } });
@@ -137,7 +143,7 @@
   function draw(old, ev) {
     if (!ui.stage || !ui.stage.isConnected) { frame(); old = null; stageKey = ""; }
     document.title = st.name + " · Truth or Dare"; document.body.dataset.level = st.level; document.body.dataset.phase = st.phase; var mine = player(st.you), t = st.turn, l = LEVELS[st.level];
-    ui.head.replaceChildren(h("button.round", { type: "button", "aria-label": "Leave the room", svg: ICON.out, onclick: leaveAsk }), h("div.where", h("b", st.name), h("span", h("em.tag." + st.level, l[1] + " " + l[0]), t ? "Round " + t.no : "Room " + st.code, st.locked && h("span.lk", { svg: ICON.lock, title: "Locked" }))), soundBtn(), h("button.round", { type: "button", "aria-label": "Room menu" + (st.pending && st.pending.length ? ", " + st.pending.length + " cards waiting" : ""), svg: ICON.gear + (st.pending && st.pending.length ? "<u>" + Number(st.pending.length) + "</u>" : ""), onclick: menu }));
+    ui.head.replaceChildren(h("button.round", { type: "button", "aria-label": "Leave the room", svg: ICON.out, onclick: leaveAsk }), h("div.where", h("b", st.name), h("span", h("em.tag." + st.level, l[1] + " " + l[0]), t ? "Round " + t.no : st.code, st.locked && h("span.lk", { svg: ICON.lock, title: "Locked" }))), soundBtn(), h("button.round", { type: "button", "aria-label": "Room menu" + (st.pending && st.pending.length ? ", " + st.pending.length + " cards waiting" : ""), svg: ICON.gear + (st.pending && st.pending.length ? "<u>" + Number(st.pending.length) + "</u>" : ""), onclick: menu }));
     ui.rail.replaceChildren.apply(ui.rail, st.players.map(function (p) {
       var turn = t && t.player === p.id && st.phase !== "spin", lost = ev && ev.type === "heart" && ev.player === p.id;
       return h("button.pl" + (turn ? ".now" : "") + (p.on ? "" : ".off") + (lost ? ".lost" : ""), { type: "button", onclick: function () { playerSheet(p.id); } }, h("span.pic", av(p.avatar), p.id === st.host && h("span.hostm", { svg: ICON.crown, title: "Host" }), lost && h("span.break", { svg: ICON.heart })), h("span.who", h("b", p.nick + (p.id === st.you ? " (you)" : "")), p.on ? hearts(p, st.skips) : h("small", "Reconnecting…")), inGame() && h("span.score", { title: "Challenges completed" }, p.done));
@@ -153,18 +159,22 @@
       case "joined": toast(n + " joined"); TOD.play("join"); break; case "left": toast(n + " left"); TOD.play("leave"); break; case "kicked": toast(n + " was removed"); TOD.play("leave"); break;
       case "host": toast(n === player(st.you).nick ? "You're the host now" : n + " is the host now"); break; case "sent": if (isHost()) toast(n + " sent a card for you to check"); break;
       case "heart": TOD.play("heart"); buzz([40, 50, 90]); toast(n + " skipped. " + (ev.left === 1 ? "Only one skip left!" : ev.left ? ev.left + " skips left" : "No skips left!")); break;
-      case "done": TOD.play("done"); if (ev.nick === player(st.you).nick) buzz(40); break; case "pass": toast("The host passed this turn"); break; case "away": toast((n || "They") + " lost connection, so we moved on"); break; case "card": case "swap": TOD.play("flip"); break;
+      case "free": toast("Skipped. No problem."); break;
+      case "done": TOD.play("done"); if (ev.nick === player(st.you).nick) { buzz(40); toast((ev.by || "Someone") + " says you did it"); } break; case "pass": toast("The host passed this turn"); break; case "away": toast((n || "They") + " lost connection, so we moved on"); break; case "card": case "swap": TOD.play("flip"); break;
     }
   }
   function cardFace(kind, text, o) {
     var t = text || "", size = t.length > 150 ? "s" : t.length > 95 ? "m" : "l"; return h("div.card3d" + (o && o.flip && !still.matches ? ".flip" : ""), h("div.inner", h("div.back", { "aria-hidden": "true" }, h("span", "H")), h("article.front." + kind + "." + size, h("header", h("b", kind === "truth" ? "Truth" : "Dare"), h("span.tag." + st.level, LEVELS[st.level][1] + " " + LEVELS[st.level][0])), h("p", t), h("footer", o && o.custom ? "Written by a player" : "HIICROW"), o && o.stamp && h("strong.stamp." + o.stamp[0], o.stamp[1]))));
   }
+  function allOk() { return st.players.every(function (p) { return p.ok; }); }
+  function agreeBox() { var me = player(st.you); return h("div.agree", h("p.note", ABOUT_X), me && !me.ok ? btn("I agree to Extreme", function () { return ask("agree"); }, "main") : h("p.tiny", "You've agreed. You can still skip anything.")); }
+  function levelNo(e) { toast(e.message, true); stageKey = ""; draw(st); } // put the old choice back
   var STAGE = {
     lobby: function () {
       var free = st.max - st.players.length, on = st.players.filter(function (p) { return p.on; }).length;
       return [h("div.lobby", h("p.kick", "Room code"), h("p.bigcode", { "aria-label": st.code.split("").join(" ") }, st.code.split("").map(function (c) { return h("span", c); })), h("div.two", btn([ic("copy"), "Copy invitation link"], function () { return copyText(link(), "Invitation link copied"); }, "soft"), navigator.share && btn([ic("share"), "Share"], function () { return shareIt(st.name, "Join my Truth or Dare room (18+ only)", link()); }, "soft")),
         h("p.seats", st.players.length + " of " + st.max + " players. " + (st.locked ? "The room is locked." : free ? free + (free === 1 ? " place" : " places") + " left." : "The room is full.")),
-        isHost() ? [h("div.setup", h("span.lab", "Level"), levelSeg(st.level, function (v) { ask("setup", { level: v }).catch(function (e) { toast(e.message, true); }); })), btn(on < 2 ? "Waiting for another player" : "Start the game", function () { return ask("start"); }, "main", { disabled: on < 2 })] : h("p.wait", h("i.dots"), "Waiting for " + ((player(st.host) || {}).nick || "the host") + " to start"))];
+        isHost() ? [h("div.setup", h("span.lab", "Level"), levelSeg(st.level, function (v) { ask("setup", { level: v }).catch(levelNo); })), st.level === "extreme" && agreeBox(), btn(on < 2 ? "Waiting for another player" : allOk() ? "Start the game" : "Waiting for them to agree", function () { return ask("start"); }, "main", { disabled: on < 2 || !allOk() })] : [st.level === "extreme" && agreeBox(), h("p.wait", h("i.dots"), "Waiting for " + ((player(st.host) || {}).nick || "the host") + " to start")])];
     },
     spin: function (anim) { var p = player(st.turn.player); return [h("h2.turnline", "Who's next?"), wheel(p), h("p.wait", "Keep your eyes on the pointer")]; },
     choose: function (anim, fresh) {
@@ -175,12 +185,12 @@
     card: function (anim, fresh) {
       var t = st.turn, p = player(t.player), mine = t.player === st.you, left = p ? p.hearts : 0, used = st.skips - left; if (fresh) say((t.kind === "truth" ? "Truth: " : "Dare: ") + t.text);
       return [h("p.turnline", p && av(p.avatar), h("span", mine ? "Your " + t.kind : (p ? p.nick : "They") + "'s " + t.kind)), cardFace(t.kind, t.text, { flip: anim, custom: t.custom }),
-        mine ? h("div.acts", btn("Done", function () { return ask("done", { turn: t.no }); }, "main"), btn(left ? "Skip" : "No skips left", function () { skipAsk(t.no, left); }, "soft", { disabled: !left }), h("p.used" + (left < 2 ? ".low" : ""), used + "/" + st.skips + " SKIPS USED" + (left === 1 ? ". This is your last one." : left ? "" : ". Can't do this one? Ask the host to change the card."))) : h("p.wait", h("i.dots"), p && !p.on ? "Waiting for " + p.nick + " to reconnect" : "Listening to " + (p ? p.nick : "them")), hostRow(true)];
+        mine ? h("div.acts.solo", h("p.wait", h("i.dots"), "Another player presses Done"), st.level === "extreme" ? [btn("Skip", function () { return ask("skip", { turn: t.no, confirm: true }); }, "soft"), h("p.used", "SKIPS ARE FREE ON EXTREME")] : [btn(left ? "Skip" : "No skips left", function () { skipAsk(t.no, left); }, "soft", { disabled: !left }), h("p.used" + (left < 2 ? ".low" : ""), used + "/" + st.skips + " SKIPS USED" + (left === 1 ? ". This is your last one." : left ? "" : ". Can't do this one? Ask the host to change the card."))]) : h("div.acts.solo", btn("Done", function () { return ask("done", { turn: t.no }); }, "main", { "aria-label": "Done, " + (p ? p.nick : "they") + " did it" }), st.level === "extreme" && btn("Skip this card", function () { return ask("skip", { turn: t.no, confirm: true }); }, "soft"), h("p.used", p && !p.on ? p.nick + " is reconnecting" : "Press Done when " + (p ? p.nick : "they") + (t.kind === "truth" ? " has answered" : " has done it"))), hostRow(true)];
     },
     result: function () {
       var t = st.turn, p = player(t.player), w = { done: ["ok", "Done"], skip: ["no", "Skipped"], pass: ["no", "Passed"], away: ["no", "Away"], left: ["no", "Left"] }[t.result]; return [h("p.turnline", p && av(p.avatar), h("span", (p ? p.nick : "They") + (t.result === "done" ? " did it" : t.result === "skip" ? " skipped" : t.result === "left" ? " left" : " moved on"))), t.text ? cardFace(t.kind, t.text, { custom: t.custom, stamp: w }) : h("p.wait", "On to the next spin"), h("p.wait", "Next spin coming up")];
     },
-    wait: function () { return [h("div.lobby", h("h2", "Waiting for another player"), h("p", "The game carries on as soon as two people are connected. Hearts and cards are saved."), btn([ic("copy"), "Copy invitation link"], function () { return copyText(link(), "Invitation link copied"); }, "soft"), isHost() && btn("End the game", function () { return ask("end"); }, "plain"))]; },
+    wait: function () { if (st.players.length > 1 && !allOk()) return [h("div.lobby", h("h2", "One more yes"), agreeBox(), h("p.wait", h("i.dots"), "The game starts again when you've both agreed"), isHost() && btn("End the game", function () { return ask("end"); }, "plain"))]; return [h("div.lobby", h("h2", "Waiting for another player"), h("p", "The game carries on as soon as two people are connected. Hearts and cards are saved."), btn([ic("copy"), "Copy invitation link"], function () { return copyText(link(), "Invitation link copied"); }, "soft"), isHost() && btn("End the game", function () { return ask("end"); }, "plain"))]; },
     ended: function () {
       var g = st.game || { no: 0, truths: 0, dares: 0, skipped: 0 }, list = st.players.slice().sort(function (a, b) { return b.done - a.done || b.hearts - a.hearts; }), top = list[0];
       return [h("div.lobby.over", h("h2", "That's the game"), top && top.done > 0 && h("div.chosen.pop", av(top.avatar), h("p", h("b", top.nick), " was the bravest")), h("p.facts", h("span.tag", many(g.truths, "truth")), h("span.tag", many(g.dares, "dare")), h("span.tag", many(g.skipped, "skip"))), h("ul.board", list.map(function (p) { return h("li", av(p.avatar), h("b", p.nick), h("span", many(p.truths, "truth") + ", " + many(p.dares, "dare")), hearts(p, st.skips)); })), isHost() ? btn("Play again", function () { return ask("lobby"); }, "main") : h("p.wait", h("i.dots"), "Waiting for the host to start another"), btn("Leave", leaveAsk, "plain"))];
@@ -224,7 +234,7 @@
       if (!isHost()) return [h("p", "Code " + st.code + ". " + (st.mine ? st.mine + " of your cards " + (st.mine === 1 ? "is" : "are") + " waiting for the host." : "")), h("div.stack", list, btn("How to play", howTo, "soft"), btn("Leave the room", leaveAsk, "plain"))];
       var set = function (k) { return function (v) { var o = {}; o[k] = v; return ask("setup", o); }; }, w = st.pending.length;
       return [h("div.stack", st.custom && btn([ic("cards"), "Custom cards" + (w ? " (" + w + " to check)" : "")], customSheet, w ? "main" : "soft"), btn([ic("cards"), "Choose which cards are in"], cardsSheet, "soft"), list),
-        h("span.lab", "Level"), inGame() ? h("p.note", LEVELS[st.level][1] + " " + LEVELS[st.level][0] + ". End the game to change it.") : levelSeg(st.level, function (v) { set("level")(v).catch(function (e) { toast(e.message, true); }); }),
+        h("span.lab", "Level"), inGame() ? h("p.note", LEVELS[st.level][1] + " " + LEVELS[st.level][0] + ". End the game to change it.") : levelSeg(st.level, function (v) { set("level")(v).catch(levelNo); }),
         h("span.lab", "Kinds of cards"), moodsBox(st.categories, function (c) { set("categories")(c).catch(function (e) { toast(e.message, true); }); }),
         sw("Lock the room", "Nobody new can join.", st.locked, set("locked")), sw("Custom cards", "Let players send in their own.", st.custom, set("custom")),
         h("div.stack", inGame() && btn("End the game", function () { confirmSheet("End the game?", "Everyone will see the results.", "End the game", function () { return ask("end"); }); }, "danger"), btn("How to play", howTo, "plain"), btn("Leave the room", leaveAsk, "plain"))];
