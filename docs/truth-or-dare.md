@@ -27,13 +27,16 @@ private window. To use a phone on the same Wi-Fi, open `http://<this computer's 
 | `Backend/data/truthOrDareDuo.js`, `truthOrDareDuoMore.js` | 195 more that only come up with exactly two players |
 | `Backend/data/truthOrDareExtreme.js` | 85 cards for the Extreme level, plus 21 two-player cards for the other levels |
 | `Backend/data/truthOrDareMore.js` | 107 more: confessions and dating disasters for everyone, couple memories for two |
+| `Backend/data/truthOrDareSecrets.js` | 90 more: true-or-false confessions and preferences, for everyone and for two |
+| `Backend/data/truthOrDareVibes.js` | 281 cards for the vibes (Chill, Unhinged, Outdoor, Pre-Game, Cyber, Taboo, For Couples, NSFW) |
 | `Frontend/truth-or-dare.{html,css,js}`, `truth-or-dare-art.js` | The game, its avatars and sounds |
+| `Frontend/truth-or-dare-vibes.js` | Names, drawings, descriptions and sample cards of the vibes on the front page, and the maker that drafts cards for a group |
 | `Frontend/admin-truth-or-dare.html` | The admin page |
 | `Frontend/vendor/socket.io.min.js` | Socket.IO for the browser. Keep the same version as `Backend/package.json` |
 
 ## Database
 
-Nothing to set up. On the first start the collections are made and the 573 cards go in once. Cards deleted later stay
+Nothing to set up. On the first start the collections are made and the 944 cards go in once. Cards deleted later stay
 deleted. Rooms and players are removed after 7 days, age confirmations after a year. What people say is never sent to
 the server.
 
@@ -54,14 +57,27 @@ The game needs one Node process that stays running, accepts WebSockets over HTTP
 - Run **one** instance only. Live rooms are in that process's memory (and copied to MongoDB after every change, so a
   restart or new deploy carries on where it was). Several instances would need a shared store such as Redis.
 
+## Vibes
+
+A room plays one vibe. Which cards each vibe deals is set in `VIBES` in `Backend/models/TruthDare.js`; names and drawings are
+in `Frontend/truth-or-dare-vibes.js`. A new vibe needs an entry in both.
+
+- Easy, Medium, Hard, Extreme, Chill, Unhinged, Outdoor, Pre-Game and Cyber only use their own cards.
+- For Couples mixes in the flirty and romantic two-player cards from Easy and Medium. Taboo mixes in Hard. NSFW mixes in the
+  two-player Hard cards. Mixed vibes deal about two of their own cards for every one of the others.
+- Spicy has no cards of its own: two turns per player on Easy, two on Medium, then Hard.
+- Your Own only uses cards written by the players. "Draft cards for my group" fills their words into ready-made sentences in the
+  browser; it isn't AI, and nothing is sent until the pack is saved.
+- For Couples, Extreme and NSFW need exactly two players. Extreme and NSFW also need both to agree, and skipping is free.
+
 ## Rules worth knowing
 
 - Each person ticks the 18+ box every time they join a room. The server refuses a join without it and stores the time and
   room. It is a confirmation, not proof of age.
 - The player whose turn it is can only skip. Any one of the other players presses Done to confirm they did it.
 - **Extreme** is only for two players in the same room. Both must agree before it starts (also somebody who joins halfway),
-  either of them can skip any card, and skips are free. Its dares may involve touch; the other levels never ask for it.
-- On the other levels a skip costs a heart and must be confirmed. Losing connection never costs one, and refreshing, or leaving and
+  either of them can skip any card, and skips are free. Its dares may involve touch; the other vibes never ask for it. NSFW works the same way, but for two people on a call: words only.
+- On the other vibes a skip costs a heart and must be confirmed. Losing connection never costs one, and refreshing, or leaving and
   rejoining, never gives one back.
 - If the player whose turn it is is gone for 30 seconds, the game moves on. If the host is gone for 20 seconds in a game
   (3 minutes in the lobby), someone else becomes host.

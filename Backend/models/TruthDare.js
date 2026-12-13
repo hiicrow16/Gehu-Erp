@@ -3,7 +3,19 @@
 const mongoose = require("mongoose");
 const { Schema } = mongoose;
 
-const LEVELS = ["easy", "medium", "hard", "extreme"];
+// Every card belongs to one of these.
+const LEVELS = ["easy", "medium", "hard", "extreme", "chill", "unhinged", "outdoor", "pregame", "cyber", "couples", "taboo", "nsfw"];
+// What a room can play, and which cards that uses. two: exactly two players. agree: both must say yes first, and skips are free.
+const own = (l, more) => ({ from: [l], ...more });
+const VIBES = {
+  easy: own("easy"), medium: own("medium"), hard: own("hard"), extreme: own("extreme", { two: true, agree: true }),
+  chill: own("chill"), unhinged: own("unhinged"), outdoor: own("outdoor"), pregame: own("pregame"), cyber: own("cyber"),
+  couples: { from: ["couples", "easy", "medium"], two: true, only: (c) => c.level === "couples" || (c.seats === "duo" && ["flirty", "romantic"].includes(c.category)) },
+  spicy: { from: ["easy", "medium", "hard"], rises: true }, // starts Easy and gets hotter
+  taboo: { from: ["taboo", "hard"] },
+  nsfw: { from: ["nsfw", "hard"], two: true, agree: true, only: (c) => c.level === "nsfw" || c.seats === "duo" }, // for a call: words only
+  custom: { from: [] }, // only the cards people in the room wrote
+};
 const CATEGORIES = ["flirty", "romantic", "confessions", "fantasy", "funny", "bold"];
 const DAY = 24 * 3600;
 
@@ -60,7 +72,7 @@ const settingsSchema = new Schema({ key: { type: String, unique: true }, data: {
 
 const m = (n, s) => mongoose.model(n, s);
 module.exports = {
-  LEVELS, CATEGORIES,
+  LEVELS, VIBES, CATEGORIES,
   Question: m("TodQuestion", questionSchema), Dare: m("TodDare", dareSchema), Room: m("TodRoom", roomSchema), Player: m("TodPlayer", playerSchema),
   Session: m("TodSession", sessionSchema), Consent: m("TodConsent", consentSchema), Pack: m("TodPack", packSchema), Report: m("TodReport", reportSchema), Settings: m("TodSettings", settingsSchema),
 };

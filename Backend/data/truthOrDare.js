@@ -184,7 +184,7 @@ bo State one clear boundary and one clear desire, both without apologising or la
 };
 
 // seats: "duo" = only with exactly two players, "group" = only with three or more, "any" = always
-const GROUP = /\b(group|players|everyone|each player|every player|who here|in this game|in this room|someone in this|(a|the) player of your choice|the player before|the person whose turn)\b/i;
+const GROUP = /\b(group|players|everyone|each player|every player|who here|in this game|in this room|someone in this|which player|(a|the) player of your choice|the player before|the person whose turn)\b/i;
 // added: in which version of the starter cards they arrived, so an update only adds the new ones
 const list = (cards, added, seats) => Object.entries(cards).flatMap(([level, kinds]) => Object.entries(kinds).flatMap(([kind, lines]) => lines.trim().split("\n").map((l) => { const text = l.slice(3).trim(); return { level, kind, category: CATS[l.slice(0, 2)], text, added, seats: seats || (GROUP.test(text) ? "group" : "any") }; })));
-module.exports = [...list(CARDS, 1), ...list(require("./truthOrDareDuo"), 2, "duo"), ...list(require("./truthOrDareDuoMore"), 3, "duo"), ...list(require("./truthOrDareExtreme"), 4, "duo"), ...list(require("./truthOrDareMore").everyone, 5), ...list(require("./truthOrDareMore").duo, 5, "duo")];
+module.exports = [...list(CARDS, 1), ...list(require("./truthOrDareDuo"), 2, "duo"), ...list(require("./truthOrDareDuoMore"), 3, "duo"), ...list(require("./truthOrDareExtreme"), 4, "duo"), ...list(require("./truthOrDareMore").everyone, 5), ...list(require("./truthOrDareMore").duo, 5, "duo"), ...list(require("./truthOrDareSecrets").everyone, 6), ...list(require("./truthOrDareSecrets").duo, 6, "duo"), ...list(require("./truthOrDareVibes").everyone, 7), ...list(require("./truthOrDareVibes").duo, 7, "duo")];
