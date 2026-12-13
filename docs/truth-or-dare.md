@@ -29,6 +29,7 @@ private window. To use a phone on the same Wi-Fi, open `http://<this computer's 
 | `Backend/data/truthOrDareMore.js` | 107 more: confessions and dating disasters for everyone, couple memories for two |
 | `Backend/data/truthOrDareSecrets.js` | 90 more: true-or-false confessions and preferences, for everyone and for two |
 | `Backend/data/truthOrDareVibes.js` | 281 cards for the vibes (Chill, Unhinged, Outdoor, Pre-Game, Cyber, Taboo, For Couples, NSFW) |
+| `Backend/data/truthOrDareVibesMore.js` | 301 more for the same vibes |
 | `Frontend/truth-or-dare.{html,css,js}`, `truth-or-dare-art.js` | The game, its avatars and sounds |
 | `Frontend/truth-or-dare-vibes.js` | Names, drawings, descriptions and sample cards of the vibes on the front page, and the maker that drafts cards for a group |
 | `Frontend/admin-truth-or-dare.html` | The admin page |
@@ -36,7 +37,7 @@ private window. To use a phone on the same Wi-Fi, open `http://<this computer's 
 
 ## Database
 
-Nothing to set up. On the first start the collections are made and the 944 cards go in once. Cards deleted later stay
+Nothing to set up. On the first start the collections are made and the 1,245 cards go in once. Cards deleted later stay
 deleted. Rooms and players are removed after 7 days, age confirmations after a year. What people say is never sent to
 the server.
 
