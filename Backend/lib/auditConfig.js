@@ -22,8 +22,8 @@ const snapStudent = async (req) => {
   return { ...s, course: s.course && s.course.name, username: s.user && s.user.username, active: s.user ? s.user.isActive !== false : undefined };
 };
 const snapFaculty = async (req) => {
-  const f = await Faculty.findById(id(req)).populate("subjects", "code").lean();
-  return f && { ...f, subjects: (f.subjects || []).map((x) => x.code).sort().join(", ") };
+  const f = await Faculty.findById(id(req)).populate("subjects", "code").populate("user", "username isActive").lean();
+  return f && { ...f, subjects: (f.subjects || []).map((x) => x.code).sort().join(", "), username: f.user && f.user.username, active: f.user ? f.user.isActive !== false : undefined };
 };
 
 const audited = {
@@ -35,8 +35,9 @@ const audited = {
   }),
   faculty: auditMutations("Faculty", {
     snap: snapFaculty, one: "faculty",
-    fields: ["name", "email", "phone", "department", "subjects"],
+    fields: ["name", "email", "phone", "department", "subjects", "username", "active"],
     label: (f) => [f.facultyId, f.name].filter(Boolean).join(" - "),
+    actions: { password: "reset-password", active: "set-active" },
   }),
   courses: auditMutations("Course", { snap: plainModel(Course), one: "course", fields: ["name", "code", "department", "durationYears"], label: (c) => c.name }),
   subjects: auditMutations("Subject", { snap: plainModel(Subject), one: "subject", fields: ["name", "code", "semester"], label: (s) => s.name }),

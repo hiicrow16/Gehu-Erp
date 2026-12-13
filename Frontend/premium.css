@@ -1,0 +1,97 @@
+/* premium.css - the "agency" layer on top of gehu.css (homepage only).
+   Momentum scrolling, masked headline reveals, numbered sections, a campus marquee,
+   rolling button labels, a scroll progress line and an oversized footer wordmark.
+   Everything here is decoration: with JS off or prefers-reduced-motion on, the page is
+   exactly the gehu.css page. Transforms/opacity/clip-path only, so it stays at 60fps. */
+
+/* ---------- Lenis momentum scrolling (premium.js) ---------- */
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+.lenis.lenis-smooth [data-lenis-prevent]{overscroll-behavior:contain}
+.lenis.lenis-stopped{overflow:hidden}
+
+/* ---------- scroll progress: a hairline under the header ---------- */
+.pm-progress{position:fixed;left:0;right:0;top:0;height:2px;z-index:101;pointer-events:none;transform-origin:0 50%;transform:scaleX(var(--p,0));background:var(--accent)}
+
+/* ---------- masked word reveal for headlines ---------- */
+.pm-split .w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em;margin-bottom:-.08em}
+.pm-split .w>span{display:inline-block;transform:translate3d(0,105%,0);transition:transform 1.1s cubic-bezier(.16,1,.3,1);transition-delay:calc(var(--i,0) * 55ms + var(--d0,0ms))}
+.pm-split.in .w>span{transform:none}
+.hero h1.pm-split{animation:none}            /* the words animate instead of the whole block */
+.hero h1.pm-split{--d0:250ms}
+
+/* ---------- numbered section labels with a rule that draws in ---------- */
+.label.pm-num{align-items:center}
+.label.pm-num .pm-n{font-variant-numeric:tabular-nums;color:var(--accent);min-width:1.6em}
+.dark .label.pm-num .pm-n{color:var(--accent-hi)}
+.label.pm-num .pm-rule{flex:0 0 auto;width:56px;height:1px;background:currentColor;opacity:.45;transform:scaleX(0);transform-origin:0 50%;transition:transform 1s .15s cubic-bezier(.16,1,.3,1)}
+.label.pm-num.in .pm-rule{transform:scaleX(1)}
+
+/* ---------- campus marquee ---------- */
+.pm-marquee{background:var(--paper);border-block:1px solid var(--line);overflow:hidden;padding:clamp(18px,2.6vw,34px) 0;user-select:none}
+.pm-track{display:flex;width:max-content;animation:pmMarquee 48s linear infinite}
+.pm-marquee:hover .pm-track{animation-play-state:paused}
+.pm-group{display:flex;align-items:center;flex:none}
+.pm-group span{font-family:var(--serif);font-weight:300;font-size:clamp(2.4rem,6.4vw,6rem);line-height:1;letter-spacing:-.02em;color:var(--navy);white-space:nowrap;padding-inline:clamp(18px,2.4vw,40px)}
+.pm-group span:nth-child(4n+3){font-style:italic;color:var(--accent)}
+.pm-group i{flex:none;width:clamp(10px,1vw,14px);height:clamp(10px,1vw,14px);border-radius:50%;border:1px solid var(--stone);opacity:.7}
+@keyframes pmMarquee{to{transform:translate3d(-50%,0,0)}}
+
+/* ---------- hero: scroll cue + photo that settles as you scroll ---------- */
+.pm-cue{position:absolute;right:calc(clamp(20px,4vw,56px) + 56px);bottom:clamp(28px,5vh,56px);z-index:3;display:flex;flex-direction:column;align-items:center;gap:12px;color:rgba(255,255,255,.8);font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;text-decoration:none;writing-mode:vertical-rl}
+.pm-cue::after{content:"";width:1px;height:64px;background:linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,0));transform-origin:top;animation:pmCue 2.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes pmCue{0%{transform:scaleY(0)}45%{transform:scaleY(1);transform-origin:top}55%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+.hero .hero-credit{right:auto}
+@media (max-width:760px){.pm-cue{display:none}}
+
+/* ---------- buttons: the label rolls up to a copy of itself ---------- */
+.pm-roll{display:inline-block;overflow:hidden;height:1.25em;line-height:1.25em;vertical-align:middle}
+.pm-roll>span{display:block;transition:transform .55s cubic-bezier(.76,0,.24,1)}
+.pm-roll>span::after{content:attr(data-t);display:block}
+a:hover>.pm-roll>span,a:focus-visible>.pm-roll>span,button:hover>.pm-roll>span{transform:translateY(-100%)}
+.btn{transition:background .45s cubic-bezier(.76,0,.24,1),color .45s,border-color .45s}
+
+/* ---------- programs: numbered, with a fill that rises on hover ---------- */
+.programs{counter-reset:prog}
+.program{counter-increment:prog;isolation:isolate}
+.program>*{transition:transform .6s cubic-bezier(.16,1,.3,1)}
+.program:hover>*,.program:focus-visible>*{transform:translateX(20px)}
+.program>h3,.program>p{max-width:calc(100% - 5.5rem)}
+.program::before{content:counter(prog,decimal-leading-zero);position:absolute;right:0;top:34px;font-family:var(--serif);font-size:clamp(2.6rem,4vw,3.6rem);font-weight:300;line-height:1;color:var(--line);transition:color .5s}
+.program::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--paper-2);transform:scaleY(0);transform-origin:50% 100%;transition:transform .6s cubic-bezier(.16,1,.3,1)}
+.program:hover::after,.program:focus-visible::after{transform:scaleY(1)}
+.program:hover::before,.program:focus-visible::before{color:var(--accent)}
+
+@media (max-width:760px){.program::before{font-size:2.2rem;top:32px}.program>p{max-width:none}.program>h3{max-width:calc(100% - 3.5rem)}}
+
+/* ---------- photographs: settle in from a slight zoom as they are revealed ---------- */
+.js .reveal-img .frame img{transform:scale(1.14);transition:transform 1.8s cubic-bezier(.16,1,.3,1)}
+.js .reveal-img.in .frame img{transform:scale(1)}
+
+/* ---------- footer: oversized wordmark ---------- */
+.pm-wordmark{margin:clamp(40px,6vw,80px) 0 0;overflow:hidden;line-height:.8;border-top:1px solid rgba(255,255,255,.12);padding-top:clamp(20px,3vw,40px)}
+.pm-wordmark span{display:block;font-family:var(--serif);font-weight:300;font-size:clamp(4rem,17.5vw,16.5rem);letter-spacing:-.045em;white-space:nowrap;color:transparent;-webkit-text-stroke:1px rgba(233,231,224,.38);transform:translate3d(0,40%,0);transition:transform 1.6s cubic-bezier(.16,1,.3,1),color 1.6s}
+.pm-wordmark.in span{transform:none;color:rgba(233,231,224,.06)}
+
+/* ---------- reduced motion: everything static and visible ---------- */
+@media (prefers-reduced-motion:reduce){
+  .pm-split .w>span,.label.pm-num .pm-rule,.pm-wordmark span,.js .reveal-img .frame img{transform:none!important;transition:none!important}
+  .pm-track{animation:none}.pm-marquee{overflow-x:auto}
+  .pm-cue::after{animation:none}
+  .pm-roll>span{transition:none}
+  .program>*{transform:none!important}
+  .pm-progress{display:none}
+}
+
+/* ---------- homepage: Haldwani campus feature (links to haldwani.html) ---------- */
+.campus-hl{display:block;text-decoration:none;color:inherit;position:relative;padding:18px 20px 20px;margin-inline:-20px;background:var(--navy);color:#fff;isolation:isolate;overflow:hidden}
+.campus-hl h3{color:#fff;display:flex;align-items:center;gap:12px}
+.campus-hl h3 span{font:500 .7rem var(--sans);letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border:1px solid rgba(255,255,255,.4);color:var(--accent-hi)}
+.campus-hl p{color:rgba(255,255,255,.75)}
+.campus-go{display:inline-flex;gap:8px;margin-top:10px;font-size:.875rem;font-weight:500;border-bottom:1px solid rgba(255,255,255,.4)}
+.campus-go::after{content:"→";transition:transform .4s cubic-bezier(.16,1,.3,1)}
+.campus-hl:hover .campus-go::after{transform:translateX(6px)}
+.campus-hl::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--accent);transform:scaleX(0);transform-origin:0 50%;transition:transform .6s cubic-bezier(.16,1,.3,1)}
+.campus-hl:hover::after,.campus-hl:focus-visible::after{transform:scaleX(1)}
+.primary a[aria-current="page"]::after{transform:scaleX(1)}
+.site-header.solid .primary a[aria-current="page"],.site-header.menu-open .primary a[aria-current="page"]{color:var(--accent)}

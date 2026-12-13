@@ -23,7 +23,11 @@ const auditRoutes = require("./routes/audit");
 const idCardRoutes = require("./routes/idcard");
 const faceRoutes = require("./routes/face");
 const pyqRoutes = require("./routes/pyq");
+const leaveRoutes = require("./routes/leaves");
+const setupRoutes = require("./routes/setup");
+const siteRoutes = require("./routes/site");
 const audited = require("./lib/auditConfig");
+const attachGameServer = require("./lib/gameServer"); // Haldwani Drive online play (WebSocket)
 
 // Without a real secret every token check fails (or, worse, tokens are signed with "undefined")
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 16) {
@@ -54,15 +58,16 @@ const allowedOrigins = (process.env.CLIENT_URL || "")
 // On the live server (NODE_ENV=production) ONLY the origins listed in CLIENT_URL are allowed.
 const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$/;
 
+function originAllowed(origin) {
+  if (!origin) return true; // curl, server-to-server, same-origin
+  if (!allowedOrigins.length) return true; // CLIENT_URL not set: allow all (as before)
+  if (allowedOrigins.includes(origin)) return true;
+  return !isProd && LOCAL_ORIGIN.test(origin);
+}
+
 app.use(
   cors({
-    origin: (origin, cb) => {
-      if (!origin) return cb(null, true); // curl, server-to-server, same-origin
-      if (!allowedOrigins.length) return cb(null, true); // CLIENT_URL not set: allow all (as before)
-      if (allowedOrigins.includes(origin)) return cb(null, true);
-      if (!isProd && LOCAL_ORIGIN.test(origin)) return cb(null, true);
-      cb(null, false); // not allowed: browser blocks it, no server error
-    },
+    origin: (origin, cb) => cb(null, originAllowed(origin)), // not allowed: browser blocks it, no server error
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     allowedHeaders: ["Content-Type", "Authorization"],
   })
@@ -99,6 +104,9 @@ app.use("/api/audit", auditRoutes);
 app.use("/api/idcard", idCardRoutes);
 app.use("/api/face", faceRoutes);
 app.use("/api/pyq", pyqRoutes);
+app.use("/api/leaves", leaveRoutes);
+app.use("/api/setup", setupRoutes);
+app.use("/api/site", siteRoutes);
 
 // 404 handler for unknown API routes
 app.use("/api", (req, res) => {
@@ -118,7 +126,7 @@ app.use((err, req, res, next) => {
 const PORT = process.env.PORT || 5000;
 
 connectDB().then(() => {
-  app.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     const db = describeDatabase();
     console.log(`GEHU Backend running on port ${PORT}`);
     console.log(`  Mode:     ${isProd ? "PRODUCTION (live)" : "development (local)"}`);
@@ -132,4 +140,5 @@ connectDB().then(() => {
       }
     }
   });
+  attachGameServer(server, { allowOrigin: originAllowed, trustProxy: isProd });
 });

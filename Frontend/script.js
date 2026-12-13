@@ -134,7 +134,7 @@ document.addEventListener("DOMContentLoaded", () => {
           io.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.15 });
+    }, { threshold: 0, rootMargin: "0px 0px -8% 0px" }); // not a share of the element: 15% of the long product list never fits on a phone
 
     revealEls.forEach(el => io.observe(el));
   } else {
@@ -309,7 +309,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!data.success) {
           errBox.textContent = data.message || "Could not submit your application. Please try again.";
           btn.disabled = false;
-          btn.textContent = "Apply Now 🚀";
+          btn.textContent = "Submit application";
           return;
         }
 
@@ -319,7 +319,7 @@ document.addEventListener("DOMContentLoaded", () => {
       } catch (err) {
         errBox.textContent = "Couldn't reach the server. Please try again in a moment.";
         btn.disabled = false;
-        btn.textContent = "Apply Now 🚀";
+        btn.textContent = "Submit application";
       }
     });
   }
@@ -733,13 +733,20 @@ const maxQtyFor = p => Math.max(1, Math.min(STORE_MAX_QTY, p ? p.stock : STORE_M
 function variantText(size, color) {
   return [size, color].filter(Boolean).join(", ");
 }
+// No photo yet: show a typeset monogram of the product name (e.g. "College Blazer" -> "CB")
+function productMonogram(name) {
+  const words = String(name || "").replace(/\(.*?\)/g, "").split(/\s+/).filter(w => /^[A-Za-z]/.test(w) && !/^(of|and|the|for|with|set|pack)$/i.test(w));
+  const mono = (words.length > 1 ? words[0][0] + words[1][0] : (words[0] || "G").slice(0, 2)).toUpperCase();
+  return `<span class="store-mono" aria-hidden="true">${escapeStoreHtml(mono)}</span>`;
+}
 function productVisual(p, big) {
-  const icon = escapeStoreHtml(p.icon || "🛍️");
-  if (p.image) {
-    return `<img src="${escapeStoreHtml(storeAsset(p.image))}" alt="${escapeStoreHtml(p.name)}" loading="lazy" data-icon="${icon}"
-      onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:this.dataset.icon}))">`;
+  const mono = productMonogram(p.name);
+  const sample = !p.image && window.gehuSamplePhoto ? window.gehuSamplePhoto(p.id) : "";
+  if (p.image || sample) {
+    return `<img src="${escapeStoreHtml(sample || storeAsset(p.image))}" alt="${escapeStoreHtml(p.name)}" loading="lazy" data-mono="${escapeStoreHtml(mono)}"
+      onerror="this.outerHTML=this.dataset.mono">${sample ? `<span class="store-sample">Sample photo</span>` : ""}`;
   }
-  return `<span>${icon}</span>`;
+  return mono;
 }
 
 let storeToastTimer;
@@ -942,7 +949,7 @@ function renderStoreCartItems() {
     row.dataset.key = key;
     row.innerHTML = `
       <div class="info">
-        <h5>${escapeStoreHtml(product.icon || "🛍️")} ${escapeStoreHtml(product.name)}</h5>
+        <h5>${escapeStoreHtml(product.name)}</h5>
         ${vt ? `<em class="store-cart-variant">${escapeStoreHtml(vt)}</em>` : ""}
         <span>${rupee(product.price)} x ${line.qty} = ${rupee(product.price * line.qty)}</span>
       </div>
@@ -1377,7 +1384,7 @@ function showOrderConfirmation(order) {
   lastStoreReceiptHtml = buildReceiptHtml(order);
   const box = document.getElementById("checkoutSuccess");
   box.innerHTML = `
-    <h4>Order placed! 🎉</h4>
+    <h4>Order placed</h4>
     <p>Thank you, ${escapeStoreHtml(order.customerName.split(" ")[0])}! Your package will be delivered within 7 days.
        We've sent a confirmation SMS to <b>${escapeStoreHtml(order.phone)}</b>.</p>
     ${lastStoreReceiptHtml}
@@ -1422,10 +1429,10 @@ async function loadStoreStudent() {
   }
 
   if (storeStudent) {
-    banner.innerHTML = `🎓 Hi <b>${escapeStoreHtml(storeStudent.name.split(" ")[0])}</b>! Your student discount is applied automatically at checkout, and your details are pre-filled.`;
+    banner.innerHTML = `Hi <b>${escapeStoreHtml(storeStudent.name.split(" ")[0])}</b>! Your student discount is applied automatically at checkout, and your details are pre-filled.`;
     banner.classList.add("on");
   } else {
-    banner.innerHTML = `🎓 Are you a GEHU student? <a href="login.html">Log in</a> for an automatic student discount and faster checkout. You can still order without logging in.`;
+    banner.innerHTML = `Are you a GEHU student? <a href="login.html">Log in</a> for an automatic student discount and faster checkout. You can still order without logging in.`;
     banner.classList.remove("on");
   }
   banner.hidden = false;

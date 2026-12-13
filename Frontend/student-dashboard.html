@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Student Dashboard - GEHU</title>
+<meta name="robots" content="noindex">
 <style>
 :root{--bg:#f4f6fb;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#e8ecf4;--blue:#2563eb;--green:#16a34a;--red:#dc2626;--amber:#d97706;--violet:#6366f1}
 *{box-sizing:border-box}
@@ -45,10 +46,14 @@ select{padding:8px 10px;border-radius:8px;border:1px solid var(--line);backgroun
 </style>
 <script>try{if(sessionStorage.getItem("gehu-nav"))document.documentElement.classList.add("entering")}catch(e){}</script>
 <link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="portal.css">
+<link rel="stylesheet" href="dash.css">
+<script>try{document.documentElement.dataset.look=localStorage.getItem("gehu-look")==="dark"?"dark":"light"}catch(e){}</script>
 </head>
-<body>
+<body class="p-desk p-student">
 <div class="sidebar">
   <h2>GEHU Portal</h2><small>Student Portal</small>
+  <div class="sd-me" id="sdMe"><span class="sd-av" aria-hidden="true"></span><div><b>Loading…</b></div></div>
   <a class="on" data-s="dashboard" onclick="showSection('dashboard')">Dashboard</a>
   <a data-s="courses" onclick="showSection('courses')">My Subjects</a>
   <a data-s="attendance" onclick="showSection('attendance')">Attendance</a>
@@ -56,27 +61,42 @@ select{padding:8px 10px;border-radius:8px;border:1px solid var(--line);backgroun
   <a data-s="exams" onclick="showSection('exams')">Exams &amp; Results</a>
   <a data-s="assign" onclick="showSection('assign')">Assignments</a>
   <a data-s="notices" onclick="showSection('notices')">Notices</a>
+  <a data-s="leave" onclick="showSection('leave')">Leave</a>
   <a data-s="orders" onclick="showSection('orders')">My Orders</a>
   <a href="student-id.html">Digital ID</a>
   <a href="pyq.html">Question papers</a>
   <a href="store.html">Store</a>
+  <a data-s="account" onclick="showSection('account')">Account</a>
+  <div class="sd-look" role="group" aria-label="Appearance"><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div>
   <div class="logout" onclick="logout()">Logout</div>
 </div>
 
 <div class="main">
+<div class="sd-top">
+  <div class="sd-find"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.500 4.500"/></svg>
+    <input id="sdFind" type="text" role="combobox" aria-label="Search your portal" aria-expanded="false" aria-controls="sdHits" aria-autocomplete="list" autocomplete="off" placeholder="Search subjects, assignments, exams, notices">
+    <div class="sd-hits" id="sdHits" role="listbox" hidden></div></div>
+  <div class="sd-when"><div id="sdTermBox" hidden><small>Session</small><span id="sdTerm"></span></div><div><small>Today</small><span id="sdDate"></span></div></div>
+</div>
 <section id="dashboard" class="section active">
-  <div class="eyebrow" id="greet">Hello</div>
-  <h1>Student Dashboard</h1>
-  <div class="sub" id="meta">&nbsp;</div>
+  <div class="sd-hero">
+    <div>
+      <div class="eyebrow" id="greet">Hello</div>
+      <h1 id="hello">Student Dashboard</h1>
+      <div class="sub" id="meta">&nbsp;</div>
+      <div class="sd-acts"><a href="student-id.html">Show my ID</a><a role="button" tabindex="0" onclick="showSection('leave')">Apply for leave</a><a href="pyq.html">Question papers</a><a href="store.html">Store</a></div>
+    </div>
+    <a class="sd-id" id="sdId" href="student-id.html"><div class="hd"><span>Digital student ID</span></div></a>
+  </div>
 
+  <div class="nextup" id="nextup" hidden></div>
   <div id="alerts"></div>
   <div class="grid">
-    <div class="card stat"><span class="badge" id="b1">SUBJECTS</span><div class="lbl">Enrolled subjects</div><div class="val" id="sSubjects">--</div></div>
-    <div class="card stat"><span class="badge g" id="b2">OVERALL</span><div class="lbl">Attendance</div><div class="val" id="sPct">--%</div><svg class="spark" id="spark" viewBox="0 0 100 30" preserveAspectRatio="none"></svg></div>
-    <div class="card stat"><span class="badge g">PRESENT</span><div class="lbl">Classes attended</div><div class="val" id="sPresent">--</div></div>
-    <div class="card stat"><span class="badge r" id="b4">BELOW 75%</span><div class="lbl">Subjects needing attention</div><div class="val" id="sLow">--</div></div>
-    <div class="card stat"><span class="badge a">PENDING</span><div class="lbl">Pending assignments</div><div class="val" id="sPend">--</div></div>
-    <div class="card stat"><span class="badge">NEXT EXAM</span><div class="lbl">Upcoming exam</div><div class="val" id="sExam" style="font-size:20px;line-height:1.5">--</div></div>
+    <button type="button" class="card stat" id="attTile" onclick="showSection('attendance')"><div class="lbl">Attendance</div>
+      <div class="sd-ring" id="attRing"><div class="val" id="sPct">--%</div><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.915"/><circle class="arc" cx="18" cy="18" r="15.915" stroke-dasharray="100 100" stroke-dashoffset="100"/></svg></div><div class="note" id="attNote"></div></button>
+    <button type="button" class="card stat" onclick="showSection('assign')"><div class="lbl">Assignments done</div><div class="val" id="sPend">--</div><div class="note" id="pendNote"></div></button>
+    <button type="button" class="card stat" onclick="showSection('exams')"><div class="lbl">Next exam</div><div class="val" id="sExam">--</div><div class="note" id="examNote"></div></button>
+    <button type="button" class="card stat" onclick="showSection('exams')"><div class="lbl">Average marks</div><div class="val" id="sMarks">--</div><div class="note" id="marksNote"></div></button>
   </div>
 
   <div class="cols">
@@ -86,8 +106,9 @@ select{padding:8px 10px;border-radius:8px;border:1px solid var(--line);backgroun
       <div class="card"><h3>Recent Attendance</h3><div class="hint">Your latest records</div><div id="recent"></div></div>
     </div>
     <div>
-      <div class="card" style="margin-bottom:16px"><h3>Attendance by Subject</h3><div class="hint">Minimum 75% recommended</div><div id="bySubject"></div></div>
-      <div class="card" style="margin-bottom:16px"><h3>Upcoming Exams</h3><div class="hint">Next on your schedule</div><div id="examMini"></div></div>
+      <div class="card sd-prog" id="sdProg" style="margin-bottom:16px" hidden></div>
+      <div class="card" style="margin-bottom:16px"><h3>Attendance by Subject</h3><div class="hint">What you can miss, or must attend, to stay at 75%</div><div id="bySubject"></div></div>
+      <div class="card" style="margin-bottom:16px"><h3>Upcoming Exams</h3><div class="hint">Next on your schedule</div><div id="examMini"></div><div class="card-foot"><button type="button" class="btn" id="icsBtn" onclick="examCalendar()" hidden>Add exams to my calendar</button></div></div>
       <div class="card"><h3>Latest Notices</h3><div class="hint">From admin &amp; faculty</div><div id="noticeMini"></div></div>
     </div>
   </div>
@@ -133,10 +154,42 @@ select{padding:8px 10px;border-radius:8px;border:1px solid var(--line);backgroun
   <h1 style="font-size:24px">Notices</h1>
   <div class="card" id="noticeFull"></div>
 </section>
+
+<section id="leave" class="section">
+  <h1 style="font-size:24px">Leave</h1>
+  <div class="sub">Apply for days you'll miss classes. Your faculty or the admin office approves it; you can withdraw it until then.</div>
+  <div class="cols">
+    <div class="card">
+      <h3>Your applications</h3><div class="hint">Newest first</div>
+      <div id="leaveList"><div class="empty">Loading…</div></div>
+    </div>
+    <form class="card lv-apply" id="leaveForm">
+      <h3>New application</h3><div class="hint">Medical leave: bring the certificate to the office when you're back.</div>
+      <label>Type<select name="type" id="lvType"></select></label>
+      <div class="lv-dates">
+        <label>First day<input type="date" name="fromDate" required></label>
+        <label>Last day<input type="date" name="toDate" required></label>
+      </div>
+      <label>Reason<textarea name="reason" rows="4" maxlength="1000" required></textarea></label>
+      <p class="pw-msg" id="leaveMsg" role="status"></p>
+      <button type="submit" class="btn pri" id="leaveBtn">Submit application</button>
+    </form>
+  </div>
+</section>
+
+<section id="account" class="section">
+  <h1 style="font-size:24px">Account</h1>
+  <div class="sub" id="acctWho">&nbsp;</div>
+  <div class="card" style="max-width:460px"><h3>Change password</h3><div class="hint">You'll stay signed in on this device.</div><div id="pwBox"></div></div>
+</section>
 </div>
 
 <script src="shell.js"></script>
 <script src="config.js"></script>
+<script src="account.js"></script>
+<script src="portal-nav.js"></script>
+<script src="dash.js"></script>
+<script src="student-dash.js"></script>
 <script>
 const API = window.API_BASE;
 const token = localStorage.getItem("token");
@@ -144,7 +197,7 @@ if (localStorage.getItem("role") !== "student" || !token) window.location.href =
 const H = () => ({ Authorization: `Bearer ${localStorage.getItem("token")}` });
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const $ = id => document.getElementById(id);
-let records = [], subjects = [], tt = [], exams = [], results = [], assigns = [], lowSubs = [];
+let records = [], subjects = [], tt = [], exams = [], results = [], assigns = [], lowSubs = [], noticeList = [], loaded = false;
 const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const fmtD = d => new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 const t12 = t => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
@@ -153,20 +206,28 @@ function showSection(id) {
   document.querySelectorAll(".section").forEach(s => s.classList.toggle("active", s.id === id));
   document.querySelectorAll(".sidebar a[data-s]").forEach(a => a.classList.toggle("on", a.dataset.s === id));
 }
-function logout() { localStorage.clear(); window.location.href = "login.html"; }
+function logout() { const look = localStorage.getItem("gehu-look"); localStorage.clear(); if (look) localStorage.setItem("gehu-look", look); window.location.href = "login.html"; }
 const col = p => p >= 75 ? "var(--green)" : p >= 60 ? "var(--amber)" : "var(--red)";
 
+let authFailed = false;
 async function api(path) {
-  try { const r = await fetch(API + path, { headers: H() }); const d = await r.json(); return d.success ? d : null; }
+  try { const r = await fetch(API + path, { headers: H() }); authFailed = r.status === 401; const d = await r.json(); return d.success ? d : null; }
   catch (e) { return null; }
 }
 
 async function init() {
+  // the 30-second refresh keeps what is on screen until new data arrives
+  if (!loaded) $("meta").textContent = "Loading your details…";
+  const slow = setTimeout(() => { if (!loaded) $("meta").textContent = "The server is starting up. This can take up to a minute…"; }, 5000);
   const me = await api("/students/me");
-  if (!me) { $("meta").textContent = "Could not load your profile. Please log in again."; return; }
+  clearTimeout(slow);
+  if (!me) {
+    $("meta").innerHTML = authFailed ? `Your session has ended. <a href="login.html">Sign in again</a>`
+      : `Couldn't load your details. Check your connection. <button type="button" class="btn retry" onclick="init()">Try again</button>`;
+    return;
+  }
   const st = me.student;
-  const h = new Date().getHours();
-  $("greet").textContent = `Good ${h < 12 ? "Morning" : h < 17 ? "Afternoon" : "Evening"}, ${st.name}`;
+  SD.profile(st); if (!loaded) SD.loadTerm(); loaded = true;
   $("meta").textContent = [st.studentId, st.course && st.course.name, st.semester && `Semester ${st.semester}`, st.department].filter(Boolean).join(" · ");
 
   const [sub, att, nt, ttR, exR, reR, asR] = await Promise.all([
@@ -184,18 +245,10 @@ async function init() {
 }
 
 function renderStats(s) {
-  $("sSubjects").textContent = subjects.length;
-  $("sPresent").textContent = s.present;
   const pct = $("sPct");
   pct.textContent = s.total ? s.percentage + "%" : "—";
   if (s.total) pct.style.color = col(s.percentage);
-  // sparkline: running attendance % over real records, oldest -> newest
-  const ordered = [...records].reverse(); let p = 0; const pts = [];
-  ordered.forEach((r, i) => { if (r.status === "Present") p++; pts.push(p / (i + 1) * 100); });
-  if (pts.length > 1) {
-    const d = pts.map((v, i) => `${(i / (pts.length - 1) * 100).toFixed(1)},${(30 - v * 0.28 - 1).toFixed(1)}`).join(" ");
-    $("spark").innerHTML = `<polyline fill="none" stroke="#2563eb" stroke-width="1.6" points="${d}"/>`;
-  }
+  SD.refresh(s);
 }
 
 function perSubject() {
@@ -210,15 +263,22 @@ function perSubject() {
   return [...m.values()];
 }
 
+// 75% rule, exact: attend n more so that (p+n)/(t+n) >= 3/4, or miss m more so that p/(t+m) >= 3/4
+function plan({ p, t }) {
+  if (!t) return "";
+  const need = 3 * t - 4 * p, spare = Math.floor((4 * p - 3 * t) / 3), cl = n => `${n} class${n === 1 ? "" : "es"}`;
+  const now = `${p} of ${t} attended. `;
+  return need > 0 ? `<div class="plan need">${now}Attend the next ${cl(need)} without a miss to reach 75%.</div>`
+    : `<div class="plan">${now}${spare ? `You can miss ${cl(spare)} and stay at 75%.` : "You can't miss the next class."}</div>`;
+}
+
 function renderSubjects() {
   const list = perSubject();
   lowSubs = list.filter(s => s.t && s.p / s.t * 100 < 75);
-  const low = lowSubs.length;
-  $("sLow").textContent = low; $("sLow").style.color = low ? "var(--red)" : "var(--green)";
   $("bySubject").innerHTML = list.length ? list.map(s => {
     const pc = s.t ? Math.round(s.p / s.t * 100) : 0;
     return `<div class="bl"><span>${esc(s.name)}</span><b style="color:${s.t ? col(pc) : "var(--mut)"}">${s.t ? pc + "%" : "No data"}</b></div>
-      <div class="bar"><i style="width:${pc}%;background:${col(pc)}"></i></div>`;
+      <div class="bar"><i style="width:${pc}%;background:${col(pc)}"></i></div>${plan(s)}`;
   }).join("") : `<div class="empty">No subjects yet.</div>`;
 
   $("coursesContainer").innerHTML = subjects.length
@@ -243,6 +303,7 @@ function renderTable() {
     : `<tr><td colspan="3" class="empty">No records</td></tr>`;
 }
 function renderNotices(list) {
+  noticeList = list;
   const item = n => `<div class="notice"><b>${esc(n.title)}</b><p>${esc(n.content)}</p><small style="color:var(--mut)">${new Date(n.createdAt).toLocaleDateString()}</small></div>`;
   $("noticeMini").innerHTML = list.length ? list.slice(0, 3).map(item).join("") : `<div class="empty">No notices.</div>`;
   $("noticeFull").innerHTML = list.length ? list.map(item).join("") : `<div class="empty">No notices.</div>`;
@@ -255,9 +316,52 @@ const taskRow = a => {
   return `<div class="row"><div class="${a.done ? "done" : ""}">${esc(a.title)}<small>${subName(a)} · due ${fmtD(a.dueDate)}</small></div><div>${lbl}</div></div>`;
 };
 
+const mins = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+const day0 = d => new Date(new Date(d).setHours(0, 0, 0, 0));
+const inDays = d => { const n = Math.round((day0(d) - day0(Date.now())) / 864e5); return n === 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`; };
+
+// the class you are in, or the next one within a week
+function renderNextUp() {
+  const now = new Date(), m = now.getHours() * 60 + now.getMinutes(), box = $("nextup");
+  let best = null;
+  tt.forEach(c => {
+    const ahead = (c.dayOfWeek - now.getDay() + 7) % 7, end = mins(c.endTime) + ahead * 1440, start = mins(c.startTime) + ahead * 1440;
+    const s = end <= m ? start + 7 * 1440 : start;
+    if (!best || s < best.s) best = { c, s, ahead: end <= m ? 7 : ahead };
+  });
+  box.hidden = !best;
+  if (!best) return;
+  const { c, s, ahead } = best, left = s - m, live = left <= 0;
+  const when = live ? `Ends ${t12(c.endTime)}` : ahead === 0 ? (left < 60 ? `In ${left} min` : `In ${Math.floor(left / 60)} h ${left % 60} min`) : ahead === 1 ? "Tomorrow" : DAYS[c.dayOfWeek];
+  box.innerHTML = `<div><small>${live ? "Happening now" : "Next class"}</small><b>${subName(c)}</b><small>${t12(c.startTime)} – ${t12(c.endTime)} · ${esc(c.room || "Room not set")}</small></div><div class="in">${when}</div>`;
+}
+setInterval(() => { if (tt.length) renderAcademics(); }, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && tt.length) renderAcademics(); });
+
+// an .ics file any phone calendar can open, with a reminder the day before each exam
+function examCalendar() {
+  const two = n => String(n).padStart(2, "0"), ymd = d => `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}`;
+  const txt = s => String(s ?? "").replace(/[\\;,]/g, c => "\\" + c).replace(/\r?\n/g, "\\n");
+  const out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//GEHU student portal//Exams//EN"];
+  exams.filter(e => day0(e.date) >= day0(Date.now())).forEach((e, i) => {
+    const d = new Date(e.date), next = new Date(d); next.setDate(d.getDate() + 1);
+    const t = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(e.startTime || "");
+    out.push("BEGIN:VEVENT", `UID:exam-${e._id || ymd(d) + "-" + i}@gehu-portal`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, "")}`,
+      t ? `DTSTART:${ymd(d)}T${two(t[1])}${t[2]}00` : `DTSTART;VALUE=DATE:${ymd(d)}`);
+    if (!t) out.push(`DTEND;VALUE=DATE:${ymd(next)}`);
+    out.push(`SUMMARY:${txt((e.subject ? e.subject.name + " – " : "") + e.title)}`);
+    if (e.venue) out.push(`LOCATION:${txt(e.venue)}`);
+    out.push("BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Exam tomorrow", "TRIGGER:-P1D", "END:VALARM", "END:VEVENT");
+  });
+  out.push("END:VCALENDAR");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([out.join("\r\n") + "\r\n"], { type: "text/calendar" })); a.download = "gehu-exams.ics"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
 function renderAcademics() {
   const now = new Date(), nowM = now.getHours() * 60 + now.getMinutes();
-  const mins = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+  renderNextUp();
 
   const today = tt.filter(c => c.dayOfWeek === now.getDay());
   $("todayHint").textContent = `${DAYS[now.getDay()]} · ${today.length} class${today.length === 1 ? "" : "es"}`;
@@ -268,9 +372,11 @@ function renderAcademics() {
   $("ttFull").innerHTML = byDay.length ? byDay.map(([d, l]) => `<div class="day">${DAYS[d]}</div>${l.map(c => classRow(c, false)).join("")}`).join("") : `<div class="empty">No timetable published yet.</div>`;
 
   const up = exams.filter(e => new Date(e.date) >= new Date(new Date().setHours(0,0,0,0)));
-  $("sExam").textContent = up.length ? `${up[0].subject ? up[0].subject.name : up[0].title} · ${fmtD(up[0].date)}` : "None scheduled";
-  const exRow = e => `<div class="row"><div>${subName(e)}<small>${esc(e.title)}${e.venue ? " · " + esc(e.venue) : ""}</small></div><div style="text-align:right">${fmtD(e.date)}${e.startTime ? `<small>${esc(e.startTime)}</small>` : ""}</div></div>`;
+  $("sExam").textContent = up.length ? inDays(up[0].date) : "—";
+  $("examNote").textContent = up.length ? `${up[0].subject ? up[0].subject.name + ", " : ""}${up[0].title}, ${fmtD(up[0].date)}` : "None scheduled";
+  const exRow = e => `<div class="row"><div>${subName(e)}<small>${esc(e.title)}${e.venue ? " · " + esc(e.venue) : ""}</small></div><div style="text-align:right">${day0(e.date) >= day0(now) ? `<b>${inDays(e.date)}</b><br>` : ""}${fmtD(e.date)}${e.startTime ? `<small>${esc(e.startTime)}</small>` : ""}</div></div>`;
   $("examMini").innerHTML = up.length ? up.slice(0, 3).map(exRow).join("") : `<div class="empty">No upcoming exams.</div>`;
+  $("icsBtn").hidden = !up.length;
   $("examFull").innerHTML = exams.length ? exams.map(exRow).join("") : `<div class="empty">No exams scheduled yet.</div>`;
 
   $("resFull").innerHTML = results.length
@@ -278,8 +384,8 @@ function renderAcademics() {
     : `<div class="empty">No results published yet.</div>`;
 
   const pend = assigns.filter(a => !a.done);
-  $("sPend").textContent = pend.length;
-  $("pendMini").innerHTML = pend.length ? pend.slice(0, 4).map(taskRow).join("") : `<div class="empty">${assigns.length ? "All caught up 🎉" : "No assignments posted yet."}</div>`;
+  SD.tasks();
+  $("pendMini").innerHTML = pend.length ? pend.slice(0, 4).map(taskRow).join("") : `<div class="empty">${assigns.length ? "All caught up" : "No assignments posted yet."}</div>`;
   $("asFull").innerHTML = assigns.length
     ? assigns.map(a => `<div class="row"><div style="flex:1">${taskRow(a).replace(/^<div class="row">|<\/div>$/g, "")}</div><button class="btn" onclick="toggleDone('${a._id}', ${a.done})">${a.done ? "Undo" : "Mark done"}</button></div>`).join("")
     : `<div class="empty">No assignments posted yet.</div>`;
@@ -332,6 +438,44 @@ init(); loadOrders();
 // Live updates: pick up faculty changes (attendance, assignments, results, notices) without a manual reload
 setInterval(() => { if (!document.hidden) { init(); loadOrders(); } }, 30000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) init(); });
+
+/* ---------- leave ---------- */
+const lvFmt = d => new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+async function loadLeaves() {
+  const d = await api("/leaves/me");
+  if (!d) { $("leaveList").innerHTML = `<div class="empty">Could not load your applications.</div>`; return; }
+  const sel = $("lvType");
+  if (!sel.options.length) sel.innerHTML = d.types.map(t => `<option>${esc(t)}</option>`).join("");
+  $("leaveList").innerHTML = d.items.length ? d.items.map(l => `
+    <div class="row lv-row">
+      <div><b>${esc(l.type)}</b> · ${lvFmt(l.fromDate)}${l.days > 1 ? " – " + lvFmt(l.toDate) : ""} <small>${l.days} day${l.days > 1 ? "s" : ""}</small>
+        <small>${esc(l.reason)}</small>${l.reviewNote ? `<small><i>Note: ${esc(l.reviewNote)}</i></small>` : ""}</div>
+      <div style="text-align:right;white-space:nowrap"><span class="pill ${l.status === "Approved" ? "p" : l.status === "Rejected" ? "a" : ""}">${esc(l.status.toUpperCase())}</span>
+        ${l.status === "Pending" ? `<br><button class="btn" style="margin-top:6px" onclick="withdrawLeave('${l._id}')">Withdraw</button>` : ""}</div>
+    </div>`).join("") : `<div class="empty">No applications yet.</div>`;
+}
+async function withdrawLeave(id) {
+  if (!confirm("Withdraw this leave application?")) return;
+  const r = await fetch(`${API}/leaves/${id}`, { method: "DELETE", headers: H() }).then(x => x.json()).catch(() => ({}));
+  if (!r.success) alert(r.message || "Could not withdraw");
+  loadLeaves();
+}
+$("leaveForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = e.target, btn = $("leaveBtn"), msg = $("leaveMsg");
+  btn.disabled = true; msg.textContent = ""; msg.className = "pw-msg";
+  try {
+    const r = await fetch(`${API}/leaves`, { method: "POST", headers: { ...H(), "Content-Type": "application/json" },
+      body: JSON.stringify({ type: f.type.value, fromDate: f.fromDate.value, toDate: f.toDate.value, reason: f.reason.value }) });
+    const d = await r.json();
+    if (d.success) { f.reset(); f.type.selectedIndex = 0; msg.textContent = "Submitted. You'll see the decision here."; msg.className = "pw-msg ok"; loadLeaves(); }
+    else { msg.textContent = d.message || "Could not submit"; msg.className = "pw-msg bad"; }
+  } catch (err) { msg.textContent = "Couldn't reach the server."; msg.className = "pw-msg bad"; }
+  btn.disabled = false;
+});
+loadLeaves();
+gehuPasswordForm($("pwBox"));
+$("acctWho").textContent = "Signed in as " + (localStorage.getItem("username") || "");
 </script>
 </body>
 </html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Served for any missing address (Netlify, Vercel and `npm run dev` all use 404.html),
+     so every link below must work from any folder depth: <base> makes them root-relative. -->
+<base href="/">
+<title>Page not found — GEHU Portal</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="img/logo-96.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="premium.css">
+<style>
+  .nf{min-height:100svh;display:grid;align-items:center;padding:110px clamp(22px,6vw,96px) 60px}
+  .nf-inner{max-width:640px}
+  .nf .nf-code{font-family:var(--sh-serif)!important;font-size:clamp(5rem,14vw,9rem)!important;line-height:.9;color:var(--sh-line);letter-spacing:-.03em;margin:0}
+  .nf h1{font-size:clamp(2rem,4vw,3rem)!important;font-weight:400;margin:18px 0 12px}
+  .nf p{color:var(--sh-stone);font-size:1.02rem;line-height:1.6;margin:0 0 28px}
+  .nf-links{display:flex;flex-wrap:wrap;gap:10px 26px;padding:22px 0 0;border-top:1px solid var(--sh-line);list-style:none;margin:0}
+  .nf-links a{color:var(--sh-navy);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--sh-line)}
+  .nf-links a:hover{text-decoration-color:var(--sh-accent)}
+  .nf-home{display:inline-block;margin-bottom:30px;padding:12px 20px;background:var(--sh-navy);color:#fff;text-decoration:none;font-weight:600;border-radius:2px}
+  .nf-home:hover{background:var(--sh-accent)}
+</style>
+</head>
+<body class="shell">
+<main class="nf">
+  <div class="nf-inner">
+    <p class="nf-code" aria-hidden="true">404</p>
+    <h1>This page doesn't exist.</h1>
+    <p>The link may be old, or the address may have a typo. Everything on the portal can be reached from the homepage.</p>
+    <a class="nf-home" href="index.html">Go to the homepage</a>
+    <ul class="nf-links">
+      <li><a href="login.html">Student &amp; faculty sign in</a></li>
+      <li><a href="apply.html">Apply for admission</a></li>
+      <li><a href="store.html">College store</a></li>
+      <li><a href="pyq.html">Question papers</a></li>
+      <li><a href="index.html#help">Help &amp; tracking</a></li>
+    </ul>
+  </div>
+</main>
+<script src="shell.js"></script>
+<script src="premium.js" defer></script>
+<script src="config.js"></script>
+<script src="nav-auth.js"></script>
+</body>
+</html>

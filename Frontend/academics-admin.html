@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Academics Manager - GEHU</title>
+<meta name="robots" content="noindex">
 <style>
 body{margin:0;font-family:Inter,'Segoe UI',system-ui,sans-serif;background:#f4f6fb;color:#0f172a}
 header{background:linear-gradient(90deg,#1d4ed8,#1e3a8a);color:#fff;padding:16px 28px;display:flex;justify-content:space-between;align-items:center}
@@ -21,8 +22,11 @@ input,select,textarea{width:100%;padding:9px;border:1px solid #dfe5f1;border-rad
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px;border-bottom:1px solid #e8ecf4;text-align:left}th{color:#64748b;font-size:12px;text-transform:uppercase}
 .x{color:#dc2626;cursor:pointer;border:0;background:none;font-weight:700}
 #msg{position:fixed;right:18px;bottom:18px;background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;display:none}
+/* phones: wide tables scroll inside their card, not the whole page */
+@media(max-width:700px){.card{overflow-x:auto}}
 </style>
 <script src="config.js"></script>
+<link rel="stylesheet" href="portal.css">
 </head>
 <body>
 <header><b>Academics Manager</b><a href="admin-dashboard.html">&larr; Back</a></header>
@@ -39,7 +43,7 @@ const H = () => ({ "Content-Type": "application/json", Authorization: `Bearer ${
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
-let courses = [], subjects = [], tab = "timetable";
+let courses = [], subjects = [], tab = "timetable", items = [], editing = null;
 
 function toast(m) { const e = $("msg"); e.textContent = m; e.style.display = "block"; setTimeout(() => e.style.display = "none", 2600); }
 async function call(path, method = "GET", body) {
@@ -82,25 +86,33 @@ function drawTabs() {
   $("tabs").innerHTML = Object.entries(TABS).map(([k, v]) => `<button class="${k === tab ? "on" : ""}" onclick="tab='${k}';render()">${v.title === "Result" ? "Results" : v.title === "Exam" ? "Exams" : v.title === "Assignment" ? "Assignments" : v.title}</button>`).join("");
 }
 async function render() {
-  drawTabs();
+  drawTabs(); editing = null;
   const T = TABS[tab];
-  $("formCard").innerHTML = `<h3 style="margin-top:0">Add ${T.title.toLowerCase()}</h3><div class="f">${T.fields()}</div>
-    <button class="go" onclick="save()">Save</button>${tab === "results" ? `<button class="go sec" onclick="publishAll()">Publish all drafts for this subject + exam</button>` : ""}`;
+  $("formCard").innerHTML = `<h3 style="margin-top:0" id="fTitle">Add ${T.title.toLowerCase()}</h3><div class="f">${T.fields()}</div>
+    <button class="go" onclick="save()">Save</button><button class="go sec" id="cancelEdit" hidden onclick="render()">Cancel</button>${tab === "results" ? `<button class="go sec" onclick="publishAll()">Publish all drafts for this subject + exam</button>` : ""}`;
   subjectOptions(); await loadList();
 }
 async function loadList() {
   const T = TABS[tab];
   try {
     const d = await call(`/academics/${tab}`);
+    items = d.items;
     $("listCard").innerHTML = d.items.length
-      ? `<table><thead><tr>${T.cols.map(c => `<th>${c}</th>`).join("")}<th></th></tr></thead><tbody>${d.items.map(x => `<tr>${T.row(x).map(v => `<td>${esc(v)}</td>`).join("")}<td><button class="x" onclick="del('${x._id}')">Delete</button></td></tr>`).join("")}</tbody></table>`
+      ? `<table><thead><tr>${T.cols.map(c => `<th>${c}</th>`).join("")}<th></th></tr></thead><tbody>${d.items.map(x => `<tr>${T.row(x).map(v => `<td>${esc(v)}</td>`).join("")}<td style="white-space:nowrap">${tab === "results" ? "" : `<button class="x" style="color:inherit;margin-right:10px" onclick="edit('${x._id}')">Edit</button>`}<button class="x" onclick="del('${x._id}')">Delete</button></td></tr>`).join("")}</tbody></table>`
       : `<div style="color:#64748b">Nothing added yet.</div>`;
   } catch (e) { $("listCard").textContent = e.message; }
 }
 async function save() {
   const body = {}; TABS[tab].ids.forEach(id => { const v = $(id).value; body[id] = id === "published" ? v === "true" : v; });
-  try { await call(`/academics/${tab}`, "POST", body); toast("Saved"); loadList(); }
+  if (body.startTime && body.endTime && body.endTime <= body.startTime) return toast("The class must end after it starts");
+  try { await call(`/academics/${tab}${editing ? "/" + editing : ""}`, editing ? "PUT" : "POST", body); toast("Saved"); if (editing) render(); else loadList(); }
   catch (e) { toast(e.message); }
+}
+function edit(id) {
+  const x = items.find(i => i._id === id); if (!x) return;
+  $("course").value = x.course; $("semester").value = x.semester; subjectOptions(); $("subject").value = x.subject?._id || "";
+  TABS[tab].ids.forEach(k => { if (["course", "semester", "subject"].includes(k)) return; const v = x[k] ?? ""; $(k).value = /date/i.test(k) ? String(v).slice(0, 10) : v; });
+  editing = id; $("fTitle").textContent = "Edit " + TABS[tab].title.toLowerCase(); $("cancelEdit").hidden = false; $("formCard").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 async function del(id) { if (!confirm("Delete this entry?")) return; try { await call(`/academics/${tab}/${id}`, "DELETE"); loadList(); } catch (e) { toast(e.message); } }
 async function publishAll() {

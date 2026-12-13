@@ -4,7 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Question papers — Graphic Era Hill University</title>
-<meta name="description" content="Previous year question papers shared by GEHU students and approved by the admin team. Browse by course, semester and year, or share a paper of your own.">
+<meta name="description" content="Find and share previous year question papers for GEHU courses. Unofficial student-built portal.">
+<link rel="canonical" href="https://hiicrow.site/pyq">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GEHU student portal (unofficial)">
+<meta property="og:title" content="Previous year question papers — GEHU student portal">
+<meta property="og:description" content="Find and share previous year question papers for GEHU courses. Unofficial student-built portal.">
+<meta property="og:url" content="https://hiicrow.site/pyq">
+<meta property="og:image" content="https://hiicrow.site/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The GEHU lawn with the words: GEHU student portal, unofficial, built by students">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#F7F6F2">
 <link rel="icon" href="img/logo-96.png">
 <link rel="preload" href="fonts/newsreader-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -46,6 +57,7 @@ body{padding-top:var(--head)}
 @media (max-width:920px){.pq-filters{grid-template-columns:1fr 1fr}.pq-filters .wide{grid-column:1/-1}.pq-share-grid{grid-template-columns:1fr}}
 @media (max-width:560px){.pq-item{grid-template-columns:1fr}.pq-file{text-align:left}.pq-form .two{grid-template-columns:1fr}}
 @media (max-width:640px){.hide-s{display:none}}
+.primary a[aria-current="page"]{color:var(--accent)}.primary a[aria-current="page"]::after{transform:scaleX(1)}
 </style>
 <script>document.documentElement.classList.add("js");try{if(sessionStorage.getItem("gehu-nav"))document.documentElement.classList.add("entering")}catch(e){}</script>
 </head>
@@ -57,11 +69,18 @@ body{padding-top:var(--head)}
       <img src="img/logo-96.png" width="40" height="40" alt="">
       <span class="brand-text"><b>Graphic Era</b><i>Hill University</i></span>
     </a>
-    <nav class="primary" style="margin-left:auto" aria-label="Primary">
-      <a href="index.html">Home</a>
-      <a href="index.html#academics" class="hide-s">Academics</a>
+    <nav class="primary" id="primaryNav" aria-label="Primary">
+      <a href="haldwani.html">Haldwani</a>
+      <a href="index.html#academics">Academics</a>
+      <a href="index.html#admissions">Admissions</a>
+      <a href="store.html">Store</a>
+      <a href="pyq.html" aria-current="page">Question papers</a>
+      <a href="index.html#help">Help</a>
+      <a href="apply.html">Apply</a>
+      <a href="login.html" class="portal-m">Student Portal</a>
     </nav>
     <div class="nav-actions"><a id="studentBtn" href="login.html" class="portal">Student Portal</a></div>
+    <button class="burger" id="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="primaryNav"><i></i><i></i></button>
   </div>
 </header>
 
@@ -138,8 +157,18 @@ body{padding-top:var(--head)}
   </div>
 </footer>
 
+<script>
+(function () {
+  var b = document.getElementById("burger"), n = document.getElementById("primaryNav"), h = document.getElementById("siteHeader");
+  function menu(o) { b.setAttribute("aria-expanded", String(o)); n.classList.toggle("open", o); h.classList.toggle("menu-open", o); }
+  b.onclick = function () { menu(b.getAttribute("aria-expanded") !== "true"); };
+  n.onclick = function (e) { if (e.target.closest("a")) menu(false); };
+  addEventListener("keydown", function (e) { if (e.key === "Escape") menu(false); });
+})();
+</script>
 <script src="config.js"></script>
 <script src="nav-auth.js"></script>
+<script src="quickbar.js"></script>
 <script src="shell.js"></script>
 <script>
 (function () {

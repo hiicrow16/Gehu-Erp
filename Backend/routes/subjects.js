@@ -4,6 +4,12 @@ const router = express.Router();
 const Subject = require("../models/Subject");
 const { protect, authorize } = require("../middleware/auth");
 
+// How many records point at this one. Deleting it anyway would leave them broken.
+async function usedBy(models, filter) {
+  const parts = await Promise.all(Object.entries(models).map(async ([name, label]) => [await require("../models/" + name).countDocuments(filter(name)), label]));
+  return parts.filter(([n]) => n).map(([n, label]) => `${n} ${label}`).join(", ");
+}
+
 // GET /api/subjects?course=<courseId>&semester=<n>
 // Any authenticated user can view; this is how a student's subject list
 // is derived from their assigned course/semester instead of being hardcoded.
@@ -34,6 +40,10 @@ router.post("/", protect, authorize("admin"), async (req, res) => {
 // PUT /api/subjects/:id  (admin)
 router.put("/:id", protect, authorize("admin"), async (req, res) => {
   const { name, code, course, semester } = req.body;
+  const cur = await Subject.findById(req.params.id);
+  if (!cur) return res.status(404).json({ success: false, message: "Subject not found" });
+  const clash = await Subject.exists({ course: course || cur.course, code: String(code || cur.code).trim(), _id: { $ne: cur._id } });
+  if (clash) return res.status(409).json({ success: false, message: "Subject code already exists for this course" });
   const subject = await Subject.findByIdAndUpdate(
     req.params.id,
     { name, code, course, semester },
@@ -45,6 +55,8 @@ router.put("/:id", protect, authorize("admin"), async (req, res) => {
 
 // DELETE /api/subjects/:id  (admin)
 router.delete("/:id", protect, authorize("admin"), async (req, res) => {
+  const used = await usedBy({ Attendance: "attendance record(s)", Result: "result(s)", Timetable: "timetable class(es)", Exam: "exam(s)", Assignment: "assignment(s)", Faculty: "teacher(s)" }, (m) => (m === "Faculty" ? { subjects: req.params.id } : { subject: req.params.id }));
+  if (used) return res.status(400).json({ success: false, message: `In use by ${used}. Move or delete those first.` });
   const subject = await Subject.findByIdAndDelete(req.params.id);
   if (!subject) return res.status(404).json({ success: false, message: "Subject not found" });
   res.json({ success: true, message: "Subject deleted" });

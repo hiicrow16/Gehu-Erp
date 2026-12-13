@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en" data-no-api-badge>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>Haldwani Drive — an open-city driving game on the real streets of Haldwani</title>
+<meta name="description" content="Drive the real streets of Haldwani, mapped from OpenStreetMap. Race from the railway station to the GEHU campus, run passenger jobs or explore the city.">
+<meta name="theme-color" content="#17243A">
+<link rel="icon" href="img/logo-96.png">
+<link rel="preload" href="game/haldwani-map.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="game/game.css">
+</head>
+<body>
+<div id="gl3d" aria-label="3D game view of Haldwani"></div>
+<canvas id="gw" aria-label="Game view: top-down map of Haldwani with your car"></canvas>
+
+<!-- ============ HUD ============ -->
+<div class="hud" id="hud" hidden>
+  <div class="hud-tl">
+    <div class="mission" id="mission">
+      <span class="m-kind" id="mKind">Free roam</span>
+      <b id="mText">Drive anywhere. Press M for the city map.</b>
+      <span class="m-time" id="mTime"></span>
+    </div>
+    <button type="button" class="ico social-btn" id="btnSocial" aria-expanded="false" aria-controls="social">People and gestures</button>
+    <button type="button" class="ico social-btn" id="btnVeh" aria-expanded="false" aria-controls="garage">Vehicles</button>
+    <button type="button" class="ico social-btn" id="btnFind">Find a room</button>
+    <button type="button" class="ico social-btn" id="btnSet" aria-expanded="false" aria-controls="settings">Settings</button>
+  </div>
+  <div class="hud-tr">
+    <div class="cash clock"><b id="clock">11:00 am</b></div>
+    <div class="cash"><span>₹</span><b id="cash">0</b></div>
+    <button type="button" class="ico" id="btnMute" aria-label="Sound on">Sound</button>
+    <button type="button" class="ico" id="btnTime" hidden>Day</button>
+    <button type="button" class="ico" id="btnCam" hidden>Camera</button>
+    <button type="button" class="ico" id="btnView" hidden>2D map view</button>
+    <button type="button" class="ico" id="btnMap" aria-label="City map (M)">Map</button>
+    <button type="button" class="ico" id="btnPause" aria-label="Pause (Esc)">Pause</button>
+  </div>
+  <div class="hud-bl">
+    <canvas id="mini" width="200" height="200" aria-hidden="true"></canvas>
+    <div class="vitals" aria-label="How you are doing">
+      <div class="vit hp" id="vHp" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14 2.3 8.2a3.6 3.6 0 0 1 5.1-5.1l.6.6.6-.6a3.6 3.6 0 0 1 5.1 5.1z"/></svg><i></i><em>100</em></div>
+      <div class="vit food" id="vFood" role="meter" aria-label="Hunger: how full you are" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1v4.2c0 1 .7 1.8 1.6 2V15h1.6V7.2c.9-.2 1.6-1 1.6-2V1H6.6v4h-.7V1h-1v4h-.7V1zM10 15h1.7V9.8H13V3.5C13 2 12 1 10 1z"/></svg><i></i><em>100</em></div>
+      <div class="vit stam" id="vStam" role="meter" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 1 3 9h4l-1 6 7-8.5H8.7z"/></svg><i></i><em>100</em></div>
+    </div>
+  </div>
+  <div class="alert" id="alert" role="status" hidden><span id="alertText"></span><i></i><i></i><i></i><i></i></div>
+  <div class="hud-bc">
+    <div class="where"><b id="road">—</b><span id="area"></span></div>
+  </div>
+  <div class="hud-br">
+    <div class="speedo"><b id="speed">0</b><span>km/h</span><em id="vname">Car</em></div>
+    <div class="boost"><i id="boostBar"></i><span>Boost</span></div>
+  </div>
+  <p class="attrib">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
+</div>
+
+<!-- touch controls (shown on touch screens) -->
+<div class="touch" id="touch" hidden>
+  <div class="t-left">
+    <button type="button" data-k="left" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button type="button" data-k="right" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <div class="t-right">
+    <button type="button" id="btnFoot" class="sm foot" aria-label="Get out of or into the car">Get out</button>
+    <button type="button" data-k="boost" class="sm" aria-label="Boost or run">Boost</button>
+    <button type="button" data-k="hand" class="sm" aria-label="Handbrake">Drift</button>
+    <button type="button" data-k="brake" aria-label="Brake and reverse"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
+    <button type="button" data-k="gas" class="gas" aria-label="Accelerate"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button>
+  </div>
+</div>
+
+<!-- fighting, on touch screens -->
+<div class="fight" id="fight" aria-label="Fight">
+  <button type="button" data-f="punch">Punch</button><button type="button" data-f="kick" class="more">Kick</button><button type="button" data-f="block" class="more">Block</button><button type="button" data-f="dodge" class="more">Dodge</button>
+  <button type="button" id="btnHands" hidden>Give up</button>
+</div>
+<div class="hurt" id="hurt" aria-hidden="true"></div>
+<div class="hurt-from" id="hurtFrom" aria-hidden="true"></div>
+
+<!-- ============ FOOD COUNTER, TALKING ============ -->
+<section class="shop" id="shop" role="dialog" aria-labelledby="shopTitle" hidden>
+  <header><b id="shopTitle">Canteen</b><button type="button" id="shopClose">Close</button></header>
+  <p id="shopCash"></p>
+  <div class="shop-list" id="shopList"></div>
+  <p class="shop-note">Prices are made up for the game.</p>
+</section>
+<section class="talk" id="talk" role="dialog" aria-labelledby="talkWho" aria-describedby="talkText" hidden>
+  <header><b id="talkWho"></b><button type="button" id="talkClose">Leave</button></header>
+  <p id="talkText" aria-live="polite"></p>
+  <div id="talkBtns"></div>
+</section>
+
+<div class="lift" id="lift" role="group" aria-label="Lift: choose a floor" hidden><b>Lift</b><div id="liftFloors"></div></div>
+<div class="prompt" id="prompt" hidden><kbd>F</kbd> Get in the car</div>
+<div class="tags" id="tags" aria-hidden="true"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<!-- ============ PEOPLE: gestures, who is online, chat ============ -->
+<section class="social" id="social" aria-label="People and gestures" hidden>
+  <header><b id="soTitle">People</b><button type="button" id="soClose">Close</button></header>
+  <div class="gestures" id="gestures"></div>
+  <ul class="so-list" id="soList"></ul>
+  <form class="so-chat" id="soChat" hidden><input id="soInput" maxlength="120" autocomplete="off" placeholder="Say something" aria-label="Chat message"><button type="submit">Send</button></form>
+</section>
+<!-- ============ VEHICLES ============ -->
+<section class="social garage" id="garage" aria-label="Choose a vehicle" hidden>
+  <header><b>Choose a vehicle</b><button type="button" id="garageClose">Close</button></header>
+  <p id="garageNote" hidden>In this mode, walk up to any vehicle on the street and take it. Choosing from this list works in Free Roam.</p>
+  <div class="gestures" id="garageList"></div>
+</section>
+<!-- ============ SETTINGS ============ -->
+<section class="social garage settings" id="settings" aria-label="Settings" hidden>
+  <header><b>Settings</b><button type="button" id="setClose">Close</button></header>
+  <h3>Time of day</h3><div class="gestures" id="setTime"></div>
+  <h3>Weather</h3><div class="gestures" id="setSky"></div>
+  <h3>View on foot</h3><div class="gestures" id="setEye"></div>
+  <h3>Fighting</h3><div class="gestures" id="setFight"></div>
+  <h3>Clock moves the daylight</h3><div class="gestures" id="setClock"></div>
+  <h3>Picture quality</h3><div class="gestures" id="setGfx"></div>
+</section>
+<div class="cross" id="cross" aria-hidden="true"></div>
+<div class="ask" id="ask" role="alertdialog" aria-labelledby="askText" hidden><b id="askText"></b><button type="button" id="askYes">Let them in (Y)</button><button type="button" id="askNo">Not now (N)</button></div>
+<ol class="chatlog" id="chatlog" aria-live="polite"></ol>
+
+<!-- ============ CITY MAP ============ -->
+<div class="overlay map-ov" id="mapOv" hidden>
+  <div class="map-head">
+    <div><p class="eyebrow">Map</p><h2>Haldwani</h2></div>
+    <div class="map-tabs"><button type="button" id="mapCity">City</button><button type="button" id="mapCampus">GEHU campus</button><label>Floor <select id="mapFloor" aria-label="Floor of the nine-floor block"></select></label></div>
+    <p class="map-tip">Tap a place to go there. Press M or Esc to close.</p>
+    <button type="button" class="btn line" id="mapClose">Close map</button>
+  </div>
+  <canvas id="bigmap" aria-label="Map of Haldwani with landmarks"></canvas>
+  <div class="map-side"><input id="mapFind" type="search" autocomplete="off" placeholder="Find a room or place" aria-label="Find a room or place"><ul class="map-list" id="mapList"></ul></div>
+</div>
+
+<!-- ============ MENU ============ -->
+<div class="overlay menu" id="menu">
+  <div class="menu-in">
+    <a class="back" href="haldwani.html">← Haldwani campus guide</a>
+    <p class="eyebrow">An open-city driving game · GEHU student project</p>
+    <h1>Haldwani <em>Drive</em></h1>
+    <p class="lede">Every road here is a real street of Haldwani, mapped by <a href="https://www.openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap</a> volunteers: Nainital Road, Rampur Road, Kaladhungi Road and Bareilly Road all the way down to the GEHU campus. Dodge the traffic, mind the cows, and make it to class.</p>
+    <fieldset class="net" id="netBox">
+      <legend>Who do you want to play with?</legend>
+      <div class="net-pick">
+        <label><input type="radio" name="net" value="solo" checked><span><b>Just me</b>Haldwani and its traffic</span></label>
+        <label><input type="radio" name="net" value="online"><span><b>Other people</b>Meet, chat, wave, share a ride</span></label>
+      </div>
+      <div class="net-more" id="netMore" hidden>
+        <label>Your name in the game<input id="netName" maxlength="16" autocomplete="off" spellcheck="false"></label>
+        <label>Room code (optional)<input id="netRoom" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Empty = public city"></label>
+        <p>Everyone in your room can see this name, your place in the city and your chat. Use a nickname, and share a room code to play only with friends.</p>
+      </div>
+      <p class="net-status" id="netStatus" role="status"></p>
+    </fieldset>
+    <div class="modes" id="modes">
+      <button type="button" class="mode" data-mode="walk">
+        <span class="n">01</span><b>Explore GEHU</b>
+        <span>Walk in through the main gate. Open doors, climb to the roof and find any room, in first or third person.</span>
+      </button>
+      <button type="button" class="mode" data-mode="campus">
+        <span class="n">02</span><b>Campus Run</b>
+        <span>From Haldwani Railway Station to GEHU's Haldwani campus before the bell. About 11 km of real road.</span>
+        <span class="best" id="bestCampus"></span>
+      </button>
+      <button type="button" class="mode" data-mode="jobs">
+        <span class="n">03</span><b>City Rides</b>
+        <span>Pick up passengers at landmarks and drop them across town. Faster rides pay more.</span>
+        <span class="best" id="bestJobs"></span>
+      </button>
+      <button type="button" class="mode" data-mode="free">
+        <span class="n">04</span><b>Free Roam</b>
+        <span>No clock. Explore by car, bike, scooter, bicycle, bus, tractor or helicopter, and set your own GPS on the map.</span>
+      </button>
+    </div>
+    <div class="start-pick" id="startPick" hidden>
+      <p class="sp-step">Step 2 of 2 · <span id="spMode">Campus Run</span></p>
+      <h2>Where do you want to start?</h2>
+      <div class="sp-grid">
+        <button type="button" class="sp-gps" id="spGps">
+          <span class="sp-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg></span>
+          <b>Use my GPS location</b>
+          <span>Start on the street you're on right now. Your location stays in this browser. If you play with other people, you start at the nearest landmark instead, so they can't see where you are.</span>
+        </button>
+        <div class="sp-search">
+          <label for="spInput"><b>Enter a starting place</b></label>
+          <input id="spInput" type="search" autocomplete="off" placeholder="Area, road or landmark: Mukhani, Nainital Road… or 29.2183, 79.5130">
+          <ul class="sp-results" id="spResults" aria-live="polite"></ul>
+        </div>
+      </div>
+      <p class="sp-msg" id="spMsg" role="status"></p>
+      <div class="sp-foot">
+        <button type="button" class="btn line" id="spBack">← Back to modes</button>
+        <button type="button" class="btn line" id="spCampus" hidden>Walk around the GEHU campus</button>
+        <button type="button" class="btn solid" id="spDefault">Quick start at <span>Haldwani Railway Station</span></button>
+      </div>
+    </div>
+    <div class="keys">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows: drive</span>
+      <span><kbd>Space</kbd> drift</span>
+      <span><kbd>Shift</kbd> boost</span>
+      <span><kbd>H</kbd> horn</span>
+      <span><kbd>1</kbd>–<kbd>5</kbd> gestures</span>
+      <span><kbd>Enter</kbd> chat</span>
+      <span><kbd>M</kbd> map</span>
+      <span><kbd>F</kbd> get out, or take any vehicle</span>
+      <span><kbd>G</kbd> choose a vehicle (Free Roam)</span>
+      <span>Helicopter: <kbd>Space</kbd> up, <kbd>Shift</kbd> down</span>
+      <span><kbd>C</kbd> camera</span>
+      <span><kbd>T</kbd> time of day</span>
+      <span><kbd>V</kbd> first / third person on foot, 3D / 2D in a vehicle</span>
+      <span><kbd>E</kbd> open doors, buy food, talk, sit</span>
+      <span><kbd>Click</kbd> or <kbd>J</kbd> punch</span>
+      <span><kbd>R</kbd> kick</span>
+      <span><kbd>Right click</kbd> or <kbd>L</kbd> block</span>
+      <span><kbd>Q</kbd> dodge</span>
+      <span><kbd>X</kbd> give up to security</span>
+      <span><kbd>O</kbd> settings</span>
+      <span><kbd>Esc</kbd> pause</span>
+    </div>
+    <p class="loading" id="loading">Loading the streets of Haldwani…</p>
+  </div>
+</div>
+
+<!-- ============ DEATH SCREEN ============ -->
+<div class="overlay death" id="death" role="alertdialog" aria-labelledby="deathTitle" aria-describedby="deathWhy" hidden>
+  <div><h2 id="deathTitle">You passed out</h2><p id="deathWhy"></p><p id="deathWhere"></p><button type="button" class="btn solid" id="deathGo">Wake up</button></div>
+</div>
+<div class="fade" id="fade" aria-hidden="true"></div>
+
+<!-- ============ PAUSE / RESULT ============ -->
+<div class="overlay card-ov" id="cardOv" hidden>
+  <div class="card">
+    <p class="eyebrow" id="cardEyebrow">Paused</p>
+    <h2 id="cardTitle">Take a breather.</h2>
+    <p id="cardText"></p>
+    <div class="card-actions">
+      <button type="button" class="btn solid" id="cardPrimary">Resume</button>
+      <button type="button" class="btn line" id="cardSecondary">Main menu</button>
+    </div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="game/campus.js"></script>
+<script src="game/grounds.js"></script>
+<script src="game/guide.js"></script>
+<script src="game/food.js"></script>
+<script src="game/game.js"></script>
+<script src="game/vitals.js"></script>
+<script src="game/ambience.js"></script>
+<script src="game/net.js"></script>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/examples/jsm/" } }</script>
+<script type="module" src="game/game3d.js"></script>
+</body>
+</html>

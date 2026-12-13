@@ -547,10 +547,21 @@ async function oneAdminProduct(productId) {
 // GET /api/store/products - admin: every product (including hidden ones) with stock and sales
 router.get("/products", ...admin, async (req, res) => {
   try {
-    res.json({ success: true, items: await adminProductRows() });
+    res.json({ success: true, items: await adminProductRows(), newItems: (await catalog.missingItems()).map((p) => ({ name: p.name, price: p.price, stock: p.stock || 0 })) });
   } catch (err) {
     console.error(err);
     fail(res, 500, "Could not load products.");
+  }
+});
+
+// POST /api/store/products/new-items - admin: add the built-in catalogue items this shop doesn't have yet
+router.post("/products/new-items", ...admin, async (req, res) => {
+  try {
+    const added = await catalog.addMissingItems();
+    res.json({ success: true, added: added.map((p) => p.name) });
+  } catch (err) {
+    console.error(err);
+    fail(res, 500, "Could not add the new items.");
   }
 });
 

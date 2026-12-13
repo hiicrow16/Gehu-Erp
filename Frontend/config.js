@@ -35,10 +35,11 @@
     console.info("[GEHU] Frontend is using the " + window.API_MODE.toUpperCase() + " backend: " + api);
     // Tiny corner badge so you never forget which backend you are talking to (never shown on the live site)
     var badge = function () {
+      if (document.documentElement.hasAttribute("data-no-api-badge")) return; // the game needs that corner
       var b = document.createElement("div");
       b.textContent = window.API_MODE === "live" ? "LIVE DATA (local page)" : "LOCAL BACKEND";
       b.title = "Add ?api=live or ?api=local to the address to switch. Click to hide.";
-      b.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:2147483647;font:600 11px/1 system-ui,sans-serif;letter-spacing:.04em;" +
+      b.style.cssText = "position:fixed;left:8px;bottom:" + (window.innerWidth < 901 ? 68 : 8) + "px;z-index:2147483647;font:600 11px/1 system-ui,sans-serif;letter-spacing:.04em;" +
         "padding:5px 8px;border-radius:6px;color:#fff;opacity:.85;cursor:pointer;background:" + (window.API_MODE === "live" ? "#b91c1c" : "#15803d");
       b.onclick = function () { b.remove(); };
       document.body.appendChild(b);

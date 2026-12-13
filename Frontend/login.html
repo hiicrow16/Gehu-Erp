@@ -3,33 +3,52 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Login — GEHU Portal</title>
+  <title>Sign in — GEHU Portal</title>
+<meta name="robots" content="noindex">
   <link rel="icon" href="img/logo-96.png">
   <link rel="stylesheet" href="style.css">
 <script>try{if(sessionStorage.getItem("gehu-nav"))document.documentElement.classList.add("entering")}catch(e){}</script>
 <link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="intro.css">
 </head>
 <body class="shell">
+<script src="intro.js" data-login data-speed="1.4"></script>
 <div class="auth-shell">
-  <div class="auth-box">
-    <div class="nav-logo">
-      <img src="gehu.png" alt="GEHU Logo" style="width:44px;height:44px;">
+  <aside class="auth-aside" aria-hidden="true">
+    <img src="img/campus.webp" alt="" width="1200" height="800">
+    <div class="auth-aside-text">
+      <p class="auth-kicker">Student &amp; faculty portal</p>
+      <p class="auth-quote">Attendance, timetable, results and your digital ID card, in one place.</p>
+      <p class="auth-caption">The main lawn, Dehradun campus</p>
     </div>
-    <h2>Portal Login</h2>
-    <p class="auth-sub">Student &amp; Faculty access</p>
+  </aside>
+
+  <div class="auth-box">
+    <p class="auth-kicker">Graphic Era Hill University</p>
+    <h2>Sign in</h2>
+    <p class="auth-sub">Use the Campus ID and password given to you by the college office.</p>
 
     <form id="loginForm">
-      <input type="text" id="username" placeholder="Campus ID" required>
-      <input type="password" id="password" placeholder="Password" required>
-      <button type="submit">Login</button>
+      <label for="username">Campus ID</label>
+      <input type="text" id="username" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input type="password" id="password" autocomplete="current-password" required>
+      <button type="submit">Sign in</button>
     </form>
 
-    <p id="loginMessage" class="form-note"></p>
+    <p id="loginMessage" class="form-note" role="alert"></p>
+    <p class="auth-help">Forgot your password? Ask the admin office to reset it. New applicant? <a href="apply.html">Apply for admission</a>.</p>
     <a class="back-link" href="index.html">← Back to home</a>
+    <a class="dev-card" href="team.html#hiicrow">
+      <img src="img/hiicrow.jpg" alt="Hiicrow" width="56" height="56">
+      <span><small>Portal developed by</small><b>Hiicrow</b><small>Full stack developer · Meet the team</small></span>
+    </a>
   </div>
 </div>
 
 <script src="shell.js"></script>
+<script src="premium.js" defer></script>
 <script src="config.js"></script>
 <script src="script.js"></script>
 </body>

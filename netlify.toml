@@ -19,3 +19,19 @@
   for = "/sw.js"
   [headers.values]
     Cache-Control = "no-cache"
+
+# fonts never change; libraries and photos rarely do (the service worker refreshes photos in the background)
+[[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/vendor/*"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000"
+
+[[headers]]
+  for = "/img/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"

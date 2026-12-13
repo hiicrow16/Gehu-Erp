@@ -1,65 +1,139 @@
-# GEHU ERP — Phase 1 (real backend foundation)
+# GEHU Portal
 
-## Read this first: what's actually in this zip
+An unofficial, student-built portal for Graphic Era Hill University: a public website plus
+student, faculty and admin dashboards, backed by Node/Express and MongoDB.
 
-Your original upload was a small static-HTML frontend talking to a ~70-line
-Express backend that stored everything in in-memory JavaScript arrays (no
-database at all) and checked plain-text passwords. There was no faculty
-role, no store, no models, and the login/API URLs were hardcoded to
-`localhost` in three separate files.
+## What it does
 
-Building the full spec you described — 15+ database models, three complete
-role-based dashboards, a working e-commerce store with cart/checkout,
-notifications, global search, admissions/results/assignments workflows, and
-a verified production deployment — is realistically weeks of engineering
-work. I'm not going to hand you a zip that *claims* all of that is done when
-it isn't; that would leave you debugging things I told you were finished.
+| Who | Features |
+|---|---|
+| **Visitors** | Homepage, programme finder, admission form with document upload and a tracking ID, admission and order tracking, college store (cart, coupons, UPI or cash), previous-year question papers (browse and share), help/FAQ, team page, feedback |
+| **Students** | Dashboard (attendance %, subjects needing attention, pending work, next exam), subjects, attendance history, timetable, exams and published results, assignments (mark done), notices, store orders (track, cancel), **leave applications**, digital ID card with a rotating QR code, **change password** |
+| **Faculty** | Dashboard, subject and student lists, mark attendance (manual or face recognition), assignments, enter and publish marks, notices, **leave requests from their students**, verify a student's QR ID, **change password** |
+| **Admin** | Students, courses, subjects, departments, semesters (with bulk promotion), faculty and subject assignment, notices, attendance, admissions review (documents, status, notes), store orders and the full Store Manager, academics manager (timetable, exams, results), face enrolment, question-paper review, **all leave requests**, feedback, audit log of every change, **change password** |
 
-**What this zip actually contains, verified:**
+Every page shares one design (`Frontend/gehu.css` for the homepage and PYQ page, `Frontend/shell.css`
+for login/apply/store/404, `Frontend/portal.css` for every dashboard and admin tool).
 
-- A real MongoDB/Mongoose backend: `User`, `Student`, `Faculty`, `Course`,
-  `Subject`, `Attendance`, `Notice` models with proper relationships.
-- Real authentication: bcrypt-hashed passwords, JWT tokens, role-based
-  middleware (`protect` + `authorize`). No plaintext passwords anywhere.
-- Working REST APIs for auth, students, faculty, courses, subjects,
-  attendance (with auto-calculated percentage), and notices — all
-  protected, all backed by the database, not hardcoded arrays.
-- The public landing site (your redesigned `index.html`), `login.html`,
-  and `apply.html`, wired to the real `/api/auth/login` endpoint via a
-  single configurable `config.js` (no more hardcoded `localhost` scattered
-  across files).
-- Admin dashboard: add/delete students, mark attendance, view a student's
-  attendance history — all hitting the real database through the API.
-- Student dashboard: shows the student's own profile, their course's
-  subjects (pulled from the database via course+semester, not a hardcoded
-  subject map), and their real attendance percentage. I removed the fake
-  hardcoded "Assignments Due: 2" and "CGPA: 8.4" cards that were in the
-  original — those features don't exist yet, so showing fabricated numbers
-  would be dishonest.
+## Haldwani Drive game (added Dec 2026)
 
-**What I verified:** every JS file (backend routes/models/middleware, and
-every inline `<script>` block in the HTML pages) passes `node --check` with
-no syntax errors. I could not run a live end-to-end test against a real
-MongoDB instance in this sandbox (no network access to Atlas or a Mongo
-binary), so test the full login → dashboard → attendance flow yourself
-after you plug in a real `MONGODB_URI` — see "Local setup" below.
+`Frontend/game.html` (+ `game/game.js`, `game/game3d.js`, `game/net.js`, `game/game.css`, `game/haldwani-map.json`) is an open-city 3D
+driving game on the **real street map of Haldwani**, from Kathgodam station to the GEHU campus on Bareilly Road.
+It's launched from the "Play" section of `haldwani.html`.
 
-**What is NOT in this zip yet** (from your original 23-point spec):
+- **Modes:** Explore GEHU (walk in through the main gate), Campus Run (station to GEHU against the clock), City Rides (pick-up/drop passenger jobs), Free Roam.
+- **Features:** car physics with drift and boost, GPS route (A* on the real road graph), minimap, zoomable city
+  map with landmarks, traffic that keeps left (cars, e-rickshaws, buses, bikes, cows), procedural buildings and
+  trees, generated sound, touch controls on phones. Best times and cash are saved in the browser.
+- **Map data:** © OpenStreetMap contributors, licensed under the ODbL. The credit must stay visible in the game.
+  `haldwani-map.json` was built from an Overpass API export (roads, river, rail, named places) and simplified.
+  Buildings in the game are generated, not real footprints, except the GEHU campus (below).
+- **3D view:** `game3d.js` renders the world with three.js (`vendor/three`): textured roads with lane markings,
+  buildings with windows, rooftop water tanks and stair rooms, electricity poles, the Gaula riverbed, the railway,
+  the Kumaon foothills to the north, sun shadows and 5 cameras (C to switch). `game.js` still runs the physics and
+  missions; V in a vehicle (or the 2D button) switches to the original top-down map view, which is also used if WebGL is missing.
+- **Look:** on computers it uses physically based materials with sky reflections (clear-coat car paint, glass,
+  chrome, water), bloom, a colour grade and vignette. Phones and tablets get a lighter version; force either with
+  `?quality=high` or `?quality=low` on `game.html`.
+- **Morning, day, sunset, night** (T), and clear, cloudy, rain or fog (O opens Settings): at night the windows light up, street lights cast pools of light,
+  shop signs glow, your headlights come on and stars come out.
+- **Street life:** shopfronts with signboards, awnings and shutters on the bigger roads, pedestrians who step out
+  of your way, skid marks, tyre smoke when you drift or brake hard, and dust when you leave the road.
+- **Start anywhere:** after picking a mode you choose the start: your GPS location (works on localhost or https;
+  the position never leaves the browser), a typed area, road or landmark, typed coordinates like `29.2183, 79.5130`,
+  or the default start. Places outside the game map are refused with the distance to Haldwani.
+- **Vehicles:** car, sports car, jeep, motorbike, scooter, bicycle, e-rickshaw, bus, truck, tractor and helicopter, each with its
+  own speed, size and handling (the `VEH` table in `game.js`; 3D models in `game/vehicles3d.js`). F gets out of and into any of
+  them: your own, parked ones, and ones in traffic (the driver gets out and walks off). In Free Roam, G or the Vehicles button
+  puts you straight into any of them. A hard crash throws you off a two-wheeler.
+  - Helicopter: Space goes up, Shift down, W/S forward and back, A/D turn. Let go and it hovers. The ceiling is 130 m, and you can
+    only get out on the ground. The helicopter and sports car are only found in Free Roam.
+  - Online, others see the vehicle you are in (or last used). Empty parked vehicles are separate for each player.
+    The order of `VEH` is the vehicle number sent over the network, so add new kinds at the end and raise `KINDS` in `gameServer.js`.
+- **On foot:** W/S walk, Shift runs, Space jumps, V switches first and third person, E opens doors. Click the game to look round
+  with the mouse (A/D then step sideways, Esc frees the mouse), or drag. Phones drag to look and have buttons for the rest.
+- **Finding a room:** M opens the map. On campus it shows the building plans with a floor chooser and a search box. Pick a room and
+  a line on the ground leads there, indoors too (`game/guide.js`).
+- **Campus life:** doors, fans, guards, teachers, canteen staff, student groups and rain are in `game/life3d.js`; footsteps, birds,
+  voices and other sounds are in `game/ambience.js`. Who stands where is `post(...)` in `campus.js`.
+- **Realistic look:** textures, skies, trees and people are in `game/assets/` (about 14 MB, free licences, listed in `CREDITS.md` there;
+  keep that file). Code: `real.js`, `people3d.js`, `entrance3d.js`, `interior3d.js`, `car3d.js`. If the pictures cannot load, the
+  game falls back to the simpler drawn look. Picture quality goes from Low to Ultra in Settings.
+- **Campus grounds:** `game/grounds.js` is the plan of everything outdoors (roads, paths, bays, signs, benches, beds) and
+  `game/grounds3d.js` draws it. Move or add things in the first file; the 2D map follows by itself.
+- **Health, food, people, fighting (Phase 4):** E also buys food, talks and sits. Click or J punches, R kicks, right click or L blocks,
+  Q dodges, X gives up to security. Fighting and the moving clock have switches in Settings. `game/food.js` has the food, prices and
+  hunger values and where the counters are; `game/vitals.js` has your health, hunger, stamina and the security levels (numbers at the top,
+  in `RULE`); `game/mobs3d.js` is what the campus people do; `game/acts3d.js` the movements; `game/food3d.js` the food models and kitchen.
+- **Documents:** `docs/game/` has the audit, campus reference (what is real and what is a guess), roadmap and status.
+- **Haldwani details:** flat-roofed, tin-roofed and half-built brick houses, compound walls, bilingual direction boards
+  (distances are estimates: straight line + 25%), a train on the real railway line, forested foothills, birds.
+- **Play with other people:** pick "Other people" in the menu, with a nickname and an optional room code (empty = the
+  public city, 32 players per room). Players see each other walk and drive, chat (Enter), gesture (1-5: wave, namaste,
+  dance, cheer, high five), ask a driver for a ride (F next to their car; the driver accepts with Y), jump to each other
+  ("Go to" in the People panel, Free Roam only) and mute anyone. Gestures also work alone: passers-by answer.
+  - Server: `Backend/lib/gameServer.js`, a WebSocket relay at `/api/play` on the normal backend, with no extra package.
+    Nothing is stored and no login is used. It limits message size and rate, strips links from chat and checks the
+    site's origin, but there is no word filter or reporting, so think about that before promoting the public city.
+  - It needs the backend running (`npm run dev` starts both). On the live site it needs the backend deployed too. Rooms
+    live in one server process, so run a single instance.
+  - With a GPS start, online players begin at the nearest landmark instead, so nobody sees where you really are.
+- **GEHU Haldwani campus** (`game/campus.js` = layout, walls, floors and names; `game/campus3d.js` = the 3D models;
+  `game/tower3d.js` = the nine-floor block). The menu has "Explore GEHU", and Campus Run ends at the
+  main gate. You can walk into the main building and the nine-floor block.
+  - **Nine-floor block:** stairs and two lifts go to all nine floors and the roof. In a lift, tap a floor or press 0-8 (9 = roof).
+    A helicopter can land on the roof and you can get out there. The flat map shows the plan of the floor you are on.
+  - From OpenStreetMap: outlines and positions of the buildings, gate, boundary wall, drives, lawns, courts, kiosks and flagpole.
+  - From Google Maps (looked at, nothing copied): the labels for the canteen, open auditorium, mechanical lab and CSIT block, the
+    roofs, parked buses, court colours, orchard and fields; the courtyard and entrance hall of the nine-floor block.
+  - From visitor photos and gehu.ac.in (looked at, not copied): the maroon band and slanted fins, porch, gate, sign, the Admission
+    Office path with its gateposts and pots, the Nescafe kiosk and the computer lab. The nine-floor block's brick, frame and paired
+    windows follow a photo taken **while it was being built**.
+  - **Guessed:** the finished look of the nine-floor block and everything inside it, the other rooms of the main building, and all
+    furniture. To change the block's rooms, edit `PLAN` in `campus.js`; for the main building, edit `inner`, its furniture,
+    `signs` and `rooms`.
+- **Quality adapts:** the game watches its frame time and changes resolution, draw distance, grass and shadow rate by itself
+  (remembered as `hd-level` in the browser). Settings can fix it to Low, Medium or High.
+- `?mode=campus|jobs|free` on `game.html` opens the start picker for that mode.
 
-- Faculty dashboard UI (the backend API for faculty exists; there's no
-  frontend page for it)
-- College store / cart / orders / admin store management
-- Assignments, results, admissions workflow, events, leave applications,
-  notifications UI, global search UI
-- Course→subject auto-assignment UI (the API supports it; admin UI to
-  manage subjects isn't built)
-- Production build tooling, rate limiting, input-validation library,
-  automated tests
+## Haldwani campus page (added Dec 2026)
 
-These are the honest next phases. I'd suggest tackling them in a follow-up
-in this order: (1) admin UI for courses/subjects/notices, (2) faculty
-dashboard, (3) the store, (4) the remaining workflows — each is a scoped
-enough chunk that I can build and actually verify it in one pass.
+`Frontend/haldwani.html` (+ `haldwani.css`, `haldwani.js`) is a full guide to the Haldwani campus: a
+filterable list of its 19 programmes (from the Haldwani department pages on gehu.ac.in, Dec 2026), facilities,
+2026 campus events, university-wide figures, admission steps and contacts, and an FAQ. Every "Apply" button
+opens `apply.html?campus=Haldwani&course=...` with both fields pre-filled.
+
+Applications now carry an optional **preferred campus** (Dehradun / Bhimtal / Haldwani). Admins can filter
+Admissions by campus. To change the programme list, edit `PROGRAMMES` in `haldwani.js`; each `course` must
+match an option in `apply.html`.
+
+## Premium motion layer (added Dec 2026)
+
+`Frontend/premium.css` + `Frontend/premium.js` sit on top of the homepage design:
+momentum scrolling (Lenis, desktop mouse/trackpad only), a scroll progress line, headlines that rise
+word by word, numbered section labels ("01 —— About the university"), a campus marquee under the hero,
+a scroll cue, button labels that roll on hover, numbered programme cards with a hover fill, photos that
+settle from a slight zoom, and an oversized "Graphic Era" wordmark in the footer. Login, Apply, Store and
+404 get the headline reveal only.
+
+Everything is decoration: with JavaScript off or the OS "reduce motion" setting on, the pages look and work
+exactly as before. To switch it off, remove the `premium.css` / `premium.js` lines from the page.
+
+## Leave applications and change password (added Dec 2026)
+
+- **Students** open *Leave* in their dashboard: pick a type (Medical, Personal, Family, Event / Competition, Other),
+  the first and last day and a reason. They see each application's status and the reviewer's note, and can
+  withdraw it while it is still Pending. Rules: last day not before first day, at most 60 days, can't start
+  more than 30 days ago, no overlapping open applications, at most 5 pending at once.
+- **Faculty** open *Leave Requests*: only students in the course + semester of a subject they teach. Approve or
+  reject with an optional note. A badge shows how many are waiting.
+- **Admin** sees every application under *Leave Requests*. Approvals and rejections go into the audit log.
+- **Everyone signed in** can change their own password under *Account* (needs the current password; at least
+  6 characters; 10 attempts per 15 minutes). Admin can still reset anyone's password from Manage Students.
+- API: `GET /api/leaves/me`, `POST /api/leaves`, `DELETE /api/leaves/:id` (student);
+  `GET /api/leaves?status=`, `PATCH /api/leaves/:id` (faculty, admin); `POST /api/auth/change-password`.
+  Code: `Backend/models/Leave.js`, `Backend/routes/leaves.js`, `Frontend/leave-review.js`, `Frontend/account.js`.
+- A friendly `Frontend/404.html` is shown for unknown addresses (Netlify, Vercel and `npm run dev` all use it).
 
 ---
 
@@ -102,18 +176,27 @@ New API (all admin-only unless noted): `GET/POST /api/store/products`, `PUT/DELE
 Backend/
   server.js              Express app entrypoint
   config/db.js            Mongo connection
-  models/                 User, Student, Faculty, Course, Subject, Attendance, Notice
-  middleware/auth.js       JWT verify + role-based authorize()
-  routes/                  auth, students, faculty, courses, subjects, attendance, notices
+  models/                 User, Student, Faculty, Course, Subject, Department, AcademicTerm, Attendance,
+                          FacultyAttendance, FaceProfile, Notice, Timetable, Exam, Result, Assignment,
+                          Submission, Leave, Admission, Order, Product, Stock, Coupon, StoreSettings,
+                          StoreImage, Pyq, CheatNote, Feedback, UsedIdToken, AuditLog
+  middleware/              auth (JWT + roles), uploads
+  lib/                     audit log, rate limiting, store pricing/stock/coupons, ID-card tokens
+  routes/                  auth, students, faculty, courses, subjects, departments, terms, attendance,
+                          academics, notices, leaves, admissions, store, pyq, face, idcard, cheatnotes,
+                          feedback, support, audit
   seed/seed.js             one-time script to create the first admin login
   render.yaml              Render deploy blueprint (see "Deploying" below)
   .env.example
   package.json
 Frontend/
   config.js                <- set your backend URL here for production
-  index.html, login.html, apply.html   (public site)
-  admin-dashboard.html, student-dashboard.html
-  script.js, style.css, images
+  index.html, login.html, apply.html, store.html, pyq.html, team.html, 404.html   (public site)
+  student-dashboard.html, student-id.html                                         (students)
+  faculty-dashboard.html, face-attendance.html, verify-id.html                    (faculty)
+  admin-dashboard.html, admin-store.html, academics-admin.html, admin-face.html, admin-pyq.html (admin)
+  gehu.css / shell.css / portal.css   the three stylesheets (see "What it does")
+  account.js, leave-review.js          shared dashboard widgets
 netlify.toml               Netlify build config (points at Frontend/)
 vercel.json                Vercel build config (points at Frontend/)
 .gitignore                 keeps node_modules/.env out of git
@@ -158,13 +241,48 @@ backend:
 window.API_BASE = "http://127.0.0.1:5000/api";
 ```
 
+**Faculty dashboard.** `faculty-dash.js` adds the welcome panel, next class, "Needs your attention" (classes not marked, leave requests,
+unpublished marks), the week timetable and search. Attendance and marks always save to the class that was loaded, and unsaved attendance warns before leaving.
+
+**New store items.** `Backend/lib/storeCatalog.js` now has 30 products (new category: Accessories). A shop that already started only
+gets the new ones when the admin presses **Add new catalogue items** in Store Manager (`POST /api/store/products/new-items`).
+It never changes existing products, prices or stock. The new prices and stock are placeholders: check them before going live.
+
+**Admission dates.** Admin > Admissions > **Important dates** sets what the homepage shows (`GET`/`PUT /api/site/dates`).
+
+**Faculty.** Assignments show who has marked them done, and Student Lists can be downloaded as CSV.
+
+**Store photos.** The 30 built-in products have sample photos in `Frontend/img/store/` (free to use, sources in `CREDITS.txt`). They show with a
+"Sample photo" tag until you upload your own in Admin > Store Manager, which replaces them. `store-samples.js` lists which products have one.
+
+**Student dashboard and digital ID.** `dash.css` + `dash.js` (shared with the faculty dashboard) and `student-dash.js` add the search, welcome panel, course progress and
+light/dark choice. The ID card's QR is a link to `verify-id.html#<code>`; staff scan it with that page (camera reading by
+`vendor/jsQR.js`, on the device), a handheld scanner, or a phone camera. The live camera needs https or localhost; "Use a photo" works everywhere.
+
+**Setting up the admin panel.** The admin dashboard shows a "Finish setting up" list until everything is in place
+(`GET /api/setup/status`). "Add them for me" adds the departments and programmes from the application form
+(`Backend/lib/starterData.js`; safe to repeat, never overwrites). Students, faculty, subjects and courses can be imported
+from a CSV file. Approved applications have a "Create account" button that makes the student login. These screens live in
+`Frontend/admin-setup.js`.
+
 Log in with the admin account you seeded. As admin, use "Manage Students"
 to create student logins (this creates both the `User` and `Student`
-records). You'll also need to create at least one `Course` and some
-`Subject` records before a student dashboard shows real subjects — there's
-no admin UI for that yet, so for now use a tool like Postman/curl against
-`POST /api/courses` and `POST /api/subjects` (both admin-only, need your
-JWT in the `Authorization: Bearer <token>` header).
+records). Create at least one course (Manage Courses) and its subjects
+(Manage Subjects) before a student dashboard shows real subjects, then add
+faculty and assign them subjects (Faculty & Assignments).
+
+## Phone navigation, sharing and first paint
+- `Frontend/portal-nav.js` (styles at the end of `portal.css`): on phones the student and faculty sidebars become a drawer
+  with a top bar and bottom tabs. The open section is kept in the address (`student-dashboard.html#attendance`).
+- `Frontend/quickbar.js`: bottom bar on phones for the public pages (Home, Apply, Store, Papers, Sign in/Dashboard).
+- Student dashboard: next class with a countdown, "how many classes can I miss" per subject (75% rule), days to each exam,
+  and "Add exams to my calendar" (an `.ics` file with a reminder one day before).
+- Link previews use `img/share.jpg` (1200x630). Public pages are listed in `sitemap.xml`; add new ones there. Signed-in and
+  admin pages carry `noindex`.
+- Opening animation (sunrise over the hills): `intro.js` + `intro.css`, used by `index.html` and `login.html` (faster there).
+  Plays once per visit on each page, any tap or key skips it, off for reduced motion. Add `?intro` to see it again.
+  The developer photo in it and on the login page is `img/hiicrow.jpg`.
+- The hero text animates by movement only, never by opacity, so it is readable from the first paint.
 
 ## Deploying to hiicrow.site
 

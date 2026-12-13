@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Verify Student ID - GEHU</title>
+<meta name="robots" content="noindex">
 <style>
 :root{--ink:#0f172a;--mut:#64748b;--ok:#16a34a;--bad:#dc2626;--blue:#2563eb}
 *{box-sizing:border-box}body{margin:0;background:#f4f6fb;font-family:Inter,'Segoe UI',system-ui,sans-serif;color:var(--ink)}
@@ -13,36 +14,49 @@ main{max-width:620px;margin:22px auto;padding:0 14px}
 input{width:100%;padding:12px;border:1px solid #d5dcea;border-radius:10px;font:inherit}
 .btn{border:0;background:var(--blue);color:#fff;border-radius:10px;padding:11px 16px;font-weight:600;cursor:pointer;font-size:14px}.btn.o{background:#fff;color:var(--blue);border:1px solid var(--blue)}
 .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-video{width:100%;border-radius:12px;background:#000;display:none;margin-top:10px}
+.view{position:relative;display:none;margin-top:12px}.view.on{display:block}video{width:100%;max-height:62vh;object-fit:cover;border-radius:3px;background:#000;display:block}.view:after{content:"";position:absolute;left:50%;top:50%;width:min(62%,260px);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:8px;box-shadow:0 0 0 2000px rgba(0,0,0,.28);pointer-events:none}.view{overflow:hidden;border-radius:3px}
 .res{border-radius:16px;padding:20px;color:#fff;display:none}.res.ok{background:linear-gradient(135deg,#16a34a,#15803d)}.res.bad{background:linear-gradient(135deg,#dc2626,#b91c1c)}
 .res h2{margin:0 0 6px;font-size:24px}.res .kv{display:grid;grid-template-columns:120px 1fr;gap:5px 10px;margin-top:12px;font-size:14px}.res .kv span{opacity:.8}
-.hist div{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #eef2f8;font-size:13.5px}.hist div:first-child{border:0}
+.hist #hist>div{display:flex;gap:16px;justify-content:space-between;padding:8px 0;border-top:1px solid #eef2f8;font-size:13.5px}.hist #hist>div:first-child{border:0}
 .tag{font-weight:700;font-size:12px}.tag.ok{color:var(--ok)}.tag.bad{color:var(--bad)}
 .hint{font-size:12.5px;color:var(--mut);margin-top:8px}
 </style>
 <script src="config.js"></script>
+<link rel="stylesheet" href="portal.css">
 </head>
 <body>
 <header><b>Verify Student ID</b><a id="back" href="index.html">&larr; Back</a></header>
 <main>
   <div class="card">
     <label style="font-size:13px;color:var(--mut)">Scan or paste the student's QR code</label>
-    <input id="code" placeholder="Click here, then scan with a handheld scanner, or paste the code" autocomplete="off" autofocus>
-    <div class="row"><button class="btn" onclick="verify()">Verify</button><button class="btn o" id="camBtn" onclick="toggleCam()">Use camera</button></div>
-    <video id="vid" playsinline muted></video>
-    <div class="hint" id="camHint"></div>
+    <input id="code" placeholder="Handheld scanner or pasted code" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="row"><button class="btn" id="camBtn" onclick="toggleCam()">Scan with camera</button><button class="btn o" onclick="verify()">Check typed code</button><button class="btn o" onclick="$('photo').click()">Use a photo</button></div>
+    <input type="file" id="photo" accept="image/*" capture="environment" hidden>
+    <div class="view" id="view"><video id="vid" playsinline muted></video></div>
+    <div class="hint" id="camHint" role="status"></div>
   </div>
-  <div class="res" id="res"></div>
+  <div class="res" id="res" role="status" aria-live="assertive"></div>
   <div class="card hist"><b>Recent checks (this session)</b><div id="hist" style="margin-top:6px;color:var(--mut)">Nothing checked yet.</div></div>
   <div class="hint">Each code works once and expires after 60 seconds. If a check says "already scanned", ask the student to reopen their card. Every check is recorded in the audit log.</div>
 </main>
+<script src="vendor/jsQR.js"></script>
 <script>
 const API = window.API_BASE, $ = id => document.getElementById(id);
 const role = localStorage.getItem("role");
-if (!["admin", "faculty"].includes(role) || !localStorage.getItem("token")) location.href = "login.html";
+const staff = ["admin", "faculty"].includes(role) && !!localStorage.getItem("token");
+const CODE = /GEHUID\.[\w-]+\.[\w-]+/;
+// Opened by a phone camera from a student's QR: the code is after the #. Take it, then clear it from the address bar.
+const fromLink = () => { const m = CODE.exec(location.hash); if (m) history.replaceState(null, "", location.pathname); return m && m[0]; };
+if (!staff) {
+  if (CODE.test(location.hash)) document.querySelector("main").innerHTML = '<div class="card"><h2 style="margin-top:0">This is a GEHU student ID</h2><p>Only faculty and admin staff can check it. If you are staff, sign in first and then scan the card again.</p><a class="btn" style="display:inline-block;text-decoration:none" href="login.html">Staff sign in</a></div>';
+  else location.href = "login.html";
+  throw new Error("Staff sign-in needed"); // nothing below should run
+}
 $("back").href = role === "admin" ? "admin-dashboard.html" : "faculty-dashboard.html";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const hist = []; let stream = null, timer = null, busy = false;
+const desk = matchMedia("(hover:hover) and (pointer:fine)").matches; // don't pop up the keyboard on phones
+if (desk) $("code").focus();
 
 async function verify(raw) {
   const token = (raw || $("code").value).trim(); if (!token || busy) return; busy = true;
@@ -60,7 +74,7 @@ async function verify(raw) {
       log(exp ? "bad" : "ok", `${s.name} (${s.studentId})`);
     } else { box.className = "res bad"; box.innerHTML = `<h2>✕ Not valid</h2><div>${esc(d.reason)}</div>`; log("bad", d.reason); }
   } catch (e) { box.className = "res bad"; box.innerHTML = `<h2>Couldn't check</h2><div>${esc(e.message || "No connection")}</div>`; }
-  $("code").value = ""; $("code").focus(); busy = false;
+  $("code").value = ""; if (desk) $("code").focus(); else box.scrollIntoView({ behavior: "smooth", block: "center" }); busy = false;
 }
 function log(kind, text) {
   hist.unshift([kind, text, new Date().toLocaleTimeString()]);
@@ -68,17 +82,57 @@ function log(kind, text) {
 }
 $("code").addEventListener("keydown", e => { if (e.key === "Enter") verify(); }); // handheld scanners type the code then press Enter
 
+/* Camera: jsQR reads the picture on this device, so it works in every browser (the old way needed a
+   feature that Windows, iPhone and Firefox don't have). Nothing is recorded or uploaded. */
+const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
+function readQR(src, w, h, max, all) {
+  const k = Math.min(1, max / Math.max(w, h)); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+  cx.drawImage(src, 0, 0, cv.width, cv.height);
+  const r = jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts: all ? "attemptBoth" : "dontInvert" });
+  return r && r.data;
+}
+const say = t => { $("camHint").textContent = t; };
 async function toggleCam() {
   if (stream) return stopCam();
-  if (!("BarcodeDetector" in window) || !navigator.mediaDevices) { $("camHint").textContent = "This browser can't scan QR codes with the camera. Use a handheld scanner or paste the code (Chrome on Android works)."; return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return say(window.isSecureContext ? "This browser doesn't allow camera access. Choose “Use a photo” instead." : "Browsers only allow the live camera on a secure (https) address. Choose “Use a photo” instead.");
+  $("camBtn").disabled = true; say("Starting the camera. Choose Allow if your browser asks.");
   try {
-    const det = new BarcodeDetector({ formats: ["qr_code"] });
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-    const v = $("vid"); v.srcObject = stream; v.style.display = "block"; await v.play(); $("camBtn").textContent = "Stop camera";
-    timer = setInterval(async () => { try { const f = await det.detect(v); if (f.length && f[0].rawValue.startsWith("GEHUID.")) { stopCam(); verify(f[0].rawValue); } } catch (e) {} }, 300);
-  } catch (e) { $("camHint").textContent = "Camera not available: " + (e.message || "permission denied"); stopCam(); }
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+    const v = $("vid"); v.srcObject = stream; $("view").classList.add("on"); await v.play();
+    $("camBtn").textContent = "Stop camera"; say("Hold the student's QR inside the square."); $("res").style.display = "none";
+    const began = Date.now(); let hinted = false;
+    const look = () => {
+      if (!stream) return;
+      if (v.readyState >= 2) {
+        const t = readQR(v, v.videoWidth, v.videoHeight, 800), m = t && CODE.exec(t);
+        if (m) { stopCam(); if (navigator.vibrate) navigator.vibrate(60); return verify(m[0]); }
+        if (t) say("That QR code is not a GEHU student ID.");
+        else if (!hinted && Date.now() - began > 8000) { hinted = true; say("Still looking. Ask the student to tap the code to enlarge it and turn up their brightness."); }
+      }
+      timer = setTimeout(look, 120);
+    };
+    look();
+  } catch (e) {
+    stopCam();
+    say({ NotAllowedError: "Camera access is blocked. Allow the camera for this site in your browser's address bar, then try again.", NotFoundError: "No camera was found on this device. Choose “Use a photo” or use a handheld scanner.", NotReadableError: "Another app is using the camera. Close it and try again." }[e.name] || "The camera could not start. Choose “Use a photo” instead.");
+  }
+  $("camBtn").disabled = false;
 }
-function stopCam() { clearInterval(timer); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; $("vid").style.display = "none"; $("camBtn").textContent = "Use camera"; }
+function stopCam() { clearTimeout(timer); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; $("vid").srcObject = null; $("view").classList.remove("on"); $("camBtn").textContent = "Scan with camera"; say(""); }
+document.addEventListener("visibilitychange", () => { if (document.hidden && stream) stopCam(); });
+
+$("photo").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  say("Reading the photo…");
+  const url = URL.createObjectURL(f), img = new Image(); let t = null;
+  try { img.src = url; await img.decode(); for (const max of [1000, 600, 1600]) { t = readQR(img, img.naturalWidth, img.naturalHeight, max, true); if (t) break; } } catch (err) { /* not an image */ }
+  URL.revokeObjectURL(url);
+  const m = t && CODE.exec(t);
+  if (m) { say(""); verify(m[0]); } else say(t ? "That QR code is not a GEHU student ID." : "No QR code found in that photo. Move closer, keep it sharp and try again.");
+};
+
+const linked = fromLink(); if (linked) verify(linked);
+addEventListener("hashchange", () => { const c = fromLink(); if (c) verify(c); });
 </script>
 </body>
 </html>

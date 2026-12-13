@@ -5,6 +5,7 @@ const mongoose = require("mongoose");
 const router = express.Router();
 
 const Admission = require("../models/Admission");
+const Student = require("../models/Student");
 const { protect, authorize } = require("../middleware/auth");
 const { uploadDocuments, UPLOAD_ROOT } = require("../middleware/upload");
 const { rateLimit } = require("../lib/rateLimit");
@@ -19,6 +20,15 @@ const trackLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, message: "To
 const str = (v, max) => String(v == null ? "" : v).trim().slice(0, max);
 const validId = (id) => mongoose.isValidObjectId(id);
 const unlinkAll = (files) => (files || []).forEach((f) => fs.unlink(f.path, () => {}));
+
+// multer 1.x decodes uploaded file names as Latin-1, so "Resume – final.pdf" arrives as "Resume â final.pdf".
+// If re-reading those bytes as UTF-8 gives clean text, that was the real name.
+function fixFilename(name) {
+  const s = String(name == null ? "" : name);
+  if (!/[\u0080-ÿ]/.test(s)) return s; // plain ASCII, nothing to fix
+  const fixed = Buffer.from(s, "latin1").toString("utf8");
+  return fixed.includes("�") ? s : fixed;
+}
 
 function genTrackingId() {
   const stamp = Date.now().toString(36).toUpperCase();
@@ -60,6 +70,8 @@ router.post("/", submitLimiter, (req, res) => {
       const phone = str(req.body.phone, 20);
       const course = str(req.body.course, 100);
       const message = str(req.body.message, 1000) || undefined;
+      const campusIn = str(req.body.campus, 20);
+      const campus = ["Dehradun", "Bhimtal", "Haldwani"].includes(campusIn) ? campusIn : undefined;
 
       const bad = (msg) => {
         // Uploaded files for a rejected submission shouldn't linger on disk
@@ -78,7 +90,7 @@ router.post("/", submitLimiter, (req, res) => {
         const realType = sniffType(f.path);
         if (!realType) return bad("Only genuine PDF, JPG, PNG or WEBP files are allowed");
         documents.push({
-          originalName: str(f.originalname, 200) || "document",
+          originalName: str(fixFilename(f.originalname), 200) || "document",
           storedName: f.filename,
           mimeType: realType,
           size: f.size,
@@ -89,7 +101,7 @@ router.post("/", submitLimiter, (req, res) => {
       let application;
       for (let attempt = 0; attempt < 2 && !application; attempt++) {
         try {
-          application = await Admission.create({ trackingId: genTrackingId(), name, email, phone, course, message, documents });
+          application = await Admission.create({ trackingId: genTrackingId(), name, email, phone, course, campus, message, documents });
         } catch (err) {
           if (err.code !== 11000 || attempt === 1) throw err;
         }
@@ -130,6 +142,7 @@ router.get("/track", trackLimiter, async (req, res) => {
         trackingId: app.trackingId,
         name: app.name,
         course: app.course,
+        campus: app.campus,
         status: app.status,
         reviewNotes: app.status === "Documents Required" ? app.reviewNotes : undefined,
         submittedAt: app.createdAt,
@@ -149,6 +162,7 @@ router.get("/", ...staff, async (req, res) => {
     const filter = {};
     if (req.query.status) filter.status = str(req.query.status, 40);
     if (req.query.course) filter.course = str(req.query.course, 100);
+    if (req.query.campus) filter.campus = str(req.query.campus, 20);
     if (req.query.q) {
       const q = str(req.query.q, 80).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       filter.$or = [
@@ -185,6 +199,11 @@ router.patch("/:id", ...staff, async (req, res) => {
       update.status = status;
     }
     if (reviewNotes !== undefined) update.reviewNotes = str(reviewNotes, 1000);
+    if (req.body.student !== undefined) { // "Create student account" in the admin panel links the two records
+      if (req.user.role !== "admin") return res.status(403).json({ success: false, message: "Only an admin can link a student account" });
+      if (!validId(req.body.student) || !(await Student.exists({ _id: req.body.student }))) return res.status(400).json({ success: false, message: "Student not found" });
+      update.student = req.body.student;
+    }
 
     const app = await Admission.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
     if (!app) return res.status(404).json({ success: false, message: "Application not found" });
@@ -207,21 +226,34 @@ router.get("/:id/documents/:docId", ...staff, async (req, res) => {
 
   // path.basename + a separator check keeps this strictly inside the uploads folder
   const filePath = path.join(UPLOAD_ROOT, path.basename(doc.storedName));
-  if (!filePath.startsWith(UPLOAD_ROOT + path.sep) || !fs.existsSync(filePath)) {
-    return res.status(404).json({ success: false, message: "File is no longer available on the server" });
+  const stat = filePath.startsWith(UPLOAD_ROOT + path.sep) ? await fs.promises.stat(filePath).catch(() => null) : null;
+  if (!stat || !stat.isFile()) {
+    console.error(`Admission document missing on disk: ${filePath}`);
+    return res.status(404).json({
+      success: false,
+      message: "This file is not on the server (it may have been uploaded to a different server or deleted)",
+    });
   }
 
   // The original name is user-supplied: keep it out of the raw header (quotes, newlines or
   // non-ASCII characters in it would make Node throw and could inject headers).
-  const asciiName = (doc.originalName || "document").replace(/[^\w.\- ]+/g, "_").slice(0, 100) || "document";
+  const shownName = fixFilename(doc.originalName) || "document";
+  const asciiName = shownName.replace(/[^\w.\- ]+/g, "_").slice(0, 100) || "document";
+  res.status(200);
   res.setHeader("Content-Type", doc.mimeType);
+  res.setHeader("Content-Length", stat.size);
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Cache-Control", "private, no-store");
-  res.setHeader(
-    "Content-Disposition",
-    `inline; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(doc.originalName || asciiName)}`
-  );
-  res.sendFile(filePath);
+  res.setHeader("Content-Disposition", `inline; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(shownName)}`);
+
+  // Streamed directly (no res.sendFile) so a failure is logged and answered, never silent
+  const stream = fs.createReadStream(filePath);
+  stream.on("error", (err) => {
+    console.error("Admission document read failed:", err);
+    if (!res.headersSent) res.status(500).json({ success: false, message: "Could not read the file" });
+    else res.destroy();
+  });
+  stream.pipe(res);
 });
 
 // DELETE /api/admissions/:id  (admin) - also removes its uploaded files from disk

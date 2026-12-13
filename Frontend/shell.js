@@ -1,5 +1,5 @@
-/* Shared shell: page-transition curtain (every page) + matching nav and ember
-   background (pages with <body class="shell">). No dependencies. */
+/* Shared shell: page-transition curtain (every page) + the nav for pages with
+   <body class="shell"> (login, apply, store). Mirrors the homepage header. No dependencies. */
 (function () {
   var doc = document, root = doc.documentElement;
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -54,19 +54,19 @@
     if (e.persisted) { curtain.style.pointerEvents = "none"; setT("100%", false); }
   });
 
-  /* ---------- shell pages: nav + embers ---------- */
+  /* ---------- shell pages: nav ---------- */
   if (!doc.body.classList.contains("shell")) return;
 
   var nav = doc.createElement("header");
   nav.className = "sh-nav";
   nav.innerHTML =
-    '<a href="index.html" class="sh-brand"><img src="img/logo-96.png" alt="GEHU logo"><span>GEHU<small>Graphic Era Hill University</small></span></a>' +
-    '<nav class="sh-links" id="shLinks">' +
-      '<a href="index.html">Home</a><a href="index.html#departments">Departments</a>' +
-      '<a href="store.html">Store</a><a href="index.html#help">Help</a><a href="apply.html">Apply</a>' +
+    '<a href="index.html" class="sh-brand"><img src="img/logo-96.png" alt="" width="38" height="38"><span>Graphic Era<small>Hill University</small></span></a>' +
+    '<nav class="sh-links" id="shLinks" aria-label="Primary">' +
+      '<a href="haldwani.html">Haldwani</a><a href="index.html#academics">Academics</a><a href="index.html#admissions">Admissions</a>' +
+      '<a href="store.html">Store</a><a href="pyq.html">Question papers</a><a href="index.html#help">Help</a><a href="apply.html">Apply</a>' +
     '</nav>' +
-    '<div class="nav-actions sh-actions"><button id="studentBtn" type="button">Student / Faculty Login</button></div>' +
-    '<button class="sh-burger" id="shBurger" aria-label="Menu" aria-expanded="false"><i></i><i></i></button>';
+    '<div class="nav-actions sh-actions"><button id="studentBtn" type="button">Student Portal</button></div>' +
+    '<button class="sh-burger" id="shBurger" aria-label="Menu" aria-expanded="false" aria-controls="shLinks"><i></i><i></i></button>';
   doc.body.insertBefore(nav, doc.body.firstChild);
 
   var here = norm(location.pathname).split("/").pop();
@@ -87,38 +87,4 @@
     var b = doc.getElementById("studentBtn");
     if (b && !doc.getElementById("navUserDrop")) b.addEventListener("click", function () { go("login.html"); });
   }, 0);
-
-  /* embers */
-  if (reduce) return;
-  var cv = doc.createElement("canvas");
-  cv.className = "sh-embers"; cv.setAttribute("aria-hidden", "true");
-  doc.body.insertBefore(cv, doc.body.firstChild);
-  var ctx = cv.getContext("2d"), W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 1.5), P = [];
-  function size() { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
-  function mk(init) {
-    return { x: Math.random() * W, y: init ? Math.random() * H : H + 10, r: 0.6 + Math.random() * 1.9,
-             v: 8 + Math.random() * 26, d: (Math.random() - 0.5) * 12, a: 0.25 + Math.random() * 0.6, hot: Math.random() > 0.45, t: Math.random() * 6 };
-  }
-  size();
-  var count = innerWidth < 700 ? 45 : 90;
-  for (var i = 0; i < count; i++) P.push(mk(true));
-  window.addEventListener("resize", size);
-  var last = performance.now();
-  (function loop(now) {
-    requestAnimationFrame(loop);
-    if (doc.hidden) { last = now; return; }
-    var dt = Math.min(0.05, (now - last) / 1000); last = now;
-    ctx.clearRect(0, 0, W, H);
-    ctx.globalCompositeOperation = "lighter";
-    for (var i = 0; i < P.length; i++) {
-      var p = P[i];
-      p.y -= p.v * dt; p.t += dt; p.x += (p.d + Math.sin(p.t * 1.3) * 8) * dt;
-      if (p.y < -10) P[i] = mk(false);
-      var fade = Math.min(1, p.y / (H * 0.35), (H - p.y) / 60);
-      ctx.beginPath();
-      ctx.fillStyle = p.hot ? "rgba(255,120,40," + (p.a * fade) + ")" : "rgba(255,238,220," + (p.a * 0.6 * fade) + ")";
-      ctx.arc(p.x, p.y, p.r, 0, 6.283);
-      ctx.fill();
-    }
-  })(last);
 })();

@@ -62,6 +62,26 @@ async function doSeed() {
   }
 }
 
+// Built-in items this shop has never had (a shop only copies the list once, when it starts).
+async function missingItems() {
+  await ensureSeeded();
+  const have = new Set(await Product.distinct("productId"));
+  return STORE_CATALOG.filter((p) => !have.has(p.id));
+}
+// Adds them after the existing products. Existing products, prices and stock are never touched.
+async function addMissingItems() {
+  const list = await missingItems();
+  if (!list.length) return [];
+  const last = await Product.findOne().sort({ sortOrder: -1 }).select("sortOrder").lean();
+  const from = last ? (last.sortOrder || 0) + 1 : 0;
+  // stock first: a product must never be on sale without a stock record
+  await Stock.bulkWrite(list.map((p) => ({ updateOne: { filter: { productId: p.id }, update: { $setOnInsert: { productId: p.id, stock: p.stock || 0 } }, upsert: true } })), { ordered: false });
+  await Product.bulkWrite(list.map((p, i) => ({ updateOne: { filter: { productId: p.id }, update: { $setOnInsert: {
+    productId: p.id, name: p.name, category: p.category, price: p.price, description: p.description || "", icon: p.icon || "",
+    sizes: p.sizes || [], colors: p.colors || [], active: true, sortOrder: from + i } }, upsert: true } })), { ordered: false });
+  return list;
+}
+
 let seeding = null;
 function ensureSeeded() {
   if (!seeding) seeding = doSeed().catch((e) => { seeding = null; throw e; });
@@ -98,4 +118,4 @@ function publicProduct(p, stock, sold) {
   };
 }
 
-module.exports = { ensureSeeded, getSettings, activeProductMap, findCoupon, publicProduct, imageUrl };
+module.exports = { missingItems, addMissingItems, ensureSeeded, getSettings, activeProductMap, findCoupon, publicProduct, imageUrl };

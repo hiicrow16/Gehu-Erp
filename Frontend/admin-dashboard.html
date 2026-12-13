@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GEHU Admin Panel</title>
+<meta name="robots" content="noindex">
 <style>
 :root{--line:rgba(255,255,255,.09);--txt:#e2e8f0;--mut:#8b9bb8;--acc:#22d3ee;--acc2:#3b82f6;--bad:#f87171;--ok:#4ade80;--warn:#fbbf24;--card:rgba(255,255,255,.045)}
 *{box-sizing:border-box}
@@ -69,12 +70,21 @@ td.act{white-space:nowrap;display:flex;gap:6px;flex-wrap:wrap}
 .status-select.status-submitted{background-color:rgba(59,130,246,.15);color:#bfdbfe}
 .status-select.status-under-review,.status-select.status-documents-required{background-color:rgba(234,179,8,.15);color:#fde68a}
 .status-select.status-approved{background-color:rgba(34,197,94,.15);color:#bbf7d0}
-@media(max-width:860px){.side{transform:translateX(-100%)}.side.open{transform:none}main{margin-left:0;padding:18px}#burger{display:inline-block}}
+.su-tile{font:inherit;color:inherit;text-align:left;width:100%}
+.su-step{display:flex;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.su-step>div{flex:1;min-width:0}.su-step b{display:block;font-weight:600}.su-step span{color:var(--mut);font-size:13px}
+.su-step>i{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--mut);display:grid;place-items:center;font-style:normal;font-size:13px}
+.su-step.ok>i{border-color:var(--ok);color:var(--ok)}.su-step.ok b{color:var(--mut)}.su-step .btn{flex:none}
+@media(max-width:860px){.side{transform:translateX(-100%)}.side.open{transform:none}main{margin-left:0;padding:18px}#burger{display:inline-block}
+.top{flex-wrap:wrap}.top .tools{flex:1 0 100%;width:100%;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}.tools .btn{flex:none;white-space:nowrap}
+td.act{min-width:300px}}
+.dt-row{display:grid;grid-template-columns:1fr 150px auto;gap:8px;margin-top:8px;align-items:center}.dt-row input{margin:0}@media(max-width:560px){.dt-row{grid-template-columns:1fr auto}.dt-row input:first-child{grid-column:1/-1}}
 </style>
 <script>try{if(sessionStorage.getItem("gehu-nav"))document.documentElement.classList.add("entering")}catch(e){}</script>
 <link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="portal.css">
 </head>
-<body>
+<body class="p-dark">
 <aside class="side" id="side">
   <h2>GEHU Admin</h2>
   <button class="nav" data-v="dashboard">Dashboard</button>
@@ -85,18 +95,21 @@ td.act{white-space:nowrap;display:flex;gap:6px;flex-wrap:wrap}
   <button class="nav" data-v="terms">Semesters</button>
   <button class="nav" data-v="faculty">Faculty &amp; Assignments</button>
   <button class="nav" data-v="notices">Manage Notices</button>
+  <button class="nav" data-v="notes">Help Notes</button>
   <button class="nav" data-v="attendance">Attendance</button>
-  <button class="nav" data-v="admissions">Admissions <span id="admBadge" style="display:none;background:#ef4444;color:#fff;border-radius:99px;padding:1px 8px;font-size:12px;margin-left:6px"></span></button>
+  <button class="nav" data-v="admissions">Admissions <span id="admBadge" style="display:none;background:#D8A5AC;color:#17243A;border-radius:2px;padding:1px 6px;font-size:11px;font-weight:700;margin-left:6px"></span></button>
+  <button class="nav" data-v="leave">Leave Requests <span class="lv-count" id="lvCount" hidden></span></button>
   <button class="nav" data-v="orders">Store Orders</button>
   <a class="nav" href="admin-store.html" style="text-decoration:none">Store Manager &nearr;</a>
-  <button class="nav" data-v="feedback">Feedback <span id="fbBadge" style="display:none;background:#ef4444;color:#fff;border-radius:99px;padding:1px 8px;font-size:12px;margin-left:6px"></span></button>
+  <button class="nav" data-v="feedback">Feedback <span id="fbBadge" style="display:none;background:#D8A5AC;color:#17243A;border-radius:2px;padding:1px 6px;font-size:11px;font-weight:700;margin-left:6px"></span></button>
   <button class="nav" data-v="audit">Audit Log</button>
+  <button class="nav" data-v="account">Account</button>
   <button class="nav out" onclick="logout()">Logout</button>
 </aside>
 <main>
   <div class="top">
     <div style="display:flex;gap:10px;align-items:center"><button class="btn" id="burger" onclick="side.classList.toggle('open')">☰</button><h1 id="title">Admin Panel</h1></div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap"><a href="academics-admin.html" class="btn pri">Academics Manager</a><a href="admin-store.html" class="btn pri">Store Manager</a><a href="verify-id.html" class="btn pri">Verify ID</a><a href="admin-pyq.html" class="btn pri">Question Papers</a><a href="admin-face.html" class="btn pri">Face Enrolment</a><a href="face-attendance.html" class="btn pri">Face Attendance</a><a href="index.html" class="btn pri">Back to Website</a></div>
+    <div class="tools" style="display:flex;gap:10px;flex-wrap:wrap"><a href="academics-admin.html" class="btn">Academics Manager</a><a href="admin-store.html" class="btn">Store Manager</a><a href="verify-id.html" class="btn">Verify ID</a><a href="admin-pyq.html" class="btn">Question Papers</a><a href="admin-face.html" class="btn">Face Enrolment</a><a href="face-attendance.html" class="btn">Face Attendance</a><a href="index.html" class="btn">Back to Website</a></div>
   </div>
   <section class="sec" id="sec-dashboard"></section>
   <section class="sec" id="sec-students"></section>
@@ -107,20 +120,26 @@ td.act{white-space:nowrap;display:flex;gap:6px;flex-wrap:wrap}
   <section class="sec" id="sec-faculty"></section>
   <section class="sec" id="sec-audit"></section>
   <section class="sec" id="sec-notices"></section>
+  <section class="sec" id="sec-notes"></section>
   <section class="sec" id="sec-attendance"></section>
   <section class="sec" id="sec-admissions"></section>
   <section class="sec" id="sec-orders"></section>
   <section class="sec" id="sec-feedback"></section>
+  <section class="sec" id="sec-leave"><p class="sub-note">Every student's leave applications. Faculty see the ones for their own classes.</p><div class="card" id="leaveBox"></div></section>
+  <section class="sec" id="sec-account"><div class="card" style="max-width:460px"><h3>Change password</h3><p class="sub-note" id="acctWho"></p><div id="pwBox"></div></div></section>
 </main>
 <div id="modal"></div><div id="toasts"></div>
 
 <script src="shell.js"></script>
 <script src="config.js"></script>
+<script src="account.js"></script>
+<script src="leave-review.js"></script>
+<script src="admin-setup.js"></script>
 <script>
 const API = window.API_BASE, $ = s => document.querySelector(s);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 if (localStorage.getItem("role") !== "admin" || !localStorage.getItem("token")) location.href = "login.html";
-const S = { students: [], courses: [], subjects: [], notices: [], departments: [], terms: [], faculty: [] };
+const S = { students: [], courses: [], subjects: [], notices: [], notes: [], departments: [], terms: [], faculty: [] };
 const logout = () => { localStorage.clear(); location.href = "login.html"; };
 
 /* ---------- helpers ---------- */
@@ -128,7 +147,7 @@ async function api(path, opt = {}) {
   try {
     const r = await fetch(API + path, { ...opt, headers: { ...(opt.body ? { "Content-Type": "application/json" } : {}), Authorization: "Bearer " + localStorage.getItem("token") } });
     const d = await r.json().catch(() => ({ success: false, message: "Server sent an invalid response" }));
-    if (r.status === 401) { toast("Session expired - please log in again", 1); setTimeout(logout, 1500); }
+    if (r.status === 401 && !api.expired) { api.expired = true; toast("Session expired - please log in again", 1); setTimeout(logout, 1500); } // once, not once per request
     return d;
   } catch (e) {
     return { success: false, message: "Cannot reach the server. If it is hosted on a free plan it may be waking up - retry in ~30 seconds." };
@@ -177,7 +196,7 @@ function collect(fields, form, editing) {
 }
 
 /* ---------- navigation ---------- */
-const VIEWS = { dashboard: ["Dashboard", loadDash], students: ["Manage Students", loadStudents], courses: ["Manage Courses", () => loadCrud("courses")], subjects: ["Manage Subjects", () => loadCrud("subjects")], departments: ["Departments", () => loadCrud("departments")], terms: ["Semesters", () => loadCrud("terms")], faculty: ["Faculty & Assignments", loadFaculty], audit: ["Audit Log", loadAudit], notices: ["Manage Notices", () => loadCrud("notices")], attendance: ["Attendance", () => loadAtt()], admissions: ["Admissions", loadAdmissions], orders: ["Store Orders", loadOrders], feedback: ["Website Feedback", loadFeedback] };
+const VIEWS = { dashboard: ["Dashboard", loadDash], students: ["Manage Students", loadStudents], courses: ["Manage Courses", () => loadCrud("courses")], subjects: ["Manage Subjects", () => loadCrud("subjects")], departments: ["Departments", () => loadCrud("departments")], terms: ["Semesters", () => loadCrud("terms")], faculty: ["Faculty & Assignments", loadFaculty], audit: ["Audit Log", loadAudit], notices: ["Manage Notices", () => loadCrud("notices")], notes: ["Help Notes", () => loadCrud("notes")], attendance: ["Attendance", arg => loadAtt(arg)], admissions: ["Admissions", loadAdmissions], orders: ["Store Orders", loadOrders], feedback: ["Website Feedback", loadFeedback], leave: ["Leave Requests", () => leaveUI.reload()], account: ["Account", () => {}] };
 function go(v, arg) {
   if (!VIEWS[v]) v = "dashboard";
   document.querySelectorAll(".sec").forEach(e => e.classList.toggle("on", e.id === "sec-" + v));
@@ -191,12 +210,12 @@ document.querySelectorAll(".nav[data-v]").forEach(b => b.onclick = () => go(b.da
 async function loadDash() {
   const el = $("#sec-dashboard");
   el.innerHTML = '<p class="empty">Loading…</p>';
-  const [st, co, su, no, or] = await Promise.all(["/students", "/courses", "/subjects", "/notices", "/store/orders"].map(p => api(p)));
+  const [st, co, su, no, or, setup] = await Promise.all([...["/students", "/courses", "/subjects", "/notices", "/store/orders"].map(p => api(p)), setupPanel()]);
   const n = (d, k) => d.success ? d[k].length : "–";
   const awaiting = or.success ? or.orders.filter(o => o.paymentStatus === "Awaiting Verification").length : "–";
   const stat = (v, l, go_) => `<div class="card stat" onclick="go('${go_}')"><b>${v}</b><span>${l}</span></div>`;
   if (st.success) S.students = st.students;
-  el.innerHTML = (st.success ? "" : alertBox(st.message || "Could not load students", "loadDash()")) +
+  el.innerHTML = (st.success ? "" : alertBox(st.message || "Could not load students", "loadDash()")) + setup +
     `<div class="grid">${stat(n(st, "students"), "Students", "students")}${stat(n(co, "courses"), "Courses", "courses")}${stat(n(su, "subjects"), "Subjects", "subjects")}${stat(n(no, "notices"), "Notices", "notices")}${stat(n(or, "orders"), "Store orders", "orders")}${stat(awaiting, "Awaiting payment verification", "orders")}</div>
     <h3 style="margin:26px 0 12px">Recently added students</h3>` +
     table(["Student ID", "Name", "Course", "Semester"], (st.success ? st.students.slice(0, 5) : []).map(s => [esc(s.studentId), esc(s.name), esc(s.course?.name || "-"), esc(s.semester || "-")]), "No students yet. Add your first one from Manage Students.");
@@ -232,7 +251,7 @@ function drawStudents() {
     (orphans.length ? `<div class="alert warn"><span>${orphans.length} unused student login(s) found (${orphans.slice(0, 4).map(u => "<b>" + esc(u.username) + "</b>").join(", ")}${orphans.length > 4 ? "…" : ""}) - leftovers from failed attempts that can block usernames.</span><button class="btn sm" onclick="cleanOrphans()">Clean up</button></div>` : "") +
     `<div class="bar"><input id="sq" class="grow" placeholder="Search name, ID, username, email, phone…" value="${esc(q)}" oninput="drawRows()">
       <select id="sc" onchange="drawRows()"><option value="">All courses</option>${S.courses.map(x => `<option value="${x._id}" ${x._id === c ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
-      <button class="btn" onclick="exportCsv()">Export CSV</button><button class="btn pri" onclick="studentForm()">+ Add Student</button></div>
+      <button class="btn" onclick="exportCsv()">Export CSV</button>${importBtn("students")}<button class="btn pri" onclick="studentForm()">+ Add Student</button></div>
     <p id="scount" style="color:var(--mut);font-size:13px;margin:0 0 10px"></p><div id="srows"></div>`;
   drawRows();
 }
@@ -256,9 +275,9 @@ function studentForm(id) {
     }
   });
 }
-function resetPw(id) {
+function resetPw(id, who = "students") {
   modal("Reset password", `<label>New password (min 6 characters)<input name="pw" type="password" minlength="6" required></label>`, {
-    ok: "Reset", onOk: async f => { const d = await send("PUT", `/students/${id}/password`, { password: f.elements.pw.value }); if (!d.success) return d.message || "Failed"; toast("Password updated"); }
+    ok: "Reset", onOk: async f => { const d = await send("PUT", `/${who}/${id}/password`, { password: f.elements.pw.value }); if (!d.success) return d.message || "Failed"; toast("Password updated"); }
   });
 }
 async function delStudent(id) {
@@ -284,6 +303,8 @@ const CRUD = {
     cols: [["Name", s => s.name], ["Code", s => s.code], ["Course", s => s.course?.name || "-"], ["Semester", s => s.semester]] },
   notices: { api: "/notices", prop: "notices", one: "notice", fields: [{ k: "title", l: "Title", req: 1 }, { k: "audience", l: "Audience", opts: () => [["all", "Everyone"], ["student", "Students only"], ["faculty", "Faculty only"], ["public", "Public (homepage + everyone)"]], get: n => n.audience || "all" }, { k: "content", l: "Content", t: "textarea", req: 1 }],
     cols: [["Title", n => n.title], ["Content", n => n.content.length > 90 ? n.content.slice(0, 90) + "…" : n.content], ["Audience", n => n.audience], ["Posted", n => new Date(n.createdAt).toLocaleDateString()]] },
+  notes: { api: "/cheatnotes", prop: "notes", one: "help note", fields: [{ k: "title", l: "Title (shown in the Help section of the home page)", req: 1 }, { k: "content", l: "Content (everyone can read this, without signing in)", t: "textarea", req: 1 }],
+    cols: [["Title", n => n.title], ["Content", n => n.content.length > 90 ? n.content.slice(0, 90) + "…" : n.content], ["Updated", n => new Date(n.updatedAt || n.createdAt).toLocaleDateString()]] },
   departments: { api: "/departments", prop: "departments", one: "department", fields: [{ k: "name", l: "Department name", req: 1 }, { k: "code", l: "Code (e.g. CSE)", req: 1 }, { k: "head", l: "Head of department" }, { k: "description", l: "Description", t: "textarea" }],
     cols: [["Name", d => d.name], ["Code", d => d.code], ["Head", d => d.head || "-"], ["Courses", d => S.courses.filter(c => c.department === d.name).length]] },
   terms: { api: "/terms", prop: "terms", one: "term", cols: [], fields: [{ k: "name", l: "Term name (e.g. 2026-27 Odd)", req: 1 }, { k: "academicYear", l: "Academic year (e.g. 2026-27)", req: 1 }, { k: "type", l: "Type", opts: () => [["Odd", "Odd"], ["Even", "Even"], ["Summer", "Summer"]] }, { k: "startDate", l: "Starts", t: "date", req: 1, get: t => t.startDate && t.startDate.slice(0, 10) }, { k: "endDate", l: "Ends", t: "date", req: 1, get: t => t.endDate && t.endDate.slice(0, 10) }] },
@@ -295,7 +316,7 @@ async function loadCrud(k) {
   const d = await load(k, CRUD[k].api, CRUD[k].prop);
   const c = CRUD[k];
   $("#sec-" + k).innerHTML = (d.success ? "" : alertBox(d.message || "Could not load", `loadCrud('${k}')`)) +
-    `<div class="bar"><span style="color:var(--mut)" class="grow">${S[k].length} ${k}</span><button class="btn pri" onclick="crudForm('${k}')">+ Add ${c.one}</button></div>` +
+    `<div class="bar"><span style="color:var(--mut)" class="grow">${S[k].length} ${k}</span>${IMPORTS[k] ? importBtn(k) : ""}<button class="btn pri" onclick="crudForm('${k}')">+ Add ${c.one}</button></div>` +
     table([...c.cols.map(x => x[0]), "Actions"], S[k].map(i => [...c.cols.map(x => esc(x[1](i))), btn("Edit", `crudForm('${k}','${i._id}')`) + btn("Delete", `crudDel('${k}','${i._id}')`, "bad")]), `No ${k} yet.`);
 }
 function crudForm(k, id) {
@@ -351,7 +372,7 @@ async function promote() {
 
 /* faculty & subject assignments */
 const FF = [
-  { k: "facultyId", l: "Faculty ID", req: 1, lock: 1 }, { k: "username", l: "Login username", req: 1, only: "add" },
+  { k: "facultyId", l: "Faculty ID", req: 1, lock: 1 }, { k: "username", l: "Login username", req: 1, get: f => f.user && f.user.username },
   { k: "password", l: "Password (min 6)", t: "password", req: 1, only: "add", min: 6 }, { k: "name", l: "Full name", req: 1 },
   { k: "email", l: "Email", t: "email" }, { k: "phone", l: "Phone" }, { k: "department", l: "Department", opts: () => deptOpts() }
 ];
@@ -364,10 +385,11 @@ async function loadFaculty() {
   const teachers = sid => S.faculty.filter(f => fids(f).includes(sid));
   const subs = S.subjects.filter(x => !facOnly || !teachers(x._id).length);
   el.innerHTML = (d.success ? "" : alertBox(d.message || "Could not load faculty", "loadFaculty()")) +
-    `<div class="bar"><span class="grow" style="color:var(--mut)">${S.faculty.length} faculty · ${S.subjects.filter(x => !teachers(x._id).length).length} subject(s) with no teacher</span><button class="btn pri" onclick="facultyForm()">+ Add faculty</button></div>` +
-    table(["ID", "Name", "Department", "Email", "Subjects", "Actions"], S.faculty.map(f => [esc(f.facultyId), esc(f.name), esc(f.department || "-"), esc(f.email || "-"),
+    `<div class="bar"><span class="grow" style="color:var(--mut)">${S.faculty.length} faculty · ${S.subjects.filter(x => !teachers(x._id).length).length} subject(s) with no teacher</span>${importBtn("faculty")}<button class="btn pri" onclick="facultyForm()">+ Add faculty</button></div>` +
+    table(["ID", "Username", "Name", "Department", "Email", "Subjects", "Login", "Actions"], S.faculty.map(f => [esc(f.facultyId), esc(f.user?.username || "-"), esc(f.name), esc(f.department || "-"), esc(f.email || "-"),
       fids(f).length ? fids(f).map(i => esc(by[i]?.code || "?")).join(", ") : '<span style="color:var(--mut)">none</span>',
-      btn("Assign subjects", `assignSubjects('${f._id}')`) + btn("Edit", `facultyForm('${f._id}')`) + btn("Delete", `delFaculty('${f._id}')`, "bad")]), "No faculty yet. Click “+ Add faculty”.") +
+      f.user?.isActive === false ? '<span style="color:var(--bad);font-weight:600">Disabled</span>' : '<span style="color:var(--ok)">Active</span>',
+      btn("Assign subjects", `assignSubjects('${f._id}')`) + btn("Edit", `facultyForm('${f._id}')`) + btn("Password", `resetPw('${f._id}','faculty')`) + btn(f.user?.isActive === false ? "Enable" : "Disable", `toggleFac('${f._id}')`) + btn("Delete", `delFaculty('${f._id}')`, "bad")]), "No faculty yet. Click “+ Add faculty”.") +
     `<h3 style="margin:26px 0 12px">Who teaches what</h3><div class="bar"><label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" style="width:auto" ${facOnly ? "checked" : ""} onchange="facOnly=this.checked;loadFaculty()"> Show only subjects with no teacher</label></div>` +
     table(["Subject", "Course", "Sem", "Assigned faculty"], subs.map(x => [esc(x.code + " - " + x.name), esc(x.course?.name || "-"), esc(x.semester), teachers(x._id).length ? teachers(x._id).map(f => esc(f.name)).join(", ") : '<span style="color:var(--warn)">⚠ Unassigned</span>']), "No subjects to show.");
 }
@@ -387,6 +409,12 @@ function assignSubjects(id) {
     const subjects = [...form.querySelectorAll("input[name=sub]:checked")].map(x => x.value);
     const d = await send("PUT", "/faculty/" + id, { subjects }); if (!d.success) return d.message || "Could not save"; toast("Assignments saved"); loadFaculty();
   } });
+}
+async function toggleFac(id) {
+  const f = S.faculty.find(x => x._id === id), off = f.user?.isActive !== false;
+  if (!await ask(off ? `Disable ${f.name}'s login? They won't be able to sign in. Nothing is deleted and you can re-enable it any time.` : `Re-enable ${f.name}'s login?`, off ? "Disable" : "Enable")) return;
+  const d = await send("PUT", `/faculty/${id}/active`, { isActive: !off });
+  toast(d.success ? (off ? "Login disabled" : "Login enabled") : d.message || "Failed", !d.success); loadFaculty();
 }
 async function delFaculty(id) {
   const f = S.faculty.find(x => x._id === id);
@@ -469,21 +497,33 @@ async function viewAtt(id) {
 const ADM_STATUSES = ["Submitted", "Under Review", "Documents Required", "Approved", "Rejected"];
 const admSlug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-");
 let ADM = [];
+// "Important dates" on the homepage
+const dateRow = d => `<div class="dt-row"><input name="dn" maxlength="60" aria-label="Step" placeholder="Step, e.g. Last date to apply" value="${esc(d.name)}"><input name="dd" type="date" aria-label="Date" value="${esc(d.date)}"><button type="button" class="btn sm bad" aria-label="Remove this step" onclick="this.parentNode.remove()">Remove</button></div>`;
+async function admDates() {
+  const d = await api("/site/dates"); if (!d.success) return toast(d.message || "Could not load the dates", true);
+  modal("Important dates", `<p>These show on the homepage under Admissions. Leave a date empty to show "To be announced".</p><div id="dtRows">${d.dates.map(dateRow).join("")}</div>
+    <button type="button" class="btn sm" style="margin-top:10px" onclick="$('#dtRows').insertAdjacentHTML('beforeend', dateRow({ name: '', date: '' }))">+ Add a step</button>`, {
+    onOk: async f => {
+      const dates = [...f.querySelectorAll(".dt-row")].map(r => ({ name: r.querySelector("[name=dn]").value.trim(), date: r.querySelector("[name=dd]").value }));
+      const r = await send("PUT", "/site/dates", { dates }); if (!r.success) return r.message || "Could not save";
+      toast("Homepage dates updated");
+    } });
+}
 // Wrapper: if anything in rendering throws, show an error with Retry instead of hanging on "Loading…"
 async function loadAdmissions() {
   try { await loadAdmissionsInner(); }
   catch (e) { console.error(e); $("#sec-admissions").innerHTML = alertBox("Could not display applications: " + e.message, "loadAdmissions()"); }
 }
 async function loadAdmissionsInner() {
-  const status = $("#admStatus")?.value || "", q = $("#admQ")?.value || "";
+  const status = $("#admStatus")?.value || "", q = $("#admQ")?.value || "", campus = $("#admCampus")?.value || "";
   const el = $("#sec-admissions");
   el.innerHTML = '<p class="empty">Loading…</p>';
-  const qs = new URLSearchParams(); if (status) qs.set("status", status); if (q) qs.set("q", q);
+  const qs = new URLSearchParams(); if (status) qs.set("status", status); if (q) qs.set("q", q); if (campus) qs.set("campus", campus);
   const d = await api("/admissions" + (qs.toString() ? "?" + qs.toString() : ""));
   if (!d.success) { el.innerHTML = alertBox(d.message || "Could not load applications", "loadAdmissions()"); return; }
   ADM = d.applications;
   const counts = {}; ADM_STATUSES.forEach(s => counts[s] = 0); ADM.forEach(a => counts[a.status] = (counts[a.status] || 0) + 1);
-  if (!status && !q) admBadge(counts["Submitted"]);
+  if (!status && !q && !campus) admBadge(counts["Submitted"]);
   const statSel = (o) => `<select class="status-select status-${admSlug(o.status)}" onchange="updAdmission('${o._id}',this.value)">${ADM_STATUSES.map(s => `<option ${o.status === s ? "selected" : ""}>${s}</option>`).join("")}</select>`;
 
   el.innerHTML = `<div class="grid" style="margin-bottom:18px">
@@ -494,15 +534,16 @@ async function loadAdmissionsInner() {
     <div class="bar">
       <input id="admQ" class="grow" placeholder="Search name, email, phone, tracking ID…" value="${esc(q)}" onkeydown="if(event.key==='Enter')loadAdmissions()">
       <select id="admStatus" onchange="loadAdmissions()"><option value="">All statuses</option>${ADM_STATUSES.map(s => `<option value="${s}" ${s === status ? "selected" : ""}>${s}</option>`).join("")}</select>
-      <button class="btn" onclick="loadAdmissions()">Search</button></div>
+      <select id="admCampus" onchange="loadAdmissions()"><option value="">All campuses</option>${["Dehradun", "Bhimtal", "Haldwani"].map(c => `<option ${c === campus ? "selected" : ""}>${c}</option>`).join("")}</select>
+      <button class="btn" onclick="loadAdmissions()">Search</button><button class="btn" onclick="admDates()">Important dates</button></div>
     ${table(["Tracking ID", "Applicant", "Course", "Submitted", "Docs", "Status", ""], ADM.map(a => [
       `<code style="font-size:12.5px">${esc(a.trackingId)}</code>`,
       esc(a.name) + "<br><small style='color:var(--mut)'>" + esc(a.email) + "</small>",
-      esc(a.course),
+      esc(a.course) + (a.campus ? "<br><small style='color:var(--mut)'>" + esc(a.campus) + "</small>" : ""),
       new Date(a.createdAt).toLocaleDateString(),
       String((a.documents || []).length),
       statSel(a),
-      btn("Review", `reviewAdmission('${a._id}')`)
+      btn("Review", `reviewAdmission('${a._id}')`) + (a.status !== "Approved" ? "" : a.student ? '<span style="color:var(--ok);font-size:12.5px;align-self:center">✓ Student account</span>' : btn("Create account", `enrollApplicant('${a._id}')`, "pri")) + btn("Delete", `delAdmission('${a._id}')`, "bad")
     ]), "No applications match.")}`;
 }
 async function updAdmission(id, status) {
@@ -523,7 +564,7 @@ async function reviewAdmission(id) {
   modal("Application " + a.trackingId, `
     <div class="grid" style="margin-bottom:14px">
       <label>Name<input value="${esc(a.name)}" disabled></label>
-      <label>Course<input value="${esc(a.course)}" disabled></label>
+      <label>Course<input value="${esc(a.course + (a.campus ? " · " + a.campus : ""))}" disabled></label>
       <label>Email<input value="${esc(a.email)}" disabled></label>
       <label>Phone<input value="${esc(a.phone)}" disabled></label>
     </div>
@@ -624,6 +665,10 @@ async function fbDel(id) { if (!await ask("Delete this review?")) return; const 
 api("/feedback").then(d => { if (d.success) badge(d.summary.unread); });
 function admBadge(n) { const b = $("#admBadge"); if (!b) return; b.style.display = n ? "inline-block" : "none"; b.textContent = n; }
 api("/admissions?status=Submitted").then(d => { if (d.success) admBadge(d.applications.length); });
+
+const leaveUI = gehuLeaveReview(document.getElementById("leaveBox"), { toast: (m, bad) => toast(m, bad ? 1 : 0), onCount: n => { const b = $("#lvCount"); b.textContent = n; b.hidden = !n; } });
+gehuPasswordForm(document.getElementById("pwBox"));
+$("#acctWho").textContent = "Signed in as " + (localStorage.getItem("username") || "admin");
 
 go(location.hash.slice(1));
 </script>

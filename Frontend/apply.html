@@ -3,59 +3,134 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Admission Form — GEHU Portal</title>
+<title>Apply for admission — GEHU Portal</title>
+<meta name="description" content="Send an admission application for B.Tech, BCA, BBA or MBA and track it online. Unofficial student-built portal.">
+<link rel="canonical" href="https://hiicrow.site/apply">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GEHU student portal (unofficial)">
+<meta property="og:title" content="Apply for admission — GEHU student portal">
+<meta property="og:description" content="Send an admission application for B.Tech, BCA, BBA or MBA and track it online. Unofficial student-built portal.">
+<meta property="og:url" content="https://hiicrow.site/apply">
+<meta property="og:image" content="https://hiicrow.site/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The GEHU lawn with the words: GEHU student portal, unofficial, built by students">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/logo-96.png">
 <link rel="stylesheet" href="style.css">
 <script>try{if(sessionStorage.getItem("gehu-nav"))document.documentElement.classList.add("entering")}catch(e){}</script>
 <link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="premium.css">
 </head>
 
 <body class="shell">
-<div class="auth-shell">
-  <div class="auth-box">
-    <div class="nav-logo">
-      <img src="gehu.png" alt="GEHU Logo" style="width:44px;height:44px;">
+<div class="auth-shell auth-wide">
+  <aside class="auth-aside" aria-hidden="true">
+    <img src="img/hero-tall.webp" alt="">
+    <div class="auth-aside-text">
+      <p class="auth-kicker">Admissions · 2027 session</p>
+      <p class="auth-quote">One form, a tracking ID, and status updates until your seat is confirmed.</p>
+      <ol class="auth-steps">
+        <li><b>Submit</b> your details and any documents you have.</li>
+        <li><b>Review</b> by the admissions office, usually within a few working days.</li>
+        <li><b>Track</b> your status any time from the Help section.</li>
+      </ol>
     </div>
-    <h2>🎓 Admission Form</h2>
-    <p class="auth-sub">2026 academic session</p>
+  </aside>
+
+  <div class="auth-box">
+    <p class="auth-kicker">Graphic Era Hill University</p>
+    <h2>Apply for admission</h2>
+    <p class="auth-sub">All fields are required unless marked optional.</p>
 
     <form id="applyForm">
-      <input type="text" name="name" placeholder="Full Name" required>
-      <input type="email" name="email" placeholder="Email Address" required>
-      <input type="text" name="phone" placeholder="Phone Number" required>
-      <select name="course" required>
-        <option value="" disabled selected>Select Course</option>
-        <option value="B.Tech">B.Tech</option>
-        <option value="MBA">MBA</option>
-        <option value="BCA">BCA</option>
-        <option value="BBA">BBA</option>
-      </select>
-      <textarea name="message" rows="3" placeholder="Anything you'd like admissions to know (optional)"></textarea>
+      <label for="apName">Full name</label>
+      <input type="text" id="apName" name="name" autocomplete="name" required>
+      <div class="auth-pair">
+        <div>
+          <label for="apEmail">Email</label>
+          <input type="email" id="apEmail" name="email" autocomplete="email" required>
+        </div>
+        <div>
+          <label for="apPhone">Phone</label>
+          <input type="tel" id="apPhone" name="phone" autocomplete="tel" required>
+        </div>
+      </div>
+      <div class="auth-pair">
+        <div>
+          <label for="apCampus">Preferred campus <span class="opt">(optional)</span></label>
+          <select id="apCampus" name="campus">
+            <option value="">Not sure yet</option>
+            <option>Haldwani</option>
+            <option>Dehradun</option>
+            <option>Bhimtal</option>
+          </select>
+        </div>
+        <div>
+          <label for="apCourse">Programme</label>
+          <select id="apCourse" name="course" required>
+            <option value="" disabled selected>Choose a programme</option>
+            <optgroup label="Engineering">
+              <option value="B.Tech">B.Tech Computer Science &amp; Engineering</option>
+              <option value="B.Tech CSE (Hons)">B.Tech CSE (Hons) with specialisation</option>
+              <option value="B.Tech AI & Data Science">B.Tech AI &amp; Data Science</option>
+              <option value="M.Tech CSE">M.Tech Computer Science &amp; Engineering</option>
+            </optgroup>
+            <optgroup label="Computer applications">
+              <option value="BCA">BCA</option>
+              <option value="BCA AI & Data Science">BCA AI &amp; Data Science</option>
+              <option value="B.Sc IT">B.Sc Information Technology</option>
+              <option value="B.Sc Animation & Gaming">B.Sc Animation &amp; Gaming</option>
+              <option value="MCA">MCA</option>
+            </optgroup>
+            <optgroup label="Management and commerce">
+              <option value="BBA">BBA</option>
+              <option value="BBA Business Analytics">BBA Business Analytics</option>
+              <option value="BBA (Hons) E-commerce & Digital Marketing">BBA (Hons) E-commerce &amp; Digital Marketing</option>
+              <option value="BBA (Hons) Artificial Intelligence">BBA (Hons) Artificial Intelligence</option>
+              <option value="MBA">MBA</option>
+              <option value="B.Com (Hons)">B.Com (Hons)</option>
+              <option value="B.Com (Hons) with Research">B.Com (Hons) with Research</option>
+              <option value="B.Com (Hons) International Finance">B.Com (Hons) International Finance</option>
+            </optgroup>
+            <optgroup label="Hospitality and media">
+              <option value="BHM">Bachelor of Hotel Management</option>
+              <option value="B.Sc Hotel Management">B.Sc Hotel Management</option>
+              <option value="BJMC">BJMC Journalism &amp; Mass Communication</option>
+            </optgroup>
+          </select>
+        </div>
+      </div>
+      <p class="auth-help" style="margin-top:8px">Not every programme runs on every campus. The Admissions Office confirms where your programme is offered.</p>
+      <label for="apMsg">Note for the admissions office <span class="opt">(optional)</span></label>
+      <textarea id="apMsg" name="message" rows="3"></textarea>
       <label class="doc-dropzone">
-        Supporting documents (optional) — marksheets, ID proof, photo. PDF/JPG/PNG, up to 5 files, 5MB each.
+        <span class="doc-title">Documents <span class="opt">(optional)</span></span>
+        <span class="doc-hint">Marksheets, ID proof, photo. PDF, JPG or PNG; up to 5 files, 5 MB each.</span>
         <input type="file" name="documents" id="applyDocs" accept=".pdf,.jpg,.jpeg,.png,.webp" multiple>
       </label>
       <ul class="doc-list" id="applyDocList"></ul>
-      <p class="apply-err" id="applyErr" style="color:#ff9c85;font-size:13px;min-height:16px;margin:4px 0"></p>
-      <button type="submit" id="applySubmitBtn">Apply Now 🚀</button>
+      <p class="apply-err" id="applyErr" role="alert"></p>
+      <button type="submit" id="applySubmitBtn">Submit application</button>
     </form>
 
     <div class="tracking-id-box" id="applySuccess" style="display:none">
-      <p>Application submitted! Save your tracking ID — you'll need it to check your status.</p>
+      <p class="auth-kicker">Application received</p>
+      <p>Save this tracking ID. You'll need it, with your email, to check your status.</p>
       <div class="tid" id="applyTrackingId"></div>
-      <p style="font-size:12.5px;opacity:.8">Use it with your email under “Track admission” on the Help &amp; Support page.</p>
+      <p class="auth-help">Track it any time under “Track admission” in the <a href="index.html#help">Help section</a>.</p>
     </div>
 
-    <p class="form-note">Your application is reviewed by our admissions team, with status updates you can track anytime.</p>
     <a class="back-link" href="index.html">← Back to home</a>
   </div>
 </div>
 
 <script src="shell.js"></script>
+<script src="premium.js" defer></script>
 <script src="config.js"></script>
 <script src="script.js"></script>
 <script src="nav-auth.js"></script>
 <script src="feedback.js"></script>
-<script>try{var c=new URLSearchParams(location.search).get("course"),sel=document.querySelector("#applyForm select[name=course]");if(c&&sel&&Array.prototype.some.call(sel.options,function(o){return o.value===c}))sel.value=c}catch(e){}</script>
+<script>try{var c=new URLSearchParams(location.search).get("course"),sel=document.querySelector("#applyForm select[name=course]");if(c&&sel&&Array.prototype.some.call(sel.options,function(o){return o.value===c}))sel.value=c;var k=new URLSearchParams(location.search).get("campus"),cs=document.getElementById("apCampus");if(k&&cs&&/^(Dehradun|Bhimtal|Haldwani)$/.test(k))cs.value=k}catch(e){}</script>
 </body>
 </html>

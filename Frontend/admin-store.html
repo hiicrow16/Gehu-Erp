@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Store Manager - GEHU Admin</title>
+<meta name="robots" content="noindex">
 <style>
 :root{--ink:#0f172a;--mut:#64748b;--line:#e8ecf4;--blue:#2563eb;--red:#dc2626;--green:#16a34a;--amber:#d97706}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,'Segoe UI',system-ui,sans-serif;background:#f4f6fb;color:var(--ink)}
 header{background:linear-gradient(90deg,#1d4ed8,#1e3a8a);color:#fff;padding:16px 28px;display:flex;justify-content:space-between;align-items:center}header a{color:#dbe6ff;text-decoration:none;font-size:14px}
 main{max-width:1150px;margin:22px auto;padding:0 16px}
-.tabs{display:flex;gap:8px;margin-bottom:16px}.tabs button{border:1px solid #dfe5f1;background:#fff;border-radius:999px;padding:8px 18px;cursor:pointer;font-weight:600}.tabs button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.tabs button{border:1px solid #dfe5f1;background:#fff;border-radius:999px;padding:8px 18px;cursor:pointer;font-weight:600}.tabs button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
 .st b{display:block;font-size:26px;margin-top:2px}.st span{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
@@ -32,7 +33,7 @@ td input[type=number]{width:84px}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
 .pc{border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;background:#fff}.pc.off{opacity:.6}
 .pimg{height:150px;background:#eef1f7;display:flex;align-items:center;justify-content:center;font-size:54px;overflow:hidden;position:relative}.pimg img{width:100%;height:100%;object-fit:cover}
-.pimg .tag{position:absolute;top:8px;left:8px}
+.pimg .tag{position:absolute;top:8px;left:8px}.pimg .smp{top:auto;bottom:8px;background:#17243A;color:#fff}
 .pbody{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}.pbody h4{margin:0;font-size:15px;line-height:1.25}.pbody .meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--mut)}
 .pbtns{display:flex;gap:6px;margin-top:auto;padding-top:8px;flex-wrap:wrap}.pbtns .btn{padding:6px 10px}
 .f label{display:block;font-size:12px;font-weight:700;color:var(--mut);margin:14px 0 4px;text-transform:uppercase;letter-spacing:.03em}.f input[type=text],.f input[type=number],.f input[type=date],.f textarea,.f select{width:100%}
@@ -47,6 +48,8 @@ td input[type=number]{width:84px}
 @media(max-width:560px){.row2{grid-template-columns:1fr}}
 </style>
 <script src="config.js"></script>
+<script src="store-samples.js"></script>
+<link rel="stylesheet" href="portal.css">
 </head>
 <body>
 <header><b>Store Manager</b><span><a href="store.html" target="_blank" rel="noopener" style="margin-right:18px">View store &nearr;</a><a href="admin-dashboard.html">&larr; Back to admin</a></span></header>
@@ -58,6 +61,7 @@ td input[type=number]{width:84px}
     <div class="card">
       <div class="bar">
         <button class="btn" onclick="openProduct(null)">+ Add product</button>
+        <button class="btn o" id="pNew" onclick="addNewItems()" hidden></button>
         <input id="pQ" placeholder="Search products" style="flex:1;min-width:180px" oninput="drawProducts()">
         <select id="pCat" onchange="drawProducts()"></select>
         <button class="btn o" onclick="loadProducts()">Refresh</button>
@@ -228,9 +232,15 @@ function addStock(id) { const v = $("add_" + id).value; if (v === "") return toa
 function saveLow(id, v) { stockCall(id, { lowStockAt: Number(v) }, "Low-stock level saved"); }
 
 /* ---------- PRODUCTS ---------- */
+let newItems = [];   // built-in catalogue items this shop doesn't have
+async function addNewItems() {
+  if (!confirm("Add these items to the shop? Check the prices and stock afterwards.\n\n" + newItems.map(p => `${p.name}: ₹${p.price}, ${p.stock} in stock`).join("\n"))) return;
+  try { const d = await call("/store/products/new-items", "POST"); toast(`${d.added.length} item(s) added`); loadProducts(); } catch (e) { toast(e.message); }
+}
 let products = [], ed = null; // ed = { isNew, p, file, previewUrl, remove }
+const sample = p => window.gehuSamplePhoto ? window.gehuSamplePhoto(p.productId) : "";
 const emoji = p => esc(p.icon || "🛍️");
-async function loadProducts() { try { products = (await call("/store/products")).items; } catch (e) { return toast(e.message); } drawProducts(); }
+async function loadProducts() { try { const d = await call("/store/products"); products = d.items; newItems = d.newItems || []; $("pNew").hidden = !newItems.length; $("pNew").textContent = `Add new catalogue items (${newItems.length})`; } catch (e) { return toast(e.message); } drawProducts(); }
 const cats = () => [...new Set(products.map(p => p.category))];
 function visibleProducts() {
   const q = $("pQ").value.trim().toLowerCase(), c = $("pCat").value;
@@ -239,12 +249,12 @@ function visibleProducts() {
 function drawProducts() {
   const sel = $("pCat"), cur = sel.value;
   sel.innerHTML = `<option value="">All categories</option>` + cats().map(c => `<option ${c === cur ? "selected" : ""}>${esc(c)}</option>`).join("");
-  $("pStats").innerHTML = [["Products", products.length], ["Visible in shop", products.filter(p => p.active).length], ["Hidden", products.filter(p => !p.active).length], ["Without a photo", products.filter(p => !p.image).length]]
+  $("pStats").innerHTML = [["Products", products.length], ["Visible in shop", products.filter(p => p.active).length], ["Hidden", products.filter(p => !p.active).length], ["Without your own photo", products.filter(p => !p.image).length]]
     .map(([l, v]) => `<div class="card st"><span>${l}</span><b>${v}</b></div>`).join("");
   $("pChips").innerHTML = cats().map(c => `<button class="chip" title="Rename this category" data-cat="${esc(c)}">${esc(c)} (${products.filter(p => p.category === c).length}) &#9998;</button>`).join("");
   const list = visibleProducts();
   $("pGrid").innerHTML = list.length ? list.map(p => { const [t, c] = level(p); return `<div class="pc ${p.active ? "" : "off"}">
-    <div class="pimg">${p.image ? `<img loading="lazy" src="${esc(asset(p.image))}" alt="" onerror="this.remove()">` : ""}${p.image ? "" : emoji(p)}${p.active ? "" : '<span class="pill m tag">Hidden</span>'}</div>
+    <div class="pimg">${p.image ? `<img loading="lazy" src="${esc(asset(p.image))}" alt="" onerror="this.remove()">` : ""}${p.image ? "" : sample(p) ? `<img loading="lazy" src="${sample(p)}" alt=""><span class="pill m tag smp">Sample photo</span>` : emoji(p)}${p.active ? "" : '<span class="pill m tag">Hidden</span>'}</div>
     <div class="pbody"><h4>${esc(p.name)}</h4>
       <div class="meta"><span class="pill m">${esc(p.category)}</span><b style="color:var(--ink);font-size:14px">${rs(p.price)}</b></div>
       <div class="meta"><span class="pill ${c}">${p.stock} in stock</span><span>${p.sold} sold</span></div>
@@ -280,7 +290,7 @@ function openProduct(id) {
     <div class="drop" id="pf_drop" title="Click or drop a picture here"></div>
     <input type="file" id="pf_file" accept="image/jpeg,image/png,image/webp" hidden>
     <div class="act" style="margin-top:8px"><button class="btn o" type="button" onclick="$('pf_file').click()">Choose photo</button><button class="btn d" type="button" id="pf_rm" onclick="rmPhoto()">Remove photo</button></div>
-    <div class="hint">JPG, PNG or WEBP. Large pictures are shrunk automatically. Square photos look best. Without a photo the emoji below is shown.</div>
+    <div class="hint">JPG, PNG or WEBP. Large pictures are shrunk automatically. Square photos look best. Until you add one, the shop shows a sample photo (starting products) or the product's initials.</div>
     <label>Name *</label><input type="text" id="pf_name" maxlength="80" value="${esc(p.name)}">
     <div class="row2"><div><label>Category *</label><input type="text" id="pf_cat" maxlength="30" list="pf_cats" value="${esc(p.category)}"><datalist id="pf_cats">${cats().map(c => `<option value="${esc(c)}">`).join("")}</datalist></div>
     <div><label>Price (₹) *</label><input type="number" id="pf_price" min="0" step="1" value="${esc(p.price)}"></div></div>
@@ -304,8 +314,9 @@ function openProduct(id) {
 }
 function setPreview() {
   const url = ed.previewUrl || (!ed.remove && ed.p.image ? asset(ed.p.image) : "");
-  $("pf_drop").innerHTML = url ? `<img src="${esc(url)}" alt="">` : esc($("pf_icon") && $("pf_icon").value || "🛍️");
-  $("pf_drop").insertAdjacentHTML("beforeend", `<span class="cta">${url ? "Click to replace photo" : "Click or drop a photo"}</span>`);
+  const smp = url ? "" : sample(ed.p);
+  $("pf_drop").innerHTML = url || smp ? `<img src="${esc(url || smp)}" alt="">` : esc($("pf_icon") && $("pf_icon").value || "🛍️");
+  $("pf_drop").insertAdjacentHTML("beforeend", `<span class="cta">${url ? "Click to replace photo" : smp ? "Sample photo: add your own" : "Click or drop a photo"}</span>`);
   $("pf_rm").style.display = url ? "" : "none";
 }
 async function pickPhoto(file) {

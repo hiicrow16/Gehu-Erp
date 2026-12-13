@@ -112,7 +112,12 @@ function crud(path, Model, fields, writeRoles) {
     if (req.query.course) f.course = req.query.course;
     if (req.query.semester) f.semester = Number(req.query.semester);
     if (ids !== null) f.subject = { $in: ids };
-    const items = await Model.find(f).populate("subject").sort({ createdAt: -1 });
+    let items = await Model.find(f).populate("subject").sort({ createdAt: -1 });
+    if (path === "assignments") {
+      const done = await Submission.aggregate([{ $match: { assignment: { $in: items.map((x) => x._id) } } }, { $group: { _id: "$assignment", n: { $sum: 1 } } }]);
+      const n = Object.fromEntries(done.map((d) => [String(d._id), d.n]));
+      items = items.map((x) => ({ ...x.toObject(), doneCount: n[String(x._id)] || 0 }));
+    }
     res.json({ success: true, items });
   }));
   router.post(`/${path}`, protect, authorize(...writeRoles), wrap(async (req, res) => {
@@ -127,6 +132,19 @@ function crud(path, Model, fields, writeRoles) {
     const item = await Model.create(data);
     res.status(201).json({ success: true, item });
   }));
+  router.put(`/${path}/:id`, protect, authorize(...writeRoles), wrap(async (req, res) => {
+    const doc = await Model.findById(req.params.id);
+    if (!doc) return res.status(404).json({ success: false, message: "Not found" });
+    const ids = await mySubjectIds(req), subject = req.body.subject || doc.subject;
+    if (!owns(ids, doc.subject) || !owns(ids, subject)) return deny(res);
+    const sub = await Subject.findById(subject);
+    if (!sub) return bad(res, "Choose a valid subject");
+    fields.forEach((k) => { if (req.body[k] !== undefined) doc[k] = req.body[k] === "" ? undefined : req.body[k]; });
+    doc.course = sub.course;
+    doc.semester = sub.semester;
+    await doc.save();
+    res.json({ success: true, item: doc });
+  }));
   router.delete(`/${path}/:id`, protect, authorize(...writeRoles), wrap(async (req, res) => {
     const doc = await Model.findById(req.params.id);
     if (!doc) return res.status(404).json({ success: false, message: "Not found" });
@@ -139,6 +157,15 @@ function crud(path, Model, fields, writeRoles) {
 crud("timetable", Timetable, ["subject", "dayOfWeek", "startTime", "endTime", "room"], ["admin"]);
 crud("exams", Exam, ["subject", "title", "date", "startTime", "venue"], ["admin"]);
 crud("assignments", Assignment, ["subject", "title", "description", "dueDate"], ["admin", "faculty"]);
+
+// Which students have marked an assignment as done
+router.get("/assignments/:id/done-by", ...staff, wrap(async (req, res) => {
+  const a = await Assignment.findById(req.params.id);
+  if (!a) return res.status(404).json({ success: false, message: "Assignment not found" });
+  if (!owns(await mySubjectIds(req), a.subject)) return deny(res);
+  const list = await Submission.find({ assignment: a._id }).select("student createdAt").lean();
+  res.json({ success: true, items: list.map((x) => ({ student: x.student, at: x.createdAt })) });
+}));
 
 // Single result by roll number (admin page)
 router.post("/results", ...staff, wrap(async (req, res) => {

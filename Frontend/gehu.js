@@ -15,7 +15,10 @@
   function goPage(url) { window.gehuGo ? window.gehuGo(url) : (location.href = url); }
   function goSection(sel) {
     var el = sel === "#top" ? document.body : $(sel);
-    if (el) el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    if (!el) return;
+    // premium.js's momentum scrolling (Lenis) overrides native smooth scrolling, so go through it when present
+    if (window.gehuLenis) window.gehuLenis.scrollTo(sel === "#top" ? 0 : el, { offset: sel === "#top" ? 0 : -(header.offsetHeight || 72), duration: 1.4 });
+    else el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   }
   function openHelp(tab) {
     goSection("#help");
@@ -171,6 +174,17 @@
       .catch(function (e) { clearTimeout(t); throw e; });
   }
   function dateText(d) { try { return new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); } catch (e) { return ""; } }
+  // admission dates set by the admin (Admin > Admissions > Important dates)
+  function admissionDates() {
+    var ol = $("#admDates"); if (!API || !ol) return;
+    fetchJSON(API + "/site/dates", 60000).then(function (d) {
+      if (!d || !d.dates || !d.dates.length) return;
+      ol.innerHTML = d.dates.map(function (x) {
+        return x.date ? '<li><span class="d-name">' + esc(x.name) + '</span><time class="d-when" datetime="' + esc(x.date) + '">' + esc(dateText(x.date)) + "</time></li>"
+          : '<li data-status="tba"><span class="d-name">' + esc(x.name) + '</span><span class="d-when">To be announced</span></li>';
+      }).join("");
+    }).catch(function () { /* the list already on the page stays */ });
+  }
   function notices() {
     if (!API) return;
     var strip = $("#pulse"), feed = $("#pulseFeed"), list = $("#newsList"), status = $("#newsStatus");
@@ -362,7 +376,7 @@
 
   /* ---------- boot ---------- */
   function boot() {
-    reveals(); gallery(); mobilePortal(); parallax(); heroDepth(); tilt(); figures(); notices(); finder(); admissionTrack(); palette();
+    reveals(); gallery(); mobilePortal(); parallax(); heroDepth(); tilt(); figures(); notices(); admissionDates(); finder(); admissionTrack(); palette();
     if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
   }
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", boot) : boot();

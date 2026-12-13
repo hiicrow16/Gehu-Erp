@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Digital Student ID - GEHU</title>
+<meta name="robots" content="noindex">
 <style>
 :root{--navy:#0b3d91;--ink:#0f172a;--mut:#64748b;--ok:#16a34a;--bad:#dc2626}
 *{box-sizing:border-box}
@@ -17,7 +18,8 @@ body{margin:0;min-height:100vh;background:#dfe6f3;font-family:Inter,'Segoe UI',s
 .who b{display:block;font-size:20px;line-height:1.2}.who span{opacity:.85;font-size:14px}
 .qrbox{margin:-48px 22px 0;background:#fff;border-radius:18px;padding:14px;box-shadow:0 8px 24px rgba(15,23,42,.12);text-align:center;position:relative}
 .qrbox h4{margin:0 0 8px;color:var(--navy);font-size:13px;letter-spacing:.5px}
-canvas{width:220px;height:220px;image-rendering:pixelated;display:block;margin:0 auto}
+canvas{display:block;margin:0 auto;max-width:100%;cursor:zoom-in}
+.qrbox.big{position:fixed;inset:0;z-index:50;margin:0;border-radius:0!important;display:flex;flex-direction:column;align-items:center;justify-content:center}.qrbox.big canvas{cursor:zoom-out}.qrbox.big .meter,.qrbox.big .live{width:min(420px,90vw)}.tip{font-size:12px;color:var(--mut);margin:8px 0 0}
 .stale{position:absolute;inset:36px 14px 44px;background:rgba(255,255,255,.93);display:none;align-items:center;justify-content:center;text-align:center;font-weight:600;color:var(--bad);border-radius:10px;padding:14px}
 .meter{height:5px;border-radius:9px;background:#e5ebf6;overflow:hidden;margin:10px 4px 6px}.meter i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#1d5fd0,#22c55e);transform-origin:left}
 .live{font-size:12px;color:var(--mut);display:flex;justify-content:space-between}.live b{font-variant-numeric:tabular-nums;color:var(--ink)}
@@ -29,8 +31,9 @@ canvas{width:220px;height:220px;image-rendering:pixelated;display:block;margin:0
 </style>
 <script>try{if(sessionStorage.getItem("gehu-nav"))document.documentElement.classList.add("entering")}catch(e){}</script>
 <link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="portal.css">
 </head>
-<body>
+<body class="p-id">
 <div class="top"><a href="student-dashboard.html">&larr; Dashboard</a><a href="#" onclick="load();return false">Refresh now</a></div>
 <div class="card">
   <div class="head">
@@ -39,13 +42,14 @@ canvas{width:220px;height:220px;image-rendering:pixelated;display:block;margin:0
   </div>
   <div class="qrbox">
     <h4>STUDENT ID QR</h4>
-    <canvas id="qr" width="220" height="220"></canvas>
+    <canvas id="qr" width="250" height="250" role="img" aria-label="Your student ID QR code"></canvas>
+    <p class="tip" id="tip">Tap the code to make it bigger</p>
     <div class="stale" id="stale">Code expired.<br>Reconnect to the internet to refresh.</div>
     <div class="meter"><i id="bar"></i></div>
     <div class="live"><span>New code in <b id="cd">–</b>s</span><span>Live: <b id="clock">--:--:--</b></span></div>
   </div>
   <div class="det" id="det"></div>
-  <div class="foot">This card certifies that the holder is a student of GEHU. Show the QR to staff to verify. The code changes every 30 seconds, so screenshots won't work.</div>
+  <div class="foot">This card certifies that the holder is a student of GEHU. Show the QR to staff to verify: they can scan it with the Verify ID page or their phone camera. The code changes every 30 seconds, so screenshots won't work.</div>
 </div>
 <div class="msg" id="msg"></div>
 <script src="shell.js"></script>
@@ -55,11 +59,21 @@ canvas{width:220px;height:220px;image-rendering:pixelated;display:block;margin:0
 const API = window.API_BASE, $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 if (localStorage.getItem("role") !== "student" || !localStorage.getItem("token")) location.href = "login.html";
-let expiresAt = 0, nextAt = 0, busy = false;
+let expiresAt = 0, nextAt = 0, busy = false, last = "", big = false, lock = null;
+// Tap: full-screen code, and the screen stays on while it is open
+async function zoom(on) {
+  big = on; document.querySelector(".qrbox").classList.toggle("big", big); $("tip").textContent = big ? "Turn your screen brightness up. Tap the code to close." : "Tap the code to make it bigger";
+  if (last) drawQR(last);
+  try { if (big) lock = await navigator.wakeLock.request("screen"); else if (lock) { lock.release(); lock = null; } } catch (e) { /* not supported */ }
+}
 
 function drawQR(text) {
-  const m = GehuQR.matrix(text), n = m.length, c = $("qr"), ctx = c.getContext("2d"), q = 4, px = Math.floor(220 / (n + 2 * q));
-  const size = px * (n + 2 * q); c.width = c.height = size; ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, size, size); ctx.fillStyle = "#000";
+  last = text;
+  // The QR is a link to the staff check page, so an ordinary phone camera opens the right place. The part after # never reaches web server logs.
+  const m = GehuQR.matrix(new URL("verify-id.html", location.href).href.split(/[?#]/)[0] + "#" + text), n = m.length, c = $("qr"), ctx = c.getContext("2d"), q = 4, dpr = window.devicePixelRatio || 1;
+  // whole device pixels per square, shown 1:1, so every square is exactly the same size (stretching it made scanners fail)
+  const want = big ? Math.min(innerWidth - 24, innerHeight - 190, 620) : Math.min(250, innerWidth - 80), px = Math.max(1, Math.floor(want * dpr / (n + 2 * q)));
+  const size = px * (n + 2 * q); c.width = c.height = size; c.style.width = c.style.height = size / dpr + "px"; ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, size, size); ctx.fillStyle = "#000";
   for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (m[r][k]) ctx.fillRect((k + q) * px, (r + q) * px, px, px);
 }
 function showCard(c) {
@@ -92,6 +106,9 @@ setInterval(() => {
   if (now >= nextAt) load();
 }, 250);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+$("qr").onclick = () => zoom(!big);
+addEventListener("keydown", e => { if (e.key === "Escape" && big) zoom(false); });
+addEventListener("resize", () => { if (last) drawQR(last); });
 load();
 </script>
 </body>

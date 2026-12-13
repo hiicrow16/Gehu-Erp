@@ -32,7 +32,15 @@ function startFrontend() {
     if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
     // Like Netlify/Vercel "clean URLs": /login also serves login.html
     if (!fs.existsSync(file) && fs.existsSync(file + ".html")) file += ".html";
-    if (!fs.existsSync(file)) { res.writeHead(404, { "Content-Type": "text/plain" }); return res.end("Not found: " + rel); }
+    if (!fs.existsSync(file)) {
+      // Pages get the site's 404 page (like Netlify/Vercel); missing images/scripts get a plain 404
+      const page404 = path.join(FRONT, "404.html");
+      if ((!path.extname(rel) || /\.html?$/i.test(rel)) && fs.existsSync(page404)) {
+        res.writeHead(404, { "Content-Type": TYPES[".html"], "Cache-Control": "no-store" });
+        return fs.createReadStream(page404).pipe(res);
+      }
+      res.writeHead(404, { "Content-Type": "text/plain" }); return res.end("Not found: " + rel);
+    }
     const stat = fs.statSync(file);
     const type = TYPES[path.extname(file).toLowerCase()] || "application/octet-stream";
     const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || ""); // video seeking
@@ -63,7 +71,12 @@ function startBackend() {
     console.error("[backend] No Backend/.env.local or Backend/.env found. Copy Backend/.env.local.example to Backend/.env.local first.");
     process.exit(1);
   }
-  const child = spawn(process.execPath, ["--dns-result-order=ipv4first", "--watch", "server.js"], { cwd: BACK, stdio: "inherit" });
+  // Watch only our own code: plain --watch also follows node_modules, and OneDrive touching
+  // those files made the server restart over and over.
+  const watched = ["server.js", "config", "lib", "middleware", "models", "routes"]
+    .filter((p) => fs.existsSync(path.join(BACK, p)))
+    .map((p) => "--watch-path=" + p);
+  const child = spawn(process.execPath, ["--dns-result-order=ipv4first", ...watched, "server.js"], { cwd: BACK, stdio: "inherit" });
   child.on("exit", (code) => process.exit(code || 0));
   const stop = () => { child.kill(); process.exit(0); };
   process.on("SIGINT", stop); process.on("SIGTERM", stop);

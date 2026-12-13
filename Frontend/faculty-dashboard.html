@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Faculty Portal - GEHU</title>
+<meta name="robots" content="noindex">
 <style>
 :root{--bg:#eaf2f3;--card:#fff;--ink:#17323a;--mut:#64808a;--line:#e3ecee;--teal:#3b7f86;--teal2:#2f6a70}
 *{box-sizing:border-box}
@@ -18,11 +19,6 @@ body{margin:0;display:flex;min-height:100vh;font-family:Inter,'Segoe UI',system-
 @media(max-width:860px){.side{display:none}.main{margin:0;width:100%;padding:18px}}
 .sec{display:none}.sec.on{display:block}
 h1{margin:0;font-size:28px}h2{margin:0 0 4px;font-size:20px}.sub{color:var(--mut);margin:4px 0 20px;font-size:14px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:16px}
-.g{border-radius:16px;padding:20px;color:#fff}.g .l{opacity:.9;font-size:14px}.g .v{font-size:36px;font-weight:700;margin:4px 0}.g .s{font-size:13px;opacity:.9}
-.g1{background:linear-gradient(135deg,#4f7df0,#2f5fdc)}.g2{background:linear-gradient(135deg,#5cbf6a,#3d9d4d)}.g3{background:linear-gradient(135deg,#9b5cf0,#7a34d6)}.g4{background:linear-gradient(135deg,#ee8337,#dd5f25)}
-.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:16px}
-.mini div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center;color:var(--mut);font-size:13px}.mini b{display:block;font-size:26px;color:var(--ink);margin:4px 0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border-radius:10px;background:#f8fafa;margin-top:8px;font-size:14px}.row small{color:var(--mut);display:block}
 .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end}
@@ -36,64 +32,101 @@ td input[type=number]{width:100px}
 .empty{color:var(--mut);padding:10px 0;font-size:14px}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}.sc{background:#f8fafa;border:1px solid var(--line);border-radius:14px;padding:16px;cursor:pointer}.sc:hover{border-color:var(--teal)}
 .pill{font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:#e4f3f4;color:var(--teal)}
+.row .w{flex:1;min-width:0}.row .w .pill{display:inline-block;margin-top:6px}.row .t{flex:none;width:78px;font-weight:600}.row .t small{font-weight:400}
+.row .btn{flex:none}
+.grid{display:grid;gap:16px;margin:16px 0}.grid .card{margin:0}.stat .lbl{color:var(--mut)}.stat .val{font-size:34px;margin:2px 0 6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}.two .card{margin:0}
+.sd-id .big{margin:0 0 12px;font:500 1.35rem/1.2 var(--p-serif);color:#fff}.sd-id .why{margin:0;font-size:.86rem;color:#C3C8D2}
+button.sc{font:inherit;color:inherit;text-align:left}button.sc b{display:block;font:500 1.15rem/1.25 var(--p-serif)}.sc .m{display:block;color:var(--mut);font-size:13px;margin:4px 0 10px}
+#weekBox{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px}#weekBox .card{margin:0}
+.abar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:16px 0 4px}.abar .n{font-size:14px;color:var(--mut)}.abar .n b{color:var(--ink);font-variant-numeric:tabular-nums}
+.asave{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;position:sticky;bottom:0;margin:0 -20px -20px;padding:14px 20px;background:var(--card);border-top:1px solid var(--line)}.asave span{font-size:14px;color:var(--mut)}
+.pick{white-space:nowrap}.pick label.r{justify-content:center;min-width:88px;min-height:38px;margin:0 8px 0 0;padding:0 12px;border:1px solid var(--line);border-radius:2px;cursor:pointer}
+.pick label.r:has(:checked){font-weight:600;border-color:currentColor}.pick label.p:has(:checked){color:var(--ok)}.pick label.x:has(:checked){color:var(--bad)}
+.who{padding:4px 12px 14px;font-size:14px;color:var(--mut)}.who p{margin:6px 0}.who b{color:var(--ink)}
+.low{color:var(--bad);font-weight:600}tr.hit{box-shadow:inset 3px 0 0 var(--p-accent)}
+@media(max-width:1000px){.two{grid-template-columns:1fr}}
+@media(max-width:560px){.two .row,#weekBox .row{padding:12px 0}.row .t{width:68px}.has-pn .asave{bottom:calc(58px + env(safe-area-inset-bottom))}#aBox td:first-child,#aBox th:first-child{display:none}#aBox td,#aBox th{padding:10px 4px}.pick label.r{min-width:0;margin-right:6px;padding:0 9px}}
 #toast{position:fixed;right:18px;bottom:18px;background:#17323a;color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:9}
 </style>
 <script>try{if(sessionStorage.getItem("gehu-nav"))document.documentElement.classList.add("entering")}catch(e){}</script>
 <link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="portal.css">
+<link rel="stylesheet" href="dash.css">
+<script>try{document.documentElement.dataset.look=localStorage.getItem("gehu-look")==="dark"?"dark":"light"}catch(e){}</script>
 </head>
-<body>
+<body class="p-desk">
 <aside class="side">
   <div class="brand"><div class="logo">G</div><div><b>GEHU</b><small>Faculty Portal</small></div></div>
+  <div class="sd-me" id="sdMe"><span class="sd-av" aria-hidden="true"></span><div><b>Loading…</b></div></div>
   <a class="on" data-s="dash" onclick="go('dash')">Dashboard</a>
+  <a data-s="week" onclick="go('week')">My Timetable</a>
   <a data-s="subjects" onclick="go('subjects')">My Subjects</a>
   <a data-s="students" onclick="go('students')">Student Lists</a>
   <a data-s="att" onclick="go('att')">Mark Attendance</a>
   <a data-s="asg" onclick="go('asg')">Assignments</a>
   <a data-s="marks" onclick="go('marks')">Enter Marks</a>
   <a data-s="notices" onclick="go('notices')">Notices</a>
+  <a data-s="leave" onclick="go('leave')">Leave Requests <span class="lv-count" id="lvCount" hidden></span></a>
   <a href="face-attendance.html">Face Attendance</a>
   <a href="verify-id.html">Verify Student ID</a>
+  <a data-s="account" onclick="go('account')">Account</a>
+  <div class="sd-look" role="group" aria-label="Appearance"><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div>
   <div class="out" onclick="logout()">Logout</div>
 </aside>
 
 <div class="main">
+<div class="sd-top">
+  <div class="sd-find"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.500 4.500"/></svg>
+    <input id="sdFind" type="text" role="combobox" aria-label="Search your portal" aria-expanded="false" aria-controls="sdHits" aria-autocomplete="list" autocomplete="off" placeholder="Search students, subjects, assignments, notices">
+    <div class="sd-hits" id="sdHits" role="listbox" hidden></div></div>
+  <div class="sd-when"><div id="sdTermBox" hidden><small>Session</small><span id="sdTerm"></span></div><div><small>Today</small><span id="sdDate"></span></div></div>
+</div>
 <section class="sec on" id="dash">
-  <h1>Faculty Dashboard</h1><div class="sub" id="hello">Loading…</div>
-  <div class="stats">
-    <div class="g g1"><div class="l">My Subjects</div><div class="v" id="cSub">–</div><div class="s">assigned to you</div></div>
-    <div class="g g2"><div class="l">My Students</div><div class="v" id="cStu">–</div><div class="s">across your subjects</div></div>
-    <div class="g g3"><div class="l">Active Assignments</div><div class="v" id="cAsg">–</div><div class="s">not yet due</div></div>
-    <div class="g g4"><div class="l">Classes Today</div><div class="v" id="cToday">–</div><div class="s" id="cWeek">&nbsp;</div></div>
+  <div class="sd-hero">
+    <div>
+      <div class="eyebrow" id="greet">Hello</div>
+      <h1 id="hello">Faculty Dashboard</h1>
+      <div class="sub" id="meta">Loading…</div>
+      <div class="sd-acts"><a role="button" tabindex="0" onclick="go('att')">Mark attendance</a><a role="button" tabindex="0" onclick="go('marks')">Enter marks</a><a role="button" tabindex="0" onclick="go('asg')">Post assignment</a><a href="verify-id.html">Verify student ID</a></div>
+    </div>
+    <div class="sd-id" id="sdNext"><div class="hd"><span>Next class</span></div></div>
   </div>
-  <div class="mini">
-    <div>Drafts to publish<b id="mDraft">–</b>results hidden from students</div>
-    <div>Assignments posted<b id="mAsg">–</b>in total</div>
-    <div>Notices posted<b id="mNot">–</b>by you</div>
+  <div class="grid">
+    <button type="button" class="card stat" onclick="go('subjects')"><div class="lbl">My subjects</div><div class="val" id="cSub">–</div><div class="note">Assigned to you</div></button>
+    <button type="button" class="card stat" onclick="go('students')"><div class="lbl">My students</div><div class="val" id="cStu">–</div><div class="note">Across your subjects</div></button>
+    <button type="button" class="card stat" onclick="go('week')"><div class="lbl">Classes today</div><div class="val" id="cToday">–</div><div class="note" id="cWeek">&nbsp;</div></button>
+    <button type="button" class="card stat" onclick="go('asg')"><div class="lbl">Open assignments</div><div class="val" id="cAsg">–</div><div class="note" id="cAsgAll">&nbsp;</div></button>
   </div>
-  <div class="card"><h2>Today's Schedule</h2><div id="today"></div></div>
+  <div class="two">
+    <div class="card"><h2>Needs your attention</h2><div id="todo"><div class="empty">Loading…</div></div></div>
+    <div class="card"><h2>Today's classes</h2><div id="today"></div></div>
+  </div>
 </section>
 
-<section class="sec" id="subjects"><h1>My Subjects</h1><div class="sub">Click a subject to see its students</div><div class="sgrid" id="subGrid"></div></section>
+<section class="sec" id="week"><h1>My Timetable</h1><div class="sub">Your classes through the week</div><div id="weekBox"></div></section>
+
+<section class="sec" id="subjects"><h1>My Subjects</h1><div class="sub">Choose a subject to see its students and their attendance</div><div class="sgrid" id="subGrid"></div></section>
 
 <section class="sec" id="students"><h1>Student Lists</h1><div class="sub">Students of the subject's course and semester</div>
-  <div class="card"><div class="f"><div><label>Subject</label><select class="subSel" id="stSub" onchange="loadStudents()"></select></div></div><div id="stList"></div></div>
+  <div class="card"><div class="f"><div><label>Subject</label><select class="subSel" id="stSub" onchange="loadStudents()"></select></div></div><div id="stList" aria-live="polite"></div></div>
 </section>
 
 <section class="sec" id="att"><h1>Mark Attendance</h1><div class="sub">Saved attendance shows on the student's dashboard immediately</div>
   <div class="card"><div class="f">
-    <div><label>Subject</label><select class="subSel" id="aSub"></select></div>
+    <div><label>Subject</label><select class="subSel" id="aSub" aria-label="Subject"></select></div>
     <div><label>Date</label><input type="date" id="aDate"></div>
     <div><button class="btn" onclick="loadAtt()">Load class</button></div></div>
     <div id="aBox"></div></div>
 </section>
 
 <section class="sec" id="asg"><h1>Assignments</h1><div class="sub">Visible to the students of that subject as soon as you publish</div>
-  <div class="card"><div class="f">
+  <div class="card" id="gForm"><div class="f">
     <div><label>Subject</label><select class="subSel" id="gSub"></select></div>
     <div><label>Title</label><input id="gTitle"></div>
     <div><label>Due date</label><input type="date" id="gDue"></div>
     <div style="grid-column:1/-1"><label>Description (optional)</label><textarea id="gDesc" rows="2"></textarea></div>
-    <div><button class="btn" onclick="postAsg()">Publish assignment</button></div></div></div>
+    <div><button class="btn" id="gSave" onclick="postAsg()">Publish assignment</button> <button class="btn o" id="gStop" onclick="editAsg()" hidden>Cancel</button></div></div></div>
   <div class="card"><h2>Posted assignments</h2><div id="gList"></div></div>
 </section>
 
@@ -114,11 +147,19 @@ td input[type=number]{width:100px}
     <div><button class="btn" onclick="postNotice()">Post notice</button></div></div></div>
   <div class="card"><h2>My notices</h2><div id="nList"></div></div>
 </section>
+
+<section class="sec" id="leave"><h1>Leave Requests</h1><div class="sub">From students in the course and semester of the subjects you teach</div><div class="card" id="leaveBox"></div></section>
+<section class="sec" id="account"><h1>Account</h1><div class="sub" id="acctWho">&nbsp;</div><div class="card" style="max-width:460px"><h2>Change password</h2><div class="sub">You'll stay signed in on this device.</div><div id="pwBox"></div></div></section>
 </div>
 <div id="toast"></div>
 
 <script src="shell.js"></script>
 <script src="config.js"></script>
+<script src="account.js"></script>
+<script src="portal-nav.js"></script>
+<script src="leave-review.js"></script>
+<script src="dash.js"></script>
+<script src="faculty-dash.js"></script>
 <script>
 const API = window.API_BASE;
 if (localStorage.getItem("role") !== "faculty" || !localStorage.getItem("token")) location.href = "login.html";
@@ -127,11 +168,14 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&l
 const fmt = d => new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 const t12 = t => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
-let subs = [], tt = [], asgs = [], notes = [], drafts = 0, roster = {};
+let subs = [], tt = [], asgs = [], notes = [], drafts = [], roster = {};
 
 function toast(m) { const e = $("toast"); e.textContent = m; e.style.display = "block"; setTimeout(() => e.style.display = "none", 2800); }
-function go(id) { document.querySelectorAll(".sec").forEach(s => s.classList.toggle("on", s.id === id)); document.querySelectorAll(".side a").forEach(a => a.classList.toggle("on", a.dataset.s === id)); }
-function logout() { localStorage.clear(); location.href = "login.html"; }
+function go(id) {
+  if (id !== "att" && attDirty && !confirm("You have attendance marks that aren't saved. Leave without saving?")) return;
+  if (id !== "att" && attDirty) { attDirty = false; attFor = null; $("aBox").innerHTML = ""; }
+  document.querySelectorAll(".sec").forEach(s => s.classList.toggle("on", s.id === id)); document.querySelectorAll(".side a").forEach(a => a.classList.toggle("on", a.dataset.s === id)); }
+function logout() { const look = localStorage.getItem("gehu-look"); localStorage.clear(); if (look) localStorage.setItem("gehu-look", look); location.href = "login.html"; }
 async function call(path, method = "GET", body) {
   const r = await fetch(API + path, { method, headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("token")}` }, body: body ? JSON.stringify(body) : undefined });
   const d = await r.json().catch(() => ({})); if (!d.success) throw new Error(d.message || "Request failed"); return d;
@@ -142,72 +186,132 @@ async function students(subId) { if (!roster[subId]) roster[subId] = (await call
 async function init() {
   try {
     const [s, t, a, n, r] = await Promise.all([call("/academics/faculty/subjects"), call("/academics/timetable"), call("/academics/assignments"), call("/notices/mine"), call("/academics/results")]);
-    subs = s.items; tt = t.items; asgs = a.items; notes = n.notices; drafts = r.items.filter(x => !x.published).length;
-  } catch (e) { $("hello").textContent = "Could not load your data: " + e.message; return; }
+    subs = s.items; tt = t.items; asgs = a.items; notes = n.notices; drafts = groupDrafts(r.items);
+  } catch (e) { $("meta").textContent = "Could not load your data: " + e.message; $("todo").innerHTML = ""; return; }
   const opts = subs.length ? subs.map(x => `<option value="${x._id}">${esc(subLabel(x))}</option>`).join("") : `<option value="">No subjects assigned to you</option>`;
   document.querySelectorAll(".subSel").forEach(el => { const v = el.value; el.innerHTML = opts; if (v) el.value = v; });
-  $("aDate").value = $("aDate").value || new Date().toISOString().slice(0, 10);
+  $("aDate").value = $("aDate").value || FD.today(); $("aDate").max = FD.today();
   renderDash(); renderSubs(); renderAsg(); renderNotes();
   const all = new Set(); await Promise.all(subs.map(async x => (await students(x._id)).forEach(st => all.add(st._id))));
   $("cStu").textContent = all.size;
-  loadStudents();
+  loadStudents(); FD.load();
+}
+// unpublished marks, one entry per subject + exam
+function groupDrafts(list) {
+  const g = {};
+  list.forEach(x => { if (x.published || !x.subject) return; const k = x.subject._id + "|" + x.examTitle; (g[k] = g[k] || { subject: x.subject._id, name: x.subject.name, exam: x.examTitle, n: 0 }).n++; });
+  return Object.values(g);
 }
 
 function renderDash() {
-  $("hello").textContent = `Welcome, ${localStorage.getItem("displayName") || "Faculty"} · ${new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}`;
-  const today = tt.filter(c => c.dayOfWeek === new Date().getDay()).sort((a, b) => a.startTime.localeCompare(b.startTime));
-  $("cSub").textContent = subs.length; $("cToday").textContent = today.length; $("cWeek").textContent = `${tt.length} classes per week`;
-  $("cAsg").textContent = asgs.filter(a => new Date(a.dueDate) >= new Date(new Date().setHours(0,0,0,0))).length;
-  $("mDraft").textContent = drafts; $("mAsg").textContent = asgs.length; $("mNot").textContent = notes.length;
-  $("today").innerHTML = today.length ? today.map(c => `<div class="row"><div><b>${esc(c.subject ? c.subject.name : "—")}</b><small>${esc(c.room || "Room not set")}</small></div><div>${t12(c.startTime)} – ${t12(c.endTime)}</div><button class="btn o" onclick="openAtt('${c.subject ? c.subject._id : ""}')">Mark attendance</button></div>`).join("")
-    : `<div class="empty">${tt.length ? "No classes today." : "No timetable has been set for your subjects yet (admin adds it)."}</div>`;
+  const today = tt.filter(c => c.dayOfWeek === new Date().getDay()).length, open = asgs.filter(a => new Date(a.dueDate) >= new Date(new Date().setHours(0,0,0,0))).length;
+  $("cSub").textContent = subs.length; $("cToday").textContent = today; $("cWeek").textContent = `${tt.length} in the week`;
+  $("cAsg").textContent = open; $("cAsgAll").textContent = asgs.length ? `${asgs.length} posted in total` : "None posted yet";
+  FD.draw();
 }
-function openAtt(id) { if (id) $("aSub").value = id; go("att"); loadAtt(); }
+function openAtt(id) { if (attDirty && !confirm("You have attendance marks that aren't saved. Open another class anyway?")) return; attDirty = false; if (id) $("aSub").value = id; $("aDate").value = FD.today(); go("att"); loadAtt(); }
+function openMarks(id, exam) { $("mSub").value = id; $("mExam").value = exam; go("marks"); loadMarks(); }
+async function openSubject(id, student) {
+  $("stSub").value = id; go("students"); await loadStudents();
+  const tr = student && document.querySelector(`#stList tr[data-s="${student}"]`); if (tr) { tr.classList.add("hit"); tr.scrollIntoView({ block: "center" }); }
+}
 
 async function renderSubs() {
-  $("subGrid").innerHTML = subs.length ? subs.map(s => `<div class="sc" onclick="$('stSub').value='${s._id}';go('students');loadStudents()"><b>${esc(s.name)}</b><div style="color:var(--mut);font-size:13px;margin:4px 0">${esc(s.code)} · ${esc(s.course ? s.course.name : "?")}</div><span class="pill">Semester ${s.semester}</span></div>`).join("")
+  $("subGrid").innerHTML = subs.length ? subs.map(s => `<button type="button" class="sc" onclick="openSubject('${s._id}')"><b>${esc(s.name)}</b><span class="m">${esc(s.code)} · ${esc(s.course ? s.course.name : "?")}</span><span class="pill">Semester ${s.semester}</span></button>`).join("")
     : `<div class="empty">No subjects are assigned to you yet. Ask the admin to assign subjects to your profile.</div>`;
 }
 
 async function loadStudents() {
   const id = $("stSub").value; if (!id) { $("stList").innerHTML = ""; return; }
-  try { const l = await students(id);
-    $("stList").innerHTML = l.length ? `<table><thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th></tr></thead><tbody>${l.map(s => `<tr><td>${esc(s.studentId)}</td><td>${esc(s.name)}</td><td>${esc(s.email || "—")}</td><td>${esc(s.phone || "—")}</td></tr>`).join("")}</tbody></table><div class="sub" style="margin-top:10px">${l.length} student${l.length === 1 ? "" : "s"}</div>` : `<div class="empty">No students in this course/semester yet.</div>`;
+  try {
+    const [l, rec] = await Promise.all([students(id), call(`/attendance/subject/${id}`)]);
+    if ($("stSub").value !== id) return;   // another subject was chosen meanwhile
+    const a = {}; rec.records.forEach(r => { if (!r.student) return; const x = a[r.student._id] = a[r.student._id] || { p: 0, n: 0 }; x.n++; if (r.status === "Present") x.p++; });
+    const pct = s => a[s._id] ? Math.round(a[s._id].p / a[s._id].n * 100) : null, low = l.filter(s => pct(s) !== null && pct(s) < 75).length;
+    $("stList").innerHTML = l.length ? `<div class="abar"><span class="n"><b>${l.length}</b> student${l.length === 1 ? "" : "s"}</span><span class="n">${low ? `<span class="low">${low} below 75% attendance</span>` : rec.records.length ? "No one is below 75% attendance" : "No attendance marked yet"}</span><button class="btn o" onclick="listCsv()">Download list (CSV)</button></div>
+      <table><thead><tr><th>ID</th><th>Name</th><th>Attendance</th><th>Email</th><th>Phone</th></tr></thead><tbody>${l.map(s => `<tr data-s="${s._id}"><td>${esc(s.studentId)}</td><td>${esc(s.name)}</td><td>${a[s._id] ? `<span class="${pct(s) < 75 ? "low" : ""}">${pct(s)}%</span> (${a[s._id].p} of ${a[s._id].n})` : "—"}</td><td>${esc(s.email || "—")}</td><td>${esc(s.phone || "—")}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">No students in this course/semester yet.</div>`;
   } catch (e) { $("stList").textContent = e.message; }
 }
 
+// the list on screen as a spreadsheet file
+function listCsv() {
+  const cell = t => { t = t.replace(/\s+/g, " ").trim(); if (/^[=+\-@]/.test(t) && t !== "—") t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };   // the quote stops a spreadsheet running text as a formula
+  const csv = [...document.querySelectorAll("#stList tr")].map(tr => [...tr.children].map(c => cell(c.textContent)).join(",")).join("\r\n"), s = subs.find(x => x._id === $("stSub").value);
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" })); a.download = `students-${s ? s.code : "list"}-${FD.today()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
 /* ATTENDANCE */
+let attFor = null, attDirty = false;   // the class on screen: saving always goes to the class that was loaded
 async function loadAtt() {
   const id = $("aSub").value, date = $("aDate").value; if (!id || !date) return toast("Choose a subject and date");
+  if (date > FD.today()) return toast("You can't mark attendance for a future date");
+  if (attDirty && !confirm("You have attendance marks that aren't saved. Load another class anyway?")) return;
   try {
     const [l, rec] = await Promise.all([students(id), call(`/attendance/subject/${id}?date=${date}`)]);
     const st = {}; rec.records.forEach(r => { if (r.student) st[r.student._id] = r.status; });
-    $("aBox").innerHTML = l.length ? `<div style="margin:12px 0"><button class="btn o" onclick="allPresent()">Mark all present</button></div><table><thead><tr><th>ID</th><th>Name</th><th>Status</th></tr></thead><tbody>${l.map(s => `<tr><td>${esc(s.studentId)}</td><td>${esc(s.name)}</td><td class="pick"><label class="r"><input type="radio" name="a_${s._id}" value="Present" ${st[s._id] === "Present" ? "checked" : ""}>Present</label><label class="r"><input type="radio" name="a_${s._id}" value="Absent" ${st[s._id] === "Absent" ? "checked" : ""}>Absent</label></td></tr>`).join("")}</tbody></table><div style="margin-top:14px"><button class="btn" onclick="saveAtt()">Save attendance</button></div>` : `<div class="empty">No students in this subject.</div>`;
+    attFor = { subject: id, date }; attDirty = false;
+    const opt = (s, v, c) => `<label class="r ${c}"><input type="radio" name="a_${s._id}" value="${v}" ${st[s._id] === v ? "checked" : ""}>${v}</label>`;
+    $("aBox").innerHTML = l.length ? `<div class="abar"><button class="btn o" onclick="allPresent()">Mark the rest present</button><span class="n" id="aCount" aria-live="polite"></span></div>
+      <table><thead><tr><th>ID</th><th>Name</th><th>Status</th></tr></thead><tbody>${l.map(s => `<tr><td>${esc(s.studentId)}</td><td>${esc(s.name)}</td><td class="pick">${opt(s, "Present", "p")}${opt(s, "Absent", "x")}</td></tr>`).join("")}</tbody></table>
+      <div class="asave"><button class="btn" onclick="saveAtt()">Save attendance</button><span id="aState">${rec.records.length ? "Already marked. You can change it and save again." : "Not marked yet"}</span></div>` : `<div class="empty">No students in this subject.</div>`;
+    countAtt();
   } catch (e) { toast(e.message); }
 }
-function allPresent() { document.querySelectorAll('#aBox input[value="Present"]').forEach(r => r.checked = true); }
+function countAtt() {
+  if (!$("aCount")) return; const n = v => document.querySelectorAll(`#aBox input[value="${v}"]:checked`).length, all = document.querySelectorAll("#aBox tbody tr").length, p = n("Present"), x = n("Absent");
+  $("aCount").innerHTML = `<b>${p}</b> present, <b>${x}</b> absent, <b>${all - p - x}</b> not marked`;
+}
+function touched() { attDirty = true; $("aState").textContent = "Not saved yet"; countAtt(); }
+$("aBox").addEventListener("change", touched);
+addEventListener("beforeunload", e => { if (attDirty) e.preventDefault(); });
+// fills in only the students who have no mark yet, so absents already chosen are kept
+function allPresent() { document.querySelectorAll("#aBox tbody tr").forEach(tr => { if (!tr.querySelector("input:checked")) tr.querySelector('input[value="Present"]').checked = true; }); touched(); }
 async function saveAtt() {
-  const records = []; document.querySelectorAll("#aBox tbody tr").forEach(tr => { const c = tr.querySelector("input:checked"); if (c) records.push({ student: c.name.slice(2), status: c.value }); });
-  if (!records.length) return toast("Mark at least one student");
-  try { const d = await call("/attendance/bulk", "POST", { subject: $("aSub").value, date: $("aDate").value, records }); toast(`Attendance saved for ${d.saved} student(s)`); } catch (e) { toast(e.message); }
+  const records = [], all = document.querySelectorAll("#aBox tbody tr"); all.forEach(tr => { const c = tr.querySelector("input:checked"); if (c) records.push({ student: c.name.slice(2), status: c.value }); });
+  if (!attFor || !records.length) return toast("Mark at least one student");
+  const left = all.length - records.length; if (left && !confirm(`${left} student${left === 1 ? " has" : "s have"} no mark. Save the others anyway?`)) return;
+  const f = attFor;
+  try { const d = await call("/attendance/bulk", "POST", { ...f, records }); attDirty = false; if ($("aState")) $("aState").textContent = "Saved"; toast(`Attendance saved for ${d.saved} student(s)`); FD.marked(f.subject, f.date, records.length); if ($("stSub").value === f.subject) loadStudents(); } catch (e) { toast(e.message); }
 }
 
 /* ASSIGNMENTS */
 function renderAsg() {
-  $("gList").innerHTML = asgs.length ? asgs.map(a => `<div class="row"><div><b>${esc(a.title)}</b><small>${esc(a.subject ? a.subject.name : "—")} · due ${fmt(a.dueDate)}</small></div><button class="btn d" onclick="delAsg('${a._id}')">Delete</button></div>`).join("") : `<div class="empty">You haven't posted any assignments.</div>`;
+  $("gList").innerHTML = asgs.length ? asgs.map(a => `<div class="row"><div><b>${esc(a.title)}</b><small>${esc(a.subject ? a.subject.name : "—")} · due ${fmt(a.dueDate)}</small></div><div><button class="btn o" onclick="whoDone('${a._id}', this)" aria-expanded="false">${a.doneCount || 0} done</button> <button class="btn o" onclick="editAsg('${a._id}')">Edit</button> <button class="btn d" onclick="delAsg('${a._id}')">Delete</button></div></div>`).join("") : `<div class="empty">You haven't posted any assignments.</div>`;
+}
+// opens the list of who has and hasn't marked the assignment as done
+async function whoDone(id, btn) {
+  const row = btn.closest(".row"), open = row.nextElementSibling;
+  if (open && open.classList.contains("who")) { open.remove(); btn.setAttribute("aria-expanded", "false"); return; }
+  const a = asgs.find(x => x._id === id); if (!a || !a.subject) return;
+  try {
+    const [l, d] = await Promise.all([students(a.subject._id), call(`/academics/assignments/${id}/done-by`)]), done = new Set(d.items.map(x => x.student));
+    if (row.nextElementSibling && row.nextElementSibling.classList.contains("who")) return;
+    const names = yes => l.filter(s => done.has(s._id) === yes).map(s => esc(s.name)).join(", ") || "No one";
+    row.insertAdjacentHTML("afterend", `<div class="who"><p><b>Marked as done:</b> ${names(true)}</p><p><b>Not yet:</b> ${names(false)}</p></div>`); btn.setAttribute("aria-expanded", "true");
+  } catch (e) { toast(e.message); }
+}
+let asgEdit = null;   // id of the assignment being edited
+function editAsg(id) {
+  const a = asgs.find(x => x._id === id); asgEdit = a ? id : null;
+  if (a && a.subject) $("gSub").value = a.subject._id;
+  $("gTitle").value = a ? a.title : ""; $("gDesc").value = a ? a.description || "" : ""; $("gDue").value = a ? new Date(a.dueDate).toISOString().slice(0, 10) : "";
+  $("gSave").textContent = a ? "Save changes" : "Publish assignment"; $("gStop").hidden = !a;
+  if (a) { $("gForm").scrollIntoView({ block: "center" }); $("gTitle").focus(); }
 }
 async function postAsg() {
   const body = { subject: $("gSub").value, title: $("gTitle").value.trim(), dueDate: $("gDue").value, description: $("gDesc").value.trim() };
   if (!body.subject || !body.title || !body.dueDate) return toast("Subject, title and due date are required");
-  try { await call("/academics/assignments", "POST", body); toast("Assignment published to students"); $("gTitle").value = $("gDesc").value = ""; asgs = (await call("/academics/assignments")).items; renderAsg(); renderDash(); } catch (e) { toast(e.message); }
+  try { const was = asgEdit; await call("/academics/assignments" + (was ? "/" + was : ""), was ? "PUT" : "POST", body); toast(was ? "Changes saved" : "Assignment published to students"); editAsg(); asgs = (await call("/academics/assignments")).items; renderAsg(); renderDash(); } catch (e) { toast(e.message); }
 }
-async function delAsg(id) { if (!confirm("Delete this assignment?")) return; try { await call(`/academics/assignments/${id}`, "DELETE"); asgs = asgs.filter(a => a._id !== id); renderAsg(); renderDash(); } catch (e) { toast(e.message); } }
+async function delAsg(id) { if (!confirm("Delete this assignment?")) return; try { await call(`/academics/assignments/${id}`, "DELETE"); asgs = asgs.filter(a => a._id !== id); if (asgEdit === id) editAsg(); renderAsg(); renderDash(); } catch (e) { toast(e.message); } }
 
 /* MARKS */
+let marksFor = null;   // the exam on screen: saving always goes to the one that was loaded
 async function loadMarks() {
   const id = $("mSub").value, exam = $("mExam").value.trim(); if (!id || !exam) return toast("Choose a subject and enter the exam name");
   try {
     const [l, res] = await Promise.all([students(id), call(`/academics/results?subject=${id}&examTitle=${encodeURIComponent(exam)}`)]);
+    marksFor = { subject: id, examTitle: exam };
     const m = {}; res.items.forEach(r => { if (r.student) m[r.student._id] = r; });
     if (res.items.length) $("mMax").value = res.items[0].maxMarks;
     $("mBox").innerHTML = l.length ? `<table><thead><tr><th>ID</th><th>Name</th><th>Marks</th><th>Status</th></tr></thead><tbody>${l.map(s => `<tr data-s="${s._id}"><td>${esc(s.studentId)}</td><td>${esc(s.name)}</td><td><input type="number" min="0" step="0.5" value="${m[s._id] ? m[s._id].marksObtained : ""}"></td><td>${m[s._id] ? (m[s._id].published ? '<span class="pill">Published</span>' : "Draft") : "—"}</td></tr>`).join("")}</tbody></table>
@@ -216,8 +320,9 @@ async function loadMarks() {
 }
 async function saveMarks(pub) {
   const entries = [...document.querySelectorAll("#mBox tbody tr")].map(tr => ({ student: tr.dataset.s, marks: tr.querySelector("input").value }));
+  if (!marksFor) return;
   if (pub && !confirm("Publish these marks? Students will see them immediately.")) return;
-  try { const d = await call("/academics/results/bulk", "POST", { subject: $("mSub").value, examTitle: $("mExam").value.trim(), maxMarks: $("mMax").value, published: pub, entries }); toast(`${d.saved} mark(s) saved${pub ? " and published" : ""}`); loadMarks(); init(); } catch (e) { toast(e.message); }
+  try { const d = await call("/academics/results/bulk", "POST", { ...marksFor, maxMarks: $("mMax").value, published: pub, entries }); toast(`${d.saved} mark(s) saved${pub ? " and published" : ""}`); $("mSub").value = marksFor.subject; $("mExam").value = marksFor.examTitle; loadMarks(); init(); } catch (e) { toast(e.message); }
 }
 
 /* NOTICES */
@@ -233,6 +338,12 @@ async function postNotice() {
 async function delNote(id) { if (!confirm("Delete this notice?")) return; try { await call(`/notices/${id}`, "DELETE"); notes = notes.filter(n => n._id !== id); renderNotes(); renderDash(); } catch (e) { toast(e.message); } }
 
 init();
+
+/* ---------- leave requests + account ---------- */
+const lvBadge = n => { const b = $("lvCount"); b.textContent = n; b.hidden = !n; FD.leaves(n); };
+gehuLeaveReview($("leaveBox"), { toast: m => toast(m), onCount: lvBadge });
+gehuPasswordForm($("pwBox"));
+$("acctWho").textContent = "Signed in as " + (localStorage.getItem("username") || "");
 </script>
 </body>
 </html>

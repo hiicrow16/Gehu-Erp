@@ -3,14 +3,28 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Graphic Era Hill University — Dehradun, Bhimtal, Haldwani</title>
-<meta name="description" content="Graphic Era Hill University is a private university in Uttarakhand with campuses in Dehradun, Bhimtal and Haldwani. Explore programs, campus life and apply for the 2026 session.">
+<title>GEHU student portal (unofficial) — Dehradun, Bhimtal, Haldwani</title>
+<meta name="description" content="Unofficial, student-built portal for Graphic Era Hill University: apply for admission, check attendance and timetable, find question papers and order from the college store.">
+<link rel="canonical" href="https://hiicrow.site/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GEHU student portal (unofficial)">
+<meta property="og:title" content="GEHU student portal (unofficial)">
+<meta property="og:description" content="Unofficial, student-built portal for Graphic Era Hill University: apply for admission, check attendance and timetable, find question papers and order from the college store.">
+<meta property="og:url" content="https://hiicrow.site/">
+<meta property="og:image" content="https://hiicrow.site/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The GEHU lawn with the words: GEHU student portal, unofficial, built by students">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#F7F6F2">
 <link rel="icon" href="img/logo-96.png">
 <link rel="preload" href="fonts/newsreader-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="gehu.css">
 <link rel="stylesheet" href="team.css">
+<link rel="stylesheet" href="premium.css">
+<link rel="stylesheet" href="intro.css">
+<link rel="preload" href="intro.js" as="script">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="img/icon-192.png">
 <link rel="preload" as="image" href="img/hero-wide.webp" media="(min-width: 761px)" type="image/webp">
@@ -18,6 +32,7 @@
 <script>document.documentElement.classList.add("js");try{if(sessionStorage.getItem("gehu-nav"))document.documentElement.classList.add("entering")}catch(e){}</script>
 </head>
 <body>
+<script src="intro.js"></script>
 <a class="skip" href="#main">Skip to content</a>
 
 <!-- ============ HEADER ============ -->
@@ -28,6 +43,7 @@
       <span class="brand-text"><b>Graphic Era</b><i>Hill University</i></span>
     </a>
     <nav class="primary" id="primaryNav" aria-label="Primary">
+      <a href="haldwani.html">Haldwani</a>
       <a href="#academics">Academics</a>
       <a href="#admissions">Admissions</a>
       <a href="#research">Research</a>
@@ -57,9 +73,9 @@
   <div class="wrap hero-grid">
     <div class="hero-copy">
       <p class="hero-badge"><span>Unofficial student-built portal</span><a href="https://www.gehu.ac.in" target="_blank" rel="noopener">Official site: gehu.ac.in ↗</a></p>
-      <p class="kicker">Admissions open · 2026 session</p>
-      <h1 id="heroTitle">Where Ambition<br>Meets Innovation.</h1>
-      <p class="hero-intro">Engineering, computer applications and management across three Himalayan-foothill campuses, with admissions open for the 2026 session.</p>
+      <p class="kicker">Admissions open · 2027 session</p>
+      <h1 id="heroTitle">Three campuses.<br>One application.</h1>
+      <p class="hero-intro">Engineering, computer applications and management across three Himalayan-foothill campuses, with admissions open for the 2027 session.</p>
       <div class="actions">
         <a href="apply.html" class="btn btn-light">Apply now</a>
         <a href="#academics" class="btn btn-line-light">Explore programs</a>
@@ -225,10 +241,11 @@
           <h3>Bhimtal</h3>
           <p>Sattal Road, Bhimtal, Nainital</p>
         </div>
-        <div class="reveal">
-          <h3>Haldwani</h3>
+        <a class="reveal campus-hl" href="haldwani.html">
+          <h3>Haldwani <span>New guide</span></h3>
           <p>Tularampur, near Mahalaxmi Temple</p>
-        </div>
+          <span class="campus-go">19 programmes · explore the campus</span>
+        </a>
       </div>
     </div>
   </div>
@@ -310,7 +327,7 @@
     <div class="section-head split-head">
       <div>
         <p class="label">Admissions</p>
-        <h2 id="admTitle" class="h2">Admissions are open for 2026.</h2>
+        <h2 id="admTitle" class="h2">Admissions are open for 2027.</h2>
       </div>
       <p class="section-note">Applications are assessed on merit in the qualifying examination and completed online.</p>
     </div>
@@ -337,9 +354,8 @@
       </div>
       <div class="adm-side">
         <h3 class="h3">Important dates</h3>
-        <!-- EDIT ME: replace each "To be announced" with the real date from the Admissions Office,
-             e.g. <time datetime="2026-07-15">15 Jul 2026</time>. Rows marked data-status="tba" show as pending. -->
-        <ol class="dates" aria-label="Admission timeline">
+        <!-- Set these in Admin > Admissions > Important dates. gehu.js replaces this list with the saved dates. -->
+        <ol class="dates" id="admDates" aria-label="Admission timeline">
           <li data-status="tba"><span class="d-name">Applications open</span><span class="d-when">To be announced</span></li>
           <li data-status="tba"><span class="d-name">Last date to apply</span><span class="d-when">To be announced</span></li>
           <li data-status="tba"><span class="d-name">Document verification</span><span class="d-when">To be announced</span></li>
@@ -558,9 +574,13 @@
 
 <script src="config.js"></script>
 <script src="nav-auth.js"></script>
+<script src="quickbar.js"></script>
 <script src="shell.js"></script>
 <script src="help.min.js" defer></script>
 <script src="gehu.js" defer></script>
+<script src="vendor/lenis.min.js" defer></script>
+<script src="premium.js" defer></script>
+<script src="store-samples.js" defer></script>
 <script src="store-home.js" defer></script>
 <script src="team-data.js" defer></script>
 <script src="footer-team.js" defer></script>

@@ -6,6 +6,8 @@ const User = require("../models/User");
 const Student = require("../models/Student");
 const Faculty = require("../models/Faculty");
 const { rateLimit } = require("../lib/rateLimit");
+const { protect } = require("../middleware/auth");
+const { record: auditRecord } = require("../lib/audit");
 
 // Slow down password guessing: 10 tries per 15 minutes per IP + username
 const loginLimiter = rateLimit({
@@ -61,6 +63,42 @@ router.post("/login", loginLimiter, async (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ success: false, message: "Server error during login" });
+  }
+});
+
+// Wrong current passwords count against the same kind of limit as logins
+const changeLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: "Too many attempts. Please wait 15 minutes and try again.",
+  key: (req) => `pw:${req.ip}:${(req.user && req.user.id) || ""}`,
+});
+
+// POST /api/auth/change-password  (any signed-in user)
+// Body: { currentPassword, newPassword }. The current password must be right, so a
+// borrowed or stolen session alone can't lock the real owner out.
+router.post("/change-password", protect, changeLimiter, async (req, res) => {
+  try {
+    const current = String((req.body && req.body.currentPassword) || "");
+    const next = String((req.body && req.body.newPassword) || "");
+    if (!current || !next) return res.status(400).json({ success: false, message: "Enter your current and new password" });
+    if (next.length < 6) return res.status(400).json({ success: false, message: "New password must be at least 6 characters" });
+    if (next.length > 128) return res.status(400).json({ success: false, message: "New password is too long" });
+    if (next === current) return res.status(400).json({ success: false, message: "New password must be different from the current one" });
+
+    const user = await User.findById(req.user.id);
+    if (!user || user.isActive === false) return res.status(401).json({ success: false, message: "Not authenticated" });
+    if (!(await user.comparePassword(current))) {
+      return res.status(400).json({ success: false, message: "Current password is incorrect" });
+    }
+
+    user.password = next; // pre-save hook hashes it
+    await user.save();
+    auditRecord(req, { action: "change-password", entity: "User", entityId: user._id, summary: `${user.username} changed their password` });
+    res.json({ success: true, message: "Password changed" });
+  } catch (err) {
+    console.error("Change password failed:", err);
+    res.status(500).json({ success: false, message: "Could not change password" });
   }
 });
 
