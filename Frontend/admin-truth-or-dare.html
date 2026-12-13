@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>if (localStorage.getItem("role") !== "admin" || !localStorage.getItem("token")) { document.documentElement.style.display = "none"; location.replace("/login.html"); }</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Truth or Dare admin - GEHU</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#f4f2f7;--ink:#241c30;--mut:#675d75;--line:#e2dcea;--main:#6a3cb8;--bad:#b4233a;--ok:#1f7a46}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Public Sans",system-ui,sans-serif}
+header.h{background:#1d1826;color:#fff;padding:14px 24px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header.h a{color:#e6dcf5;margin-left:16px;font-size:14px}
+main{max-width:1080px;margin:20px auto;padding:0 14px 60px}
+h1{margin:0 0 14px;font-size:26px}h2{font-size:19px;margin:0 0 10px}p{margin:0}.m{color:var(--mut);font-size:14px}
+.tabs{display:flex;gap:4px;margin-bottom:16px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:none;color:var(--mut);padding:11px 14px;font:600 15px "Public Sans",system-ui,sans-serif;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--main);border-color:var(--main)}.tabs u{text-decoration:none;background:var(--bad);color:#fff;border-radius:10px;font-size:12px;padding:1px 7px;margin-left:6px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}.tiles div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}.tiles b{display:block;font-size:27px;line-height:1.2;font-weight:650}.tiles span{color:var(--mut);font-size:14px}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}th{font-size:13px;color:var(--mut)}
+.btn{border:1px solid var(--main);background:var(--main);color:#fff;border-radius:10px;padding:8px 14px;min-height:40px;font:600 14px "Public Sans",system-ui,sans-serif;cursor:pointer}.btn.o{background:#fff;color:var(--main);border-color:#cbbbe5}.btn.d{background:#fff;color:var(--bad);border-color:#eac0c8}.btn:disabled{opacity:.5}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.item{display:flex;gap:14px;justify-content:space-between;align-items:flex-start;padding:13px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.item:last-child{border:0}.item>div:first-child{flex:1 1 320px;min-width:0;overflow-wrap:anywhere}.item.off p{color:var(--mut);text-decoration:line-through}
+input:not([type=checkbox]),select,textarea{width:100%;min-height:42px;padding:8px 11px;border:1px solid #cfc6da;border-radius:10px;font:inherit;font-size:16px;background:#fff;color:inherit}
+.bar{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;margin-bottom:12px}label{font-weight:600;font-size:14px;display:block}label .m{font-weight:400}.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}.f input:not([type=checkbox]),.f select,dialog textarea,dialog select{margin-top:5px}
+.ck{display:flex;gap:10px;align-items:flex-start;font-weight:600}.ck input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--main);flex:none}
+.pill{font-size:13px;font-weight:600;padding:2px 9px;border-radius:9px;background:#eee8f6;margin-right:5px;display:inline-block}.pill.r{background:#fbe1e6;color:#8d1a2e}.pill.g{background:#dcf2e5;color:#175c35}
+dialog{border:0;border-radius:16px;padding:22px;width:min(520px,calc(100vw - 28px));color:inherit}dialog::backdrop{background:#150f1dab}dialog .f{grid-template-columns:1fr 1fr 1fr;margin:14px 0}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;background:#1d1826;color:#fff;padding:11px 18px;border-radius:12px;z-index:9;max-width:calc(100vw - 30px)}#toast:empty{display:none}
+@media(max-width:700px){.bar{grid-template-columns:1fr 1fr}.bar input{grid-column:1/-1}dialog .f{grid-template-columns:1fr}header.h a{margin:0 14px 0 0}}
+</style>
+</head>
+<body hidden>
+<header class="h"><b>Truth or Dare admin</b><span><a href="/admin-dashboard.html">Dashboard</a><a href="/truth-or-dare" target="_blank" rel="noopener">Open the game</a></span></header>
+<main>
+  <h1 id="title">Overview</h1>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div id="view"></div>
+</main>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<script src="/config.js"></script>
+<script>
+(function () {
+  "use strict";
+  // The server checks the admin sign-in on every request; this only saves a pointless page view.
+  if (localStorage.getItem("role") !== "admin" || !localStorage.getItem("token")) { location.href = "/login.html"; return; }
+  const API = window.API_BASE + "/tod/admin", $ = (i) => document.getElementById(i), esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";"), view = $("view"), dlg = $("dlg");
+  const L = { easy: "❤️ Easy", medium: "😈 Medium", hard: "🔥 Hard" }, K = { truth: "Truth", dare: "Dare" }, cap = (s) => s[0].toUpperCase() + s.slice(1);
+  const TABS = { overview: "Overview", truth: "Questions", dare: "Dares", rooms: "Rooms", reports: "Reports", packs: "Player packs", settings: "Settings" };
+  let tab = "overview", cards = null, cats = [], f = { q: "", level: "", category: "", on: "" }, timer;
+  // the page stays hidden until the server has accepted this admin
+  async function call(path, method, body) { const r = await fetch(API + path, { method: method || "GET", headers: { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("token") }, body: body ? JSON.stringify(body) : undefined }); if (r.status === 401 || r.status === 403) { document.body.hidden = true; location.replace("/login.html"); throw new Error("Please sign in as an admin."); } document.body.hidden = false; $("w")?.remove(); const d = await r.json().catch(() => ({})); if (!d.success) throw new Error(d.message || "That didn't work. Try again."); return d; }
+  function toast(t) { $("toast").textContent = t; clearTimeout(toast.t); toast.t = setTimeout(() => { $("toast").textContent = ""; }, 4000); }
+  const act = async (fn) => { try { await fn(); } catch (e) { toast(e.message); } }, when = (d) => new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const on = (sel, ev, fn) => view.querySelectorAll(sel).forEach((e) => e.addEventListener(ev, () => act(() => fn(e))));
+  function tabs(n) { $("tabs").innerHTML = Object.keys(TABS).map((k) => `<button role="tab" data-t="${k}" aria-selected="${k === tab}">${TABS[k]}${k === "reports" && n ? `<u>${n}</u>` : ""}</button>`).join(""); }
+  $("tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (b) open(b.dataset.t); });
+  async function open(t) { tab = t; clearInterval(timer); $("title").textContent = TABS[t]; tabs(open.n); view.innerHTML = `<p class="m">Loading…</p>`; await act(() => PAGES[t]()); }
+  function confirmBox(title, words, yes, run) { dlg.innerHTML = `<h2>${esc(title)}</h2><p>${esc(words)}</p><div class="acts" style="margin-top:18px"><button class="btn d" id="y">${esc(yes)}</button><button class="btn o" id="n">Cancel</button></div>`; dlg.showModal(); $("n").onclick = () => dlg.close(); $("y").onclick = () => act(async () => { await run(); dlg.close(); }); }
+
+  const PAGES = {
+    async overview() {
+      const d = await call("/overview"), t = d.totals, n = (o, l, k) => (o[l] || { all: 0, on: 0 })[k], sum = (o) => Object.values(o).reduce((a, x) => a + x.all, 0); open.n = d.reports; tabs(d.reports); if (tab !== "overview") return;
+      view.innerHTML = `<div class="tiles">${[[d.sessions, "games played"], [d.rooms, "active rooms"], [d.playing, "games running now"], [d.online, "players online now"], [d.players, "players in the last 7 days"], [sum(d.questions), "questions"], [sum(d.dares), "dares"], [d.reports, "reports to check"]].map((x) => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join("")}</div>
+      <div class="card"><h2>Cards by level</h2><table><tr><th>Level</th><th>Questions</th><th>Dares</th></tr>${Object.keys(L).map((l) => `<tr><td>${L[l]}</td>${[d.questions, d.dares].map((o) => `<td>${n(o, l, "all")} <span class="m">(${n(o, l, "on")} on)</span></td>`).join("")}</tr>`).join("")}</table></div>
+      <div class="card"><h2>Finished games in total</h2><p>${t.truths || 0} truths and ${t.dares || 0} dares completed, ${t.skips || 0} skips used. ${d.packs} player packs saved. ${d.consents} age confirmations on record (kept for a year).</p></div>`;
+    },
+    truth: () => cardsPage("truth"), dare: () => cardsPage("dare"),
+    async rooms() {
+      const draw = async () => {
+        const { rooms } = await call("/rooms"); if (tab !== "rooms" || dlg.open) return; view.innerHTML = `<div class="card">${rooms.length ? rooms.map((r) => `<div class="item"><div><b>${esc(r.name)}</b> <span class="pill">${r.code}</span><span class="pill ${["lobby", "ended"].includes(r.phase) ? "" : "g"}">${r.phase === "lobby" ? "In the lobby" : r.phase === "ended" ? "Finished" : r.phase === "wait" ? "Paused" : "Playing, round " + r.turn}</span>${r.locked ? `<span class="pill">Locked</span>` : ""}${r.public ? `<span class="pill">Public</span>` : ""}<p class="m">${L[r.level]} · ${r.players.length} of ${r.max} players · last activity ${when(r.active)}</p>
+          ${r.players.map((p) => `<div class="acts" style="margin-top:6px"><span>${esc(p.nick)}${p.host ? " (host)" : ""} <span class="m">${p.on ? "online" : "offline"}, ${p.hearts} skips left</span></span><button class="btn d" data-c="${r.code}" data-p="${esc(p.id)}" data-n="${esc(p.nick)}">Remove</button></div>`).join("")}</div><button class="btn d" data-x="${r.code}">Close room</button></div>`).join("") : `<p class="m">No rooms are open right now.</p>`}</div><p class="m">This list refreshes every 5 seconds.</p>`;
+        on("[data-x]", "click", (e) => confirmBox("Close this room?", "Everyone in it is sent out and the game ends.", "Close room", async () => { await call("/rooms/" + e.dataset.x, "DELETE"); toast("Room closed"); setTimeout(draw, 50); }));
+        on("[data-p]", "click", (e) => confirmBox(`Remove ${e.dataset.n}?`, "They leave straight away and can't come back to this room.", "Remove", async () => { await call(`/rooms/${e.dataset.c}/players/${encodeURIComponent(e.dataset.p)}`, "DELETE"); toast("Player removed"); setTimeout(draw, 50); }));
+      };
+      await draw(); if (tab === "rooms") timer = setInterval(() => { if (!document.hidden) draw().catch(() => {}); }, 5000);
+    },
+    async reports() {
+      const { reports } = await call("/reports"); open.n = reports.filter((r) => r.status === "open").length; tabs(open.n); const src = { game: "the game's own cards", custom: "a card written by a player in a room", pack: "a player pack" };
+      view.innerHTML = `<div class="card">${reports.length ? reports.map((r) => `<div class="item ${r.status === "open" ? "" : "done"}"><div><p>${esc(r.text)}</p><p class="m"><span class="pill">${K[r.kind] || ""}</span><span class="pill">${L[r.level] || ""}</span>from ${src[r.source]}${r.pack ? " " + esc(r.pack) : ""} · ${when(r.at)}</p>${r.reason ? `<p>“${esc(r.reason)}”</p>` : ""}</div>${r.status === "open" ? `<div class="acts">${r.card || r.pack ? `<button class="btn d" data-off="${r._id}">Switch ${r.pack ? "pack" : "card"} off</button>` : ""}<button class="btn o" data-ok="${r._id}">${r.card || r.pack ? "Keep it" : "Mark as read"}</button></div>` : `<span class="pill">Checked</span>`}</div>`).join("") : `<p class="m">Nobody has reported anything.</p>`}</div>`;
+      on("[data-off]", "click", async (e) => { await call("/reports/" + e.dataset.off, "PATCH", { off: true }); cards = null; toast("Switched off"); PAGES.reports(); }); on("[data-ok]", "click", async (e) => { await call("/reports/" + e.dataset.ok, "PATCH", {}); PAGES.reports(); });
+    },
+    async packs() {
+      const { packs } = await call("/packs"); view.innerHTML = `<div class="card">${packs.length ? packs.map((p) => `<div class="item"><div><b>${esc(p.name)}</b> <span class="pill">${p.code}</span>${p.on ? "" : `<span class="pill r">Off</span>`}<details><summary class="m">${p.cards.length} cards</summary>${p.cards.map((c) => `<p style="margin-top:6px"><span class="pill">${K[c.kind]}</span><span class="pill">${L[c.level]}</span>${esc(c.text)}</p>`).join("")}</details></div><button class="btn ${p.on ? "d" : "o"}" data-k="${p.code}" data-v="${!p.on}">Switch ${p.on ? "off" : "on"}</button></div>`).join("") : `<p class="m">Players haven't saved any packs yet.</p>`}</div>`;
+      on("[data-k]", "click", async (e) => { await call("/packs/" + e.dataset.k, "PATCH", { on: e.dataset.v === "true" }); PAGES.packs(); });
+    },
+    async settings() {
+      const { settings: s, categories } = await call("/settings"), ck = (k, t, m) => `<label class="ck"><input type="checkbox" data-s="${k}" ${s[k] ? "checked" : ""}><span>${t}<br><span class="m">${m}</span></span></label>`, num = (k, t, a, b, m) => `<label>${t}<input type="number" data-s="${k}" min="${a}" max="${b}" value="${s[k]}"><span class="m">${m}</span></label>`;
+      view.innerHTML = `<form class="card" id="sf"><h2>Rooms</h2><div class="f">${ck("privateRooms", "Private rooms", "People can make rooms that need a link or code.")}${ck("publicRooms", "Public rooms", "Hosts can list a room on the game's homepage.")}${num("maxPlayers", "Most players in a room", 2, 6, "2 to 6")}${num("expireMinutes", "Close a quiet room after (minutes)", 10, 1440, "10 to 1,440")}</div>
+      <h2 style="margin-top:24px">Game</h2><div class="f"><label>Level chosen at first<select data-s="level">${Object.keys(L).map((l) => `<option value="${l}" ${s.level === l ? "selected" : ""}>${L[l]}</option>`).join("")}</select></label>${num("skips", "Skips for each player", 1, 10, "Starts with the next game. The normal number is 5.")}${ck("custom", "Custom cards and packs", "Players can write their own.")}</div>
+      <h2 style="margin-top:24px">Kinds of cards in use</h2><div class="acts">${categories.map((c) => `<label class="ck" style="margin-right:14px"><input type="checkbox" data-cat="${c}" ${s.categories.includes(c) ? "checked" : ""}>${cap(c)}</label>`).join("")}</div><button class="btn" style="margin-top:22px">Save settings</button></form>`;
+      $("sf").addEventListener("submit", (e) => { e.preventDefault(); act(async () => { const b = { categories: [...view.querySelectorAll("[data-cat]:checked")].map((x) => x.dataset.cat) }; if (!b.categories.length) throw new Error("Keep at least one kind of card."); view.querySelectorAll("[data-s]").forEach((x) => { b[x.dataset.s] = x.type === "checkbox" ? x.checked : x.type === "number" ? Number(x.value) : x.value; }); await call("/settings", "PUT", b); toast("Settings saved"); PAGES.settings(); }); });
+    },
+  };
+
+  async function cardsPage(kind) {
+    if (!cards) { const d = await call("/cards"); cards = d.cards; cats = d.categories; } if (tab !== kind) return;
+    view.innerHTML = `<div class="acts" style="margin-bottom:14px"><button class="btn" id="add">Add a ${kind === "truth" ? "question" : "dare"}</button><button class="btn o" id="imp">Import a pack</button><button class="btn o" id="exp">Export these</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+    <div class="bar"><input type="search" id="q" placeholder="Search" aria-label="Search" value="${esc(f.q)}"><select id="fl" aria-label="Level"><option value="">All levels</option>${Object.keys(L).map((l) => `<option value="${l}">${L[l]}</option>`).join("")}</select><select id="fc" aria-label="Kind of card"><option value="">All kinds</option>${cats.map((c) => `<option value="${c}">${cap(c)}</option>`).join("")}</select><select id="fo" aria-label="On or off"><option value="">On and off</option><option value="1">On</option><option value="0">Off</option></select></div><p class="m" id="n"></p><div class="card" id="list"></div>`;
+    $("fl").value = f.level; $("fc").value = f.category; $("fo").value = f.on; let show = [];
+    const list = () => {
+      show = cards.filter((c) => c.kind === kind && (!f.level || c.level === f.level) && (!f.category || c.category === f.category) && (f.on === "" || c.on === (f.on === "1")) && c.text.toLowerCase().includes(f.q.toLowerCase().trim())); $("n").textContent = `${show.length} of ${cards.filter((c) => c.kind === kind).length} shown`;
+      $("list").innerHTML = show.map((c) => `<div class="item ${c.on ? "" : "off"}"><div><p>${esc(c.text)}</p><span class="pill">${L[c.level]}</span><span class="pill">${cap(c.category)}</span>${c.on ? "" : `<span class="pill r">Off</span>`}</div><div class="acts"><button class="btn o" data-e="${c.id}">Edit</button><button class="btn o" data-o="${c.id}">Switch ${c.on ? "off" : "on"}</button><button class="btn d" data-d="${c.id}">Delete</button></div></div>`).join("") || `<p class="m">No cards match.</p>`;
+    };
+    const by = (id) => cards.find((c) => c.id === id), path = (c) => `/cards/${kind}/${c.id}`;
+    $("q").oninput = (e) => { f.q = e.target.value; list(); }; [["fl", "level"], ["fc", "category"], ["fo", "on"]].forEach(([i, k]) => { $(i).onchange = (e) => { f[k] = e.target.value; list(); }; });
+    const edit = (c) => {
+      dlg.innerHTML = `<form><h2>${c ? "Edit" : "New"} ${kind === "truth" ? "question" : "dare"}</h2><label>Text<textarea id="t" rows="4" maxlength="240" required></textarea></label><div class="f"><label>Level<select id="l">${Object.keys(L).map((l) => `<option value="${l}">${L[l]}</option>`).join("")}</select></label><label>Kind<select id="c">${cats.map((x) => `<option value="${x}">${cap(x)}</option>`).join("")}</select></label></div><div class="acts"><button class="btn">Save</button><button class="btn o" type="button" id="no">Cancel</button></div></form>`;
+      $("t").value = c ? c.text : ""; $("l").value = c ? c.level : f.level || "easy"; $("c").value = c ? c.category : f.category || cats[0]; $("no").onclick = () => dlg.close(); dlg.showModal();
+      dlg.firstChild.onsubmit = (e) => { e.preventDefault(); act(async () => { const b = { text: $("t").value, level: $("l").value, category: $("c").value }, d = c ? await call(path(c), "PATCH", b) : await call("/cards/" + kind, "POST", b); if (c) Object.assign(c, d.card); else cards.unshift(d.card); dlg.close(); toast("Saved"); list(); }); };
+    };
+    $("add").onclick = () => edit(null);
+    $("list").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; const s = b.dataset, c = by(s.e || s.o || s.d); if (s.e) edit(c); else if (s.o) act(async () => { Object.assign(c, (await call(path(c), "PATCH", { on: !c.on })).card); list(); }); else if (s.d) confirmBox("Delete this card?", c.text + " This can't be undone.", "Delete", async () => { await call(path(c), "DELETE"); cards = cards.filter((x) => x !== c); toast("Deleted"); list(); }); };
+    $("exp").onclick = () => { if (!show.length) return toast("There's nothing to export."); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ name: "Truth or Dare pack", cards: show.map((c) => ({ kind: c.kind, level: c.level, category: c.category, text: c.text, on: c.on })) }, null, 2)], { type: "application/json" })); a.download = `truth-or-dare-${kind}s.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast(`${show.length} cards exported`); };
+    $("imp").onclick = () => $("file").click();
+    $("file").onchange = (e) => act(async () => { const file = e.target.files[0]; e.target.value = ""; if (!file) return; let d; try { d = JSON.parse(await file.text()); } catch (x) { throw new Error("That file isn't a card pack (JSON)."); } const r = await call("/cards/import", "POST", { cards: Array.isArray(d) ? d : d.cards }); cards = null; await cardsPage(kind); dlg.innerHTML = `<h2>Import finished</h2><p>${r.added} added, ${r.already} already there, ${r.badCount} refused.</p>${r.bad.map((x) => `<p class="m">Card ${x.row}: ${esc(x.why)}</p>`).join("")}<button class="btn" style="margin-top:16px">OK</button>`; dlg.querySelector("button").onclick = () => dlg.close(); dlg.showModal(); });
+    list();
+  }
+  setTimeout(() => { if (document.body.hidden) document.body.insertAdjacentHTML("afterend", "<p id=\"w\" style=\"padding:40px;text-align:center\">Checking your sign-in. The server may need up to a minute to wake.</p>"); }, 2500);
+  open("overview");
+})();
+</script>
+</body>
+</html>

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>if (localStorage.getItem("role") !== "admin" || !localStorage.getItem("token")) { document.documentElement.style.display = "none"; location.replace("/login.html"); }</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Store Manager - GEHU Admin</title>
 <meta name="robots" content="noindex">

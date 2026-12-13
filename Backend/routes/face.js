@@ -61,7 +61,7 @@ router.post("/enroll", protect, authorize("admin"), async (req, res) => {
     const key = kind === "student" ? { student: personId } : { faculty: personId };
     const update = { kind, ...key, descriptor, enrolledBy: req.user.id };
     if (buf) { update.photo = buf; update.photoType = type; }
-    await FaceProfile.findOneAndUpdate({ kind, ...key }, update, { upsert: true, new: true, setDefaultsOnInsert: true });
+    await FaceProfile.findOneAndUpdate({ kind, ...key }, update, { upsert: true, returnDocument: "after", setDefaultsOnInsert: true });
 
     await auditRecord(req, { action: "face-enroll", entity: "Face profile", entityId: personId, summary: `Enrolled face of ${kind} ${person.name} from ID photo` });
     res.status(201).json({ success: true });

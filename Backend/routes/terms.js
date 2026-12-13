@@ -33,7 +33,7 @@ router.post("/", ...admin, async (req, res) => {
 router.put("/:id", ...admin, async (req, res) => {
   try {
     if (!validDates(req.body)) return res.status(400).json({ success: false, message: "End date must be after the start date" });
-    const term = await AcademicTerm.findByIdAndUpdate(req.params.id, pick(req.body), { new: true, runValidators: true });
+    const term = await AcademicTerm.findByIdAndUpdate(req.params.id, pick(req.body), { returnDocument: "after", runValidators: true });
     if (!term) return res.status(404).json({ success: false, message: "Term not found" });
     res.json({ success: true, term });
   } catch (err) {

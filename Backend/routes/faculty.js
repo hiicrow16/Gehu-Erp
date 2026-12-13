@@ -68,7 +68,7 @@ router.put("/:id", protect, authorize("admin"), async (req, res) => {
   const faculty = await Faculty.findByIdAndUpdate(
     req.params.id,
     upd,
-    { new: true, runValidators: true }
+    { returnDocument: "after", runValidators: true }
   ).populate("subjects").populate("user", "username isActive");
 
   if (!faculty) return res.status(404).json({ success: false, message: "Faculty not found" });

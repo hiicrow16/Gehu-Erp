@@ -403,7 +403,7 @@ The project now works in both places without changing any file when you switch.
 | Settings from | `Backend/.env.local`, then `Backend/.env` | Render environment variables |
 
 **One-time local setup**
-1. Install Node 18+ and (recommended) MongoDB Community Server, or make a separate free Atlas database just for testing.
+1. Install Node 20.19 or newer and (recommended) MongoDB Community Server, or make a separate free Atlas database just for testing.
 2. `cd Backend && npm install`
 3. Copy `Backend/.env.local.example` to `Backend/.env.local` and adjust it. The defaults use a local MongoDB.
    Settings in `.env.local` override `.env`, so your live `.env` can stay untouched.
@@ -445,3 +445,11 @@ Anyone can upload a past question paper; nothing is public until an admin approv
 - The upload limiter is in memory: it resets when the server restarts and is per server instance.
 - Uploaders are anonymous, so always preview a file before approving it. Past papers can be copyrighted material of the university; decide your policy and edit the wording on the form if needed.
 - No email/notification is sent to the uploader on approval or rejection.
+
+## Private experiences
+
+Four private pages opened only with a secret link, and their admin page. How to use, change and deploy them: `docs/special/README.md`.
+
+## Truth or Dare
+
+A live multiplayer game for adults at `/truth-or-dare`, with its admin page at `/admin/truth-or-dare`. See [docs/truth-or-dare.md](docs/truth-or-dare.md).

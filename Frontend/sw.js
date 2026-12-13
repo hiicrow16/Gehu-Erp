@@ -1,7 +1,7 @@
 /* GEHU Portal service worker: fast repeat visits + offline fallback.
    Network-first for pages/code (so deploys always show up), stale-while-revalidate for img/ and vendor/.
    API calls (other origin) are never touched. Bump V to force-clear old caches. */
-const V = "gehu-v17";
+const V = "gehu-v19";
 const SHELL = ["./", "index.html", "gehu.css", "gehu.js", "intro.css", "intro.js", "help.min.js", "shell.css", "config.js", "img/logo.webp", "img/logo-96.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => {
@@ -12,6 +12,7 @@ self.addEventListener("fetch", (e) => {
   if (r.method !== "GET") return;
   const u = new URL(r.url);
   if (u.origin !== location.origin) return;
+  if (/^\/(special|truth-or-dare|admin\/|admin-truth)/.test(u.pathname)) return;   // private pages and the live game are never kept on the device
   if (/\.(mp4|webm|mov)$/i.test(u.pathname) || r.headers.has("range")) return;   // let the browser stream video itself (Safari/iOS need real Range responses)
   if (/^\/(img|vendor)\//.test(u.pathname)) {
     e.respondWith(caches.open(V).then(async (c) => {

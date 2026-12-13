@@ -26,6 +26,9 @@ const pyqRoutes = require("./routes/pyq");
 const leaveRoutes = require("./routes/leaves");
 const setupRoutes = require("./routes/setup");
 const siteRoutes = require("./routes/site");
+const specialRoutes = require("./routes/special"); // private experiences (docs/special/README.md)
+const todRoutes = require("./routes/truthOrDare"); // Truth or Dare admin (docs/truth-or-dare.md)
+const truthOrDare = require("./lib/truthOrDare"); // Truth or Dare live games (Socket.IO)
 const audited = require("./lib/auditConfig");
 const attachGameServer = require("./lib/gameServer"); // Haldwani Drive online play (WebSocket)
 
@@ -107,6 +110,8 @@ app.use("/api/pyq", pyqRoutes);
 app.use("/api/leaves", leaveRoutes);
 app.use("/api/setup", setupRoutes);
 app.use("/api/site", siteRoutes);
+app.use("/api/special", specialRoutes);
+app.use("/api/tod/admin", todRoutes);
 
 // 404 handler for unknown API routes
 app.use("/api", (req, res) => {
@@ -141,4 +146,5 @@ connectDB().then(() => {
     }
   });
   attachGameServer(server, { allowOrigin: originAllowed, trustProxy: isProd });
+  truthOrDare.attach(server, { allowOrigin: originAllowed, trustProxy: isProd });
 });

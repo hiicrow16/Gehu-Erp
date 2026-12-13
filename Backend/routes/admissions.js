@@ -205,7 +205,7 @@ router.patch("/:id", ...staff, async (req, res) => {
       update.student = req.body.student;
     }
 
-    const app = await Admission.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
+    const app = await Admission.findByIdAndUpdate(req.params.id, update, { returnDocument: "after", runValidators: true });
     if (!app) return res.status(404).json({ success: false, message: "Application not found" });
     res.json({ success: true, application: app });
   } catch (err) {

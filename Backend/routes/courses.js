@@ -37,7 +37,7 @@ router.put("/:id", protect, authorize("admin"), async (req, res) => {
   const course = await Course.findByIdAndUpdate(
     req.params.id,
     { name, code, department, durationYears },
-    { new: true, runValidators: true }
+    { returnDocument: "after", runValidators: true }
   );
   if (!course) return res.status(404).json({ success: false, message: "Course not found" });
   res.json({ success: true, course });

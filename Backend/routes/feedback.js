@@ -71,7 +71,7 @@ router.get("/", protect, authorize("admin"), async (req, res) => {
 // PATCH /api/feedback/:id  (admin) - mark read / unread
 router.patch("/:id", protect, authorize("admin"), async (req, res) => {
   try {
-    const f = await Feedback.findByIdAndUpdate(req.params.id, { isRead: !!req.body.isRead }, { new: true });
+    const f = await Feedback.findByIdAndUpdate(req.params.id, { isRead: !!req.body.isRead }, { returnDocument: "after" });
     if (!f) return res.status(404).json({ success: false, message: "Not found" });
     res.json({ success: true, feedback: f });
   } catch (err) {

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<script>if (localStorage.getItem("role") !== "admin" || !localStorage.getItem("token")) { document.documentElement.style.display = "none"; location.replace("/login.html"); }</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GEHU Admin Panel</title>
 <meta name="robots" content="noindex">
@@ -109,7 +110,7 @@ td.act{min-width:300px}}
 <main>
   <div class="top">
     <div style="display:flex;gap:10px;align-items:center"><button class="btn" id="burger" onclick="side.classList.toggle('open')">☰</button><h1 id="title">Admin Panel</h1></div>
-    <div class="tools" style="display:flex;gap:10px;flex-wrap:wrap"><a href="academics-admin.html" class="btn">Academics Manager</a><a href="admin-store.html" class="btn">Store Manager</a><a href="verify-id.html" class="btn">Verify ID</a><a href="admin-pyq.html" class="btn">Question Papers</a><a href="admin-face.html" class="btn">Face Enrolment</a><a href="face-attendance.html" class="btn">Face Attendance</a><a href="index.html" class="btn">Back to Website</a></div>
+    <div class="tools" style="display:flex;gap:10px;flex-wrap:wrap"><a href="academics-admin.html" class="btn">Academics Manager</a><a href="admin-store.html" class="btn">Store Manager</a><a href="verify-id.html" class="btn">Verify ID</a><a href="admin-pyq.html" class="btn">Question Papers</a><a href="/admin/truth-or-dare" class="btn">Truth or Dare</a><a href="admin-face.html" class="btn">Face Enrolment</a><a href="face-attendance.html" class="btn">Face Attendance</a><a href="index.html" class="btn">Back to Website</a></div>
   </div>
   <section class="sec" id="sec-dashboard"></section>
   <section class="sec" id="sec-students"></section>

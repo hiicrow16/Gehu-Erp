@@ -7,6 +7,34 @@
   publish = "."
   command = ""
 
+# Truth or Dare (docs/truth-or-dare.md): invitation links all open the same page
+[[redirects]]
+  from = "/truth-or-dare/*"
+  to = "/truth-or-dare.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/truth-or-dare"
+  to = "/admin-truth-or-dare.html"
+  status = 200
+
+# Private pages (docs/special/README.md). The API is passed on so its cookies belong to this site.
+[[redirects]]
+  from = "/special/api/*"
+  to = "https://gehu-erp-backend.onrender.com/api/special/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/special/manage"
+  to = "/special-manage.html"
+  status = 200
+
+[[redirects]]
+  from = "/special/*"
+  to = "/special.html"
+  status = 200
+
 [[headers]]
   for = "/*"
   [headers.values]
@@ -35,3 +63,24 @@
   for = "/img/*"
   [headers.values]
     Cache-Control = "public, max-age=604800"
+
+[[headers]]
+  for = "/special/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    Referrer-Policy = "no-referrer"
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/special.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    Referrer-Policy = "no-referrer"
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/special-manage.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    Referrer-Policy = "no-referrer"
+    Cache-Control = "no-store"

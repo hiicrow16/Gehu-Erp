@@ -181,7 +181,7 @@ router.put("/:id", protect, authorize("admin"), async (req, res) => {
     const updated = await Student.findByIdAndUpdate(
       req.params.id,
       { name, email, phone, course, semester, department, admissionYear },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     )
       .populate("course")
       .populate("user", "username isActive");

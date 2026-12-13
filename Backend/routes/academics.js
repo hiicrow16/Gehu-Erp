@@ -180,7 +180,7 @@ router.post("/results", ...staff, wrap(async (req, res) => {
   const item = await Result.findOneAndUpdate(
     { student: st._id, subject, examTitle },
     { marksObtained, maxMarks, published: !!published },
-    { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: "after", runValidators: true, setDefaultsOnInsert: true }
   );
   const label = `${st.studentId} - ${st.name}`, ch = [];
   if (!was || was.marksObtained !== item.marksObtained) ch.push({ label, field: "marks", from: was ? was.marksObtained : "none", to: item.marksObtained });

@@ -72,7 +72,7 @@ router.post("/", protect, authorize("faculty", "admin"), async (req, res) => {
     const record = await Attendance.findOneAndUpdate(
       { student, subject, date: new Date(date) },
       { status, markedBy: faculty ? faculty._id : undefined },
-      { new: true, upsert: true, runValidators: true }
+      { returnDocument: "after", upsert: true, runValidators: true }
     );
 
     if (!was || was.status !== record.status) {

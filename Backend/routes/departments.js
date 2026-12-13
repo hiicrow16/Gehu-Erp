@@ -32,7 +32,7 @@ router.put("/:id", ...admin, async (req, res) => {
     if (!old) return res.status(404).json({ success: false, message: "Department not found" });
     const upd = pick(req.body);
     Object.keys(upd).forEach((k) => upd[k] === undefined && delete upd[k]);
-    const dept = await Department.findByIdAndUpdate(req.params.id, upd, { new: true, runValidators: true });
+    const dept = await Department.findByIdAndUpdate(req.params.id, upd, { returnDocument: "after", runValidators: true });
     if (upd.name && upd.name !== old.name) {
       await Promise.all([Course, Faculty, Student].map((M) => M.updateMany({ department: old.name }, { department: dept.name })));
     }

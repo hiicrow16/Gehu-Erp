@@ -47,7 +47,7 @@ router.put("/:id", protect, authorize("admin"), async (req, res) => {
     const note = await CheatNote.findByIdAndUpdate(
       req.params.id,
       { title: v.title, content: v.content },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!note) return res.status(404).json({ success: false, message: "Note not found." });
     res.json({ success: true, note });

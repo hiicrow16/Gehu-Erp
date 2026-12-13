@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en" data-no-api-badge>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HIICROW Truth or Dare</title>
+<meta name="description" content="A live Truth or Dare game for 2 to 6 adults. 18+ only.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="rating" content="adult">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#131117">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23131117'/%3E%3Cpath d='M16 26S6 20 6 12.5C6 9 8.500 7 11 7c2.200 0 4 1.300 5 3 1-1.700 2.800-3 5-3 2.500 0 5 2 5 5.500C26 20 16 26 16 26z' fill='%23f0568f'/%3E%3C/svg%3E">
+<link rel="preload" href="/fonts/newsreader-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/truth-or-dare.css">
+</head>
+<body>
+<div class="sky" aria-hidden="true"><i></i><i></i><i></i></div>
+<div id="app"><p class="boot">Loading the game…</p></div>
+<div id="float" aria-hidden="true"></div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<div id="say" class="sr" aria-live="assertive"></div>
+<noscript><p class="boot">This game needs JavaScript to run.</p></noscript>
+<script src="/config.js"></script>
+<script src="/vendor/socket.io.min.js"></script>
+<script src="/truth-or-dare-art.js"></script>
+<script src="/truth-or-dare.js"></script>
+</body>
+</html>

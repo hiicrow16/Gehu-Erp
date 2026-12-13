@@ -47,7 +47,7 @@ router.put("/:id", protect, authorize("admin", "faculty"), async (req, res) => {
     const own = await Notice.findOne({ _id: req.params.id, postedBy: req.user.id });
     if (!own || audience === "public") return res.status(403).json({ success: false, message: "You can only edit your own notices" });
   }
-  const notice = await Notice.findByIdAndUpdate(req.params.id, { title, content, audience }, { new: true });
+  const notice = await Notice.findByIdAndUpdate(req.params.id, { title, content, audience }, { returnDocument: "after" });
   if (!notice) return res.status(404).json({ success: false, message: "Notice not found" });
   res.json({ success: true, notice });
 });

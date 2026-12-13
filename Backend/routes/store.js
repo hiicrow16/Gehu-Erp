@@ -115,7 +115,7 @@ async function cancelOrder(id, { by, reason, allowedFrom }) {
       $set: { status: "Cancelled", cancelledBy: by, cancelReason: reason, cancelledAt: now },
       $push: { statusHistory: { status: "Cancelled", at: now, by, note: reason } },
     },
-    { new: false }
+    { returnDocument: "before" }
   );
   if (!prev) return null;
   const after = {};
@@ -821,7 +821,7 @@ router.put("/settings", ...admin, async (req, res) => {
       set.studentDiscount = { enabled: sd.enabled === true || sd.enabled === "true", percent, maxDiscount: Math.round(max) };
     }
     await catalog.getSettings();
-    const s = await StoreSettings.findOneAndUpdate({ key: "main" }, { $set: set }, { new: true });
+    const s = await StoreSettings.findOneAndUpdate({ key: "main" }, { $set: set }, { returnDocument: "after" });
     res.json({ success: true, settings: adminSettings(s) });
   } catch (err) {
     console.error(err);
