@@ -90,7 +90,20 @@ Every suite ran against a **throwaway copy** of the portal: its own database (`g
 | EMS Phase 8 security sweep by direct API calls: cookie HttpOnly + SameSite=Strict + Path=/ems; 41 routes answer 401 with no session; 11 changes refused without (or with a wrong) CSRF token and nothing changed; an EMT refused on 34 privileged calls and nothing changed; operator injection on login, odd ids, regex and query operators, objects in form fields; mass assignment (report status/author/ref, announcement author, asset status/audit, integration state); no-store/noindex headers; no CORS for other sites; health check; backup refused to command | emssec | 23/23 |
 | **Full re-run, 17 Dec 2026** (each suite on a fresh test stack): EMS 136, 96, 94, 102, 55, 19, 39, 74, 23 (API) and 36, 26, 30, 27, 24, 26 (pages); college asgapi 71, authapi 41; Truth or Dare todapi10 198; fitness: all 21 suites (fitapi 107 on its own run; one timing blip in the batch). Test fixes, not app bugs: emsui3 waited for the SOP page before it had reloaded; todapi10's foreign-site check sent no Origin because Node's built-in WebSocket drops custom headers; it now checks with real headers (foreign site 403/400, own site 200/101). Out of date and not counted: todapi (expects the first 30-card deck; the deck now has 1,245) and todui (looks for a "My card packs" link that the committed Truth or Dare page no longer has) | all | passing |
 
+| FiveM bridge (`fivemapi`), the real `phmc_ems_bridge` Lua in Lua 5.4 on simulated QBCore and Qbox servers: framework detection, signing (unsigned, wrong key, unknown server, old time, replay, changed body, wrong endpoint, browser session), link codes, duty conditions, MODE A/B, disconnect/reconnect, logout and character switch, job change, in-game commands, monitor, missed heartbeats closed at last seen, resource restart, grade sync, require FiveM | not run on a real FiveM server | 120/120 pass |
+| Discord bot (`emsbot`), against a stand-in Discord gateway: connect, intents, 12 slash commands, rank changes from Discord (off, authorised, echo, unauthorised, bot's own, unknown → approve, no audit → reject, two roles, admin roles), website → Discord echo, Members Intent off | not run against the real gateway | 61/61 pass |
+| FiveM / sync / Discord pages (`emsui8`), headless Chrome on desktop and phone with the real Lua bridge running | | 36/36 pass |
+| Lua SHA-256 / HMAC against Node (`luacrypto`) | | 250/250 pass |
+| **Full re-run, 18 Dec 2026**: emsapi1 136, emsapi2 96, emsapi3 94, emsapi4 102, emsapi5 55, emssec 23, emsapi7 74, emsapi5d 19, emsapi6 39, emsui1 36, emsui2 26, emsui3 30, emsui4 27, emsui5 24, emsui7 26; college asgapi 71, authapi 41; todapi10 198; fitapi 107 | test stack now blanks real Discord/Google keys from `.env.local` | all pass |
+
 ## Bugs the tests found and that were fixed
+
+- Discord bot: a person re-adding a rank role the bot had just removed was ignored as the bot's own change (echo check now matches only roles the bot added).
+- Discord bot: with the Server Members Intent off, the fallback worked but the warning explaining it was lost.
+- FiveM heartbeat overwrote the server name typed on EMS Command with the game's Config.ServerName.
+- Stop reasons listed every in-game condition after a disconnect; now just "not connected".
+- The bell showed a red "0" (CSS overrode `hidden`).
+- The test stack read the real `DISCORD_BOT_TOKEN` from `Backend/.env.local`, so two "no token" suites failed and made a few check calls to Discord with fake server IDs; the stack now blanks real keys.
 
 - EMS (Phase 7): command staff could change the **Director's** profile photo: a rank check wasn't awaited, so it always passed. Fixed and covered by emsapi7 and emssec.
 - EMS (Phase 7): pressing Submit on a new report with a missing field quietly saved a draft, so the next save made a second one. Now nothing is created until it passes.
