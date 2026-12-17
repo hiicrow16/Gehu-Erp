@@ -122,7 +122,7 @@ router.put("/fivem/settings", A.can("int.fivem"), wrap(async (req, res) => {
   }
   if (set["fivem.gradeSync"]) need(Object.keys(set["fivem.gradeMap"] || s.gradeMap || {}).length, "Map at least one rank to a job grade before switching grade sync on.");
   need(Object.keys(set).length, "Nothing to change.");
-  await Setting.updateOne({ _id: "main" }, { $set: set }); A.settings.clear();
+  await require("../../lib/ems/config").save(req, set, "fivem");
   const after = await E.cfg();
   // rules changed: bring everyone's counting in line now
   const users = new Set([...(await Duty.distinct("user", { open: true })), ...(await Connection.distinct("user", { open: true, user: { $ne: null } }))].map(String));

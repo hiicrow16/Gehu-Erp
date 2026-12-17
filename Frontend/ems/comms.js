@@ -48,6 +48,9 @@
       if (n.urgent) { lastEmergency = 0; emergency(); }
       if (n.kind === "announcement" && location.pathname === "/ems/announcements") E.route();
     });
+    E.sock.on("config", function (c) { // an admin changed settings: pick up module switches and names without a reload
+      E.loadMe().then(function () { if (c && c.area === "modules") E.route(); });
+    });
     E.sock.on("connect_error", function () { /* sleeping backend or signed out: Socket.IO retries; the API stays the source of truth */ });
   }
   function emergency(force) {

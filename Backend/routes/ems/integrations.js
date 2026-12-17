@@ -50,7 +50,7 @@ router.put("/integrations/google", wrap(async (req, res) => {
   need(Object.keys(set).length, "Nothing to change.");
   if (set["google.sheetCheck"] === null) set["google.sheetsEnabled"] = false;
   if (set["google.driveCheck"] === null) set["google.driveEnabled"] = false;
-  await Setting.updateOne({ _id: "main" }, { $set: set }); A.settings.clear();
+  await require("../../lib/ems/config").save(req, set, "google");
   const after = await G.status(), slim = (s) => ({ spreadsheetId: s.sheets.spreadsheetId, sheets: s.sheets.enabled, daily: s.sheets.daily, folderId: s.drive.folderId, drive: s.drive.enabled, weekly: s.drive.weekly });
   await A.audit(req, "integration.google", { type: "settings", id: "google", label: "Google" }, slim(before), slim(after));
   res.json({ success: true, google: after });

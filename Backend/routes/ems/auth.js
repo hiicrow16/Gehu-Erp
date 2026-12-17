@@ -84,7 +84,7 @@ router.post("/auth/logout", A.signedIn, wrap(async (req, res) => {
 // who am I: profile, rank, permissions, the CSRF token for this session, and the hospital identity
 router.get("/auth/me", A.signedIn, wrap(async (req, res) => {
   const s = await A.settings();
-  res.json({ success: true, csrf: req.ems.session.csrf, me: { ...V.member(req.ems.user, req.ems.rank, true), isDirector: !!req.ems.user.isDirector, perms: [...req.ems.perms].sort() }, hospital: V.publicSettings(s) });
+  res.json({ success: true, csrf: req.ems.session.csrf, me: { ...V.member(req.ems.user, req.ems.rank, true), isDirector: !!req.ems.user.isDirector, perms: [...req.ems.perms].sort() }, hospital: V.publicSettings(s), modules: require("../../lib/ems/config").modState(s), modulePages: Object.fromEntries(require("../../lib/ems/config").MODULES.map((m) => [m.key, m.pages])) });
 }));
 
 /* ---------- passwords ---------- */

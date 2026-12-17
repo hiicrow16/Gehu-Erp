@@ -14,6 +14,7 @@ router.use((req, res, next) => {
 router.get("/health", (req, res) => res.json({ success: true, service: "ems", status: "ok" }));
 router.get("/settings/public", A.wrap(async (req, res) => res.json({ success: true, hospital: V.publicSettings(await A.settings()) })));
 
+router.use(require("../../lib/ems/config").guard); // a switched-off module refuses its API (data kept)
 router.use("/", require("./hr").pub); // the public application form (no sign-in)
 router.use("/", require("./files").pub); // logos are public; profile photos check the session themselves
 router.use("/", require("./auth")); // login, setup, reset links: some routes are public, the rest check sign-in themselves
@@ -31,6 +32,7 @@ router.use("/", require("./integrations"));
 router.use("/", require("./fivem")); // FiveM monitor, game servers, character links, sync approvals
 router.use("/", require("./files"));
 router.use("/", require("./records"));
+router.use("/", require("./control")); // control centre: modules, settings history, HR rules
 router.use("/", require("./settings"));
 
 // the audit log: read only, for those allowed to see it

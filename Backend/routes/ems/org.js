@@ -108,14 +108,14 @@ router.delete("/slots/:id", A.can("personnel.departments"), wrap(async (req, res
 }));
 
 /* ---------- the roster as a sheet: rank blocks of call-sign positions, like the department's Google Sheet ---------- */
-const SHEET_SPECS = [["FTP", ["FTP"]], ["Food Safety", ["Food Safety"]], ["MODD", ["MODD"]], ["Forensic", ["Forensic"]], ["Surgeon", ["Surgeon"]], ["Therapist", ["Therapist"]],
-  ["Ground", ["Find & Save: Ground"]], ["Water", ["Find & Save: Water"]], ["Bike", ["Find & Save: Bike"]], ["Air", ["Find & Save: Air"]], ["CID", ["CID"]]];
+// the sheet's tick columns are the specialisation list from the HR rules ("Find & Save: Ground" shows as "Ground")
+const sheetSpecs = (s) => require("../../lib/ems/config").hrRules(s).specialisations.map((n) => [n.replace(/^Find & Save:\s*/i, ""), [n]]);
 const sheetStatus = (u) => (!u ? "Vacant" : u.status === "On Leave" ? "LOA" : u.status);
 async function rosterSheet(req) {
   const [slots, ranks, users] = await Promise.all([Slot.find().lean(), Rank.find().lean(), User.find({ archived: false }).lean()]);
   const byRank = Object.fromEntries(ranks.map((r) => [String(r._id), r])), byUser = Object.fromEntries(users.map((u) => [String(u._id), u]));
   const tz = (await A.settings()).timezone, day = (d) => (d ? new Date(d).toLocaleDateString("en-GB", { timeZone: tz, day: "2-digit", month: "short", year: "numeric" }) : "");
-  const showDiscord = A.has(req, "personnel.edit");
+  const showDiscord = A.has(req, "personnel.edit"), SHEET_SPECS = sheetSpecs(await A.settings());
   const known = new Set(SHEET_SPECS.flatMap((x) => x[1]));
   const row = (callSign, rank, u) => ({
     callSign, rank: rank ? rank.name : "", rankOrder: rank ? rank.order : 999, status: sheetStatus(u),

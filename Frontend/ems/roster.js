@@ -58,7 +58,7 @@
               r.specs.map(function (t) { return '<td class="tick">' + (t ? "✓" : "") + "</td>"; }).join("") + (d.showDiscord ? '<td class="mono small">' + esc(m ? m.discordId : "") + "</td>" : "") + "</tr>";
           }).join("");
       }).join("");
-      return '<div class="page-head"><div><h1>Roster sheet</h1><p class="sub">' + c.active + " active · " + c.vacant + " vacant · " + c.leave + " on leave · " + c.positions + ' positions</p></div><div class="row"><a class="btn" href="/ems/roster">List view</a>' +
+      return '<div class="page-head"><div><h1>Roster sheet</h1><p class="sub">' + c.active + " active · " + c.vacant + " vacant · " + c.leave + " on leave · " + c.positions + (c.positions === 1 ? " position" : " positions") + '</p></div><div class="row"><a class="btn" href="/ems/roster">List view</a>' +
         (canX ? '<a class="btn pri" download href="/ems/api/v1/roster/sheet.xlsx">Download Excel</a>' : "") + '<a class="btn" href="/ems/roster/positions">Positions</a></div></div>' +
         (d.sections.length ? '<div class="tbl-wrap"><table class="tbl sheet"><thead><tr>' + heads.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "</tr></thead><tbody>" + body + "</tbody></table></div>" :
           E.empty("No positions yet", "Add call-sign positions (Roster → Positions) or import your roster sheet, and they'll show here in rank blocks.", '<a class="btn pri" href="/ems/roster/positions">Positions</a>'));

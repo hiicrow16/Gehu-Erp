@@ -80,6 +80,7 @@ const GROUPS = [
     ["sys.ranks", "Manage ranks and the hierarchy"],
     ["sys.branding", "Change hospital branding"],
     ["sys.settings", "Configure system settings"],
+    ["sys.modules", "Switch modules on and off"],
     ["sys.security", "Manage security (sessions, lockouts)"],
     ["sys.audit", "View the audit log"],
   ]],

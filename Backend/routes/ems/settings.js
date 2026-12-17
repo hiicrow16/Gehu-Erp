@@ -39,8 +39,8 @@ router.put("/settings", wrap(async (req, res) => {
   }
   need(Object.keys(set).length, "Nothing to change.");
   const before = s.toObject();
-  await Setting.updateOne({ _id: "main" }, { $set: set });
-  A.settings.clear();
+  const area = Object.keys(set).some((k) => k.startsWith("branding") || k.startsWith("hospital")) ? "branding" : set["duty.maxHours"] ? "duty" : Object.keys(set).some((k) => k.startsWith("security")) ? "security" : "system";
+  await require("../../lib/ems/config").save(req, set, area);
   const after = await A.settings(true);
   const pick = (o) => Object.fromEntries(Object.keys(set).map((k) => [k, k.split(".").reduce((x, p) => (x ? x[p] : undefined), o)]));
   await A.audit(req, set["branding.primary"] || set["hospital.name"] || Object.keys(set).some((k) => k.startsWith("branding") || k.startsWith("hospital")) ? "settings.branding" : set["duty.maxHours"] ? "settings.duty" : "settings.system", { type: "settings", id: "main", label: "EMS settings" }, pick(before), pick(after));

@@ -172,4 +172,5 @@ Each phase adds code. No existing collection is renamed or rewritten.
 3. **Control centre overview** at `/ems/admin`: modules, integration health, recent config changes.
 4. **HR rules editable:** appeal window, strike guide text, promotion scorecard, specialisation list.
 
-Later phases follow the prompt's order and are not started.
+Status: **Tested** (`emsctl` 53/53 API checks, `emsui9` 19/19 page checks in Chrome, all earlier suites re-run).
+Production verified once you try it on hiicrow.site. Later phases follow the prompt's order and are not started.

@@ -73,7 +73,7 @@ router.put("/training/settings", A.can("training.edit"), wrap(async (req, res) =
     need(items.length >= 2 && items.length <= 30, `${k === "checklist" ? "Checklist" : "Evaluation criteria"}: 2 to 30 items.`); set["training." + k] = items;
   }
   need(Object.keys(set).length, "Nothing to change.");
-  await Setting.updateOne({ _id: "main" }, { $set: set }); A.settings.clear();
+  await require("../../lib/ems/config").save(req, set, "training");
   await A.audit(req, "training.settings", { type: "settings", id: "training", label: "Training lists" }, before, await lists(), "New files use these; existing files keep theirs.");
   res.json({ success: true, ...(await lists()) });
 }));

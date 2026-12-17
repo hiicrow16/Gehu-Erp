@@ -252,6 +252,28 @@ the FiveM monitor, the Discord bot's slash commands and rank roles changed in Di
 approvals are described in **[ems-fivem.md](ems-fivem.md)**. The game-side install guide is
 `fivem/phmc_ems_bridge/README.md`. The FiveM parts are **pending** until tested on the real game server.
 
+## Control centre (master plan Phase 1)
+
+`/ems/admin/control`. You need "Configure system settings", "Switch modules on and off" or "View the audit log" to open it.
+
+- **Overview:** website and database health, Discord / FiveM / Google status (with "pending" when the server has no
+  token or key), modules, the latest settings changes, and the short list of things that need the server rather
+  than this panel (tokens, keys, the FiveM resource's own `config.lua` basics, new code).
+- **Settings history:** every settings change from every admin page (branding, system, security, duty, Discord,
+  FiveM, Google, recruitment, training lists, HR rules, modules) is saved as a numbered version: settings, before →
+  after, who, reason, when, and whether it has been applied. FiveM rule changes show "waiting" until each game
+  server has sent a heartbeat after the change (that's when it picks the new rules up).
+  - **Restore** puts back what one version replaced. It's refused if any of those settings changed again later
+    (restore the later version first), so a rollback never overwrites a newer change. A restore never switches
+    Discord, Google or "Require FiveM connection" back on; those need a passing check on their own page.
+    Restores are saved as new versions and audited.
+- **Modules:** Recruitment, Leave, Promotions, Discipline, Field training, Calendar, Shifts, Reports, Fleet &
+  equipment, Analytics. Off hides the pages (nav and direct links) and the server refuses the API; the data is kept.
+  Analytics needs Reports. Open pages update live when a module is switched.
+- **HR rules:** appeal window, the strike guidance text and its SOP section, the promotion scorecard and the
+  specialisation list (also the roster sheet's tick columns). They were fixed in code before; the defaults are the
+  old values.
+
 ## Render free plan: what to expect
 
 - The backend sleeps after ~15 minutes without visitors; the first visit after that waits ~30–60 seconds while it wakes. EMS pages keep retrying quietly and the live connection reconnects by itself.

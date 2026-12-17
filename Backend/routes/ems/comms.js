@@ -177,7 +177,7 @@ router.put("/integrations/discord", A.can("int.discord"), wrap(async (req, res) 
   need(Object.keys(set).length, "Nothing to change.");
   if (ids) set["discord.lastCheck"] = null; // IDs changed: check again before trusting them
   if (set["discord.servers"]) set["discord.servers"] = set["discord.servers"].map(discord.normServer);
-  await Setting.updateOne({ _id: "main" }, { $set: set }); A.settings.clear();
+  await require("../../lib/ems/config").save(req, set, "discord");
   const after = await audited(req, before);
   await refresh(req, set["discord.commands"] !== undefined || ids);
   res.json({ success: true, discord: after });
@@ -207,7 +207,7 @@ router.post("/integrations/discord/servers", A.can("int.discord"), wrap(async (r
   const guildId = snow(b.guildId, "Server ID"); need(guildId, "Paste the server ID.");
   need(!c.servers.some((x) => x.guildId === guildId), "That server is already added.", 409);
   const sv = discord.normServer({ name: str(b.name, 60), guildId });
-  await discord.saveServers([...c.servers, sv], { "discord.lastCheck": null });
+  await discord.saveServers([...c.servers, sv], { "discord.lastCheck": null }, req);
   await audited(req, before);
   res.status(201).json({ success: true, server: sv, discord: await discord.status() });
 }));
@@ -226,7 +226,7 @@ router.put("/integrations/discord/servers/:sid", A.can("int.discord"), wrap(asyn
     sv.channels = next; accessChanged = true;
   }
   if (ids) sv.lastCheck = null;
-  await discord.saveServers(c.servers, ids ? { "discord.lastCheck": null } : {});
+  await discord.saveServers(c.servers, ids ? { "discord.lastCheck": null } : {}, req);
   await audited(req, before, "Discord server " + discord.label(sv));
   await refresh(req, b.commands !== undefined || ids);
   // new IDs while Discord is on: check them straight away (sending carries on for what already worked)
@@ -240,7 +240,7 @@ router.delete("/integrations/discord/servers/:sid", A.can("int.discord"), wrap(a
   const before = await discord.status(), c = await discord.cfg(), sv = findServer(c, req.params.sid);
   if (c.appId && sv.guildId && discord.token()) await discord.call("PUT", `/applications/${c.appId}/guilds/${sv.guildId}/commands`, []).catch(() => {}); // its slash commands go too
   const rest = c.servers.filter((x) => x !== sv);
-  await discord.saveServers(rest, rest.some((x) => x.enabled && x.guildId) ? {} : { "discord.lastCheck": null });
+  await discord.saveServers(rest, rest.some((x) => x.enabled && x.guildId) ? {} : { "discord.lastCheck": null }, req);
   await audited(req, before, "Discord server " + discord.label(sv));
   await refresh(req, false);
   res.json({ success: true, discord: await discord.status() });

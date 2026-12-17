@@ -3,6 +3,15 @@
 // (§23, §24). Everything is audited.
 const express = require("express");
 const router = express.Router();
+// the HR rules come from settings (defaults = the old fixed values)
+router.use(async (req, res, next) => {
+  try {
+    const R = CFG.hrRules(await A.settings());
+    APPEAL_DAYS = R.appealDays; SCORECARD = R.scorecard;
+    GUIDE = Object.fromEntries([1, 2, 3].map((n) => [n, `SOP ${R.strikeSection}: ${R.strikeGuide[n]}`]));
+    next();
+  } catch (e) { next(e); }
+});
 const pub = express.Router();
 const { User, Rank, Setting, Session, next: counter } = require("../../models/ems/core");
 const { Slot, Duty } = require("../../models/ems/ops");
@@ -16,6 +25,7 @@ const captcha = require("../../lib/captcha");
 const { rateLimit } = require("../../lib/rateLimit");
 const N = require("../../lib/ems/notify");
 const discord = require("../../lib/ems/discord");
+const CFG = require("../../lib/ems/config");
 const { need, wrap, str, OID } = A;
 const iso = (d) => (d ? new Date(d).toISOString() : null);
 const person = (u) => (u && u.fullName ? { id: String(u._id), fullName: u.fullName, emsId: u.emsId, callSign: u.callSign || "" } : null);
@@ -36,7 +46,7 @@ router.get("/members/pick", wrap(async (req, res) => {
 }));
 
 /* ======================= recruitment ======================= */
-const recruitment = (s) => ({ open: !!(s.recruitment && s.recruitment.open), intro: (s.recruitment && s.recruitment.intro) || "" });
+const recruitment = (s) => ({ open: !!(s.recruitment && s.recruitment.open) && !(s.modules && s.modules.recruitment === false), intro: (s.recruitment && s.recruitment.intro) || "" });
 pub.get("/apply", wrap(async (req, res) => {
   const s = await A.settings(), r = recruitment(s);
   res.json({ success: true, ...r, hospital: V.publicSettings(s), captcha: r.open ? captcha.make() : null });
@@ -81,7 +91,7 @@ router.put("/recruitment/settings", A.can("hr.applications"), wrap(async (req, r
   const b = req.body || {}, before = recruitment(await A.settings()), set = {};
   if (b.open !== undefined) set["recruitment.open"] = !!b.open;
   if (b.intro !== undefined) set["recruitment.intro"] = str(b.intro, 1500);
-  await Setting.updateOne({ _id: "main" }, { $set: set }); A.settings.clear();
+  await CFG.save(req, set, "recruitment");
   const after = recruitment(await A.settings());
   await A.audit(req, "recruitment.settings", { type: "settings", id: "recruitment", label: "Recruitment" }, before, after);
   res.json({ success: true, ...after });
@@ -203,7 +213,7 @@ router.post("/leave/:id/cancel", wrap(async (req, res) => {
 }));
 
 /* ======================= promotions (§20, Appendix F) ======================= */
-const SCORECARD = ["Clinical competence within current scope of practice", "Radio and CAD discipline", "Documentation quality (PCR standards)", "Professionalism with patients and colleagues", "Leadership: running a scene and assigning roles (supervisory ranks)"];
+let SCORECARD = CFG.HR_DEFAULTS.scorecard; // set from the HR rules (Admin → Control centre → HR rules) on each request
 const keyOf = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
 async function checksFor(u) {
   const since = u.lastPromotedAt || u.joinedAt || u.createdAt, now = new Date(), from = new Date(now - 28 * 864e5);
@@ -296,7 +306,7 @@ router.post("/promotions/:id/withdraw", wrap(async (req, res) => {
 }));
 
 /* ======================= discipline (§23, §24), private ======================= */
-const APPEAL_DAYS = 14;
+let APPEAL_DAYS = CFG.HR_DEFAULTS.appealDays;
 const effective = (d) => (d.status === "Active" && d.expiresAt && d.expiresAt <= new Date() ? "Expired" : d.status);
 const discView = (d, me) => ({
   id: String(d._id), member: person(d.member), kind: d.kind, points: d.points, reason: d.reason, incidentAt: iso(d.incidentAt), expiresAt: iso(d.expiresAt), issuedBy: d.issuedByName, createdAt: iso(d.createdAt),
@@ -304,7 +314,7 @@ const discView = (d, me) => ({
   canAppeal: !!me && String(d.member._id || d.member) === String(me) && effective(d) === "Active" && !(d.appeal && d.appeal.status) && Date.now() - d.createdAt < APPEAL_DAYS * 864e5,
 });
 const strikePoints = async (memberId) => (await Discipline.find({ member: memberId, status: "Active", points: { $gt: 0 } }).lean()).filter((d) => !d.expiresAt || d.expiresAt > new Date()).reduce((n, d) => n + d.points, 0);
-const GUIDE = { 1: "SOP §23: 1 strike — suspension of current position.", 2: "SOP §23: 2 strikes — suspension or demotion.", 3: "SOP §23: 3 strikes — removal from the department." };
+let GUIDE = {};
 router.get("/discipline/me", wrap(async (req, res) => {
   const list = await Discipline.find({ member: req.ems.user._id }).sort({ createdAt: -1 }).populate("member", "fullName emsId callSign");
   res.json({ success: true, items: list.map((d) => discView(d, req.ems.user._id)), points: await strikePoints(req.ems.user._id), appealDays: APPEAL_DAYS });

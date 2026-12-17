@@ -184,6 +184,8 @@ const settingSchema = new Schema({
   duty: {
     maxHours: { type: Number, default: 12, min: 2, max: 24 }, // a session left open longer is closed at this length
   },
+  modules: { type: Schema.Types.Mixed, default: {} }, // { recruitment: false, … }: switched-off modules (lib/ems/config.js MODULES)
+  hr: { type: Schema.Types.Mixed, default: {} }, // HR rules: appealDays, strikeGuide, scorecard, specialisations (defaults in lib/ems/config.js)
   extra: { type: Schema.Types.Mixed, default: {} }, // later phases keep their own settings here
 }, { timestamps: true, collection: "emsSettings", minimize: false });
 const Setting = mongoose.models.EmsSetting || mongoose.model("EmsSetting", settingSchema);

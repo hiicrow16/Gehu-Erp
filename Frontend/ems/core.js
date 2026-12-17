@@ -140,6 +140,11 @@
   E.page = function (re, view, o) { E.pages.push({ re: re, view: view, o: o || {} }); };
   // nav: { group, href, label, icon, show() }
   E.navItem = function (n) { E.nav.push(n); };
+  // a module switched off in the control centre: its pages are hidden (the server refuses its API too)
+  E.modOff = function (path) {
+    var mp = E.modulePages || {}, mods = E.modules || {};
+    return Object.keys(mp).filter(function (k) { return mods[k] === false && mp[k].some(function (p) { return path === p || path.indexOf(p + "/") === 0; }); })[0] || null;
+  };
   E.go = function (path, replace) { if (replace) history.replaceState({}, "", path); else history.pushState({}, "", path); route(); };
   var cleanup = [];
   E.onLeave = function (fn) { cleanup.push(fn); };
@@ -167,6 +172,7 @@
     if (o.public && o.signedOutOnly && E.me) return E.go("/ems/dashboard", true);
     var perms = o.perms || (o.perm ? [o.perm] : null);
     if (perms && !E.canAny.apply(null, perms)) return shell(o.title || "No access", '<div class="card">' + E.empty("You don't have access to this page", "Ask command staff if you think you should.") + "</div>", o);
+    if (!o.public && E.modOff(path)) return shell(o.title || "Switched off", '<div class="card">' + E.empty("This module is switched off", "Its records are kept. " + (E.can("sys.modules") ? "You can switch it on in the control centre." : "Ask a Director if you need it."), E.can("sys.modules") ? '<a class="btn pri" href="/ems/admin/control">Control centre</a>' : "") + "</div>", o);
     var out = hit.p.view.apply(null, hit.m.slice(1));
     var draw = function (html) {
       if (o.public) { $("#app").className = ""; $("#app").innerHTML = html; } else shell(o.title, html, o);
@@ -186,7 +192,7 @@
   E.brandHtml = brandHtml;
   function navHtml(active) {
     var groups = [], by = {};
-    E.nav.forEach(function (n) { if (n.show && !n.show()) return; if (!by[n.group]) { by[n.group] = []; groups.push(n.group); } by[n.group].push(n); });
+    E.nav.forEach(function (n) { if (n.show && !n.show()) return; if (E.modOff(n.href)) return; if (!by[n.group]) { by[n.group] = []; groups.push(n.group); } by[n.group].push(n); });
     var ORDER = ["", "Duty", "Department", "Training", "HR", "Communication", "Operations", "Administration"];
     groups.sort(function (a, b) { var x = ORDER.indexOf(a), y = ORDER.indexOf(b); return (x < 0 ? 50 : x) - (y < 0 ? 50 : y); });
     return groups.map(function (g) {
@@ -259,7 +265,7 @@
   };
   E.loadMe = function () {
     return E.api("GET", "/auth/me", undefined, { quiet: true }).then(function (d) {
-      if (d.success) { E.me = d.me; E.csrf = d.csrf; E.hospital = d.hospital; }
+      if (d.success) { E.me = d.me; E.csrf = d.csrf; E.hospital = d.hospital; E.modules = d.modules || {}; E.modulePages = d.modulePages || {}; }
       else E.me = null;
       return d;
     });

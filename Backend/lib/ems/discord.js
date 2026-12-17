@@ -54,7 +54,11 @@ function serversOf(c) {
 }
 const cfg = async () => { const c = (await A.settings()).discord || {}; return { ...c, servers: serversOf(c) }; };
 const live = (c) => (c.servers || []).filter((sv) => sv.enabled && sv.guildId);
-async function saveServers(list, extra = {}) { await Setting.updateOne({ _id: "main" }, { $set: { "discord.servers": list.map(normServer), ...extra } }); A.settings.clear(); }
+async function saveServers(list, extra = {}, req) { // with req: an admin change, recorded in settings history
+  const set = { "discord.servers": list.map(normServer), ...extra };
+  if (req) return void (await require("./config").save(req, set, "discord"));
+  await Setting.updateOne({ _id: "main" }, { $set: set }); A.settings.clear();
+}
 const serverByGuild = (c, g) => live(c).find((sv) => sv.guildId === String(g));
 
 class DiscordError extends Error { constructor(msg, status) { super(msg); this.status = status; } }
