@@ -46,8 +46,12 @@ async function check(req) {
   const c = await cfg(), out = { ok: false, at: new Date(), bot: "", guild: "", error: "" };
   try {
     const me = await call("GET", "/users/@me"); out.bot = me.username ? `${me.username}${me.discriminator && me.discriminator !== "0" ? "#" + me.discriminator : ""}` : "bot";
-    if (c.guildId) { const g = await call("GET", `/guilds/${c.guildId}`); out.guild = g.name || ""; }
-    for (const [k, id] of Object.entries({ announce: c.announceChannel, emergency: c.emergencyChannel, log: c.logChannel })) if (id) { const ch = await call("GET", `/channels/${id}`); if (c.guildId && ch.guild_id && ch.guild_id !== c.guildId) throw new DiscordError(`The ${k} channel is in a different Discord server.`, 400); }
+    const who = `The bot "${out.bot}"`;
+    if (c.guildId) {
+      let g; try { g = await call("GET", `/guilds/${c.guildId}`); } catch (e) { if (e.status === 404 || e.status === 403) throw new DiscordError(`${who} isn't in server ${c.guildId}. Invite this bot to that server, or check the server ID (and that the token on the server is the right bot's).`, e.status); throw e; }
+      out.guild = g.name || "";
+    }
+    for (const [k, id] of Object.entries({ announce: c.announceChannel, emergency: c.emergencyChannel, log: c.logChannel })) if (id) { let ch; try { ch = await call("GET", `/channels/${id}`); } catch (e) { if (e.status === 404 || e.status === 403) throw new DiscordError(`${who} cannot see the ${k === "announce" ? "announcements" : k} channel ${id}${out.guild ? " in " + out.guild : ""}. Check the channel ID, and that the bot can view that channel.`, e.status); throw e; } if (c.guildId && ch.guild_id && ch.guild_id !== c.guildId) throw new DiscordError(`The ${k} channel is in a different Discord server.`, 400); }
     out.ok = true;
   } catch (e) { out.error = e.message; }
   await Setting.updateOne({ _id: "main" }, { $set: { "discord.lastCheck": out } }); A.settings.clear();
