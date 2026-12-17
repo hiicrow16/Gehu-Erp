@@ -95,3 +95,13 @@ a:hover>.pm-roll>span,a:focus-visible>.pm-roll>span,button:hover>.pm-roll>span{t
 .campus-hl:hover::after,.campus-hl:focus-visible::after{transform:scaleX(1)}
 .primary a[aria-current="page"]::after{transform:scaleX(1)}
 .site-header.solid .primary a[aria-current="page"],.site-header.menu-open .primary a[aria-current="page"]{color:var(--accent)}
+
+/* Hiicrow Fitness on the home page (index.html #fitness) */
+.fit-points{list-style:none;margin:8px 0 28px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.fit-points li{border-top:2px solid #ff5b14;padding-top:14px}
+.fit-points b{display:block;font-size:1.05rem;margin-bottom:6px}
+.fit-points span{opacity:.8;line-height:1.55}
+@media (max-width:760px){.fit-points{grid-template-columns:1fr}}
+/* keep each menu item on one line (the menu gained "Fitness") */
+.primary a{white-space:nowrap}
+@media (min-width:1001px) and (max-width:1240px){.primary{gap:clamp(10px,1.2vw,18px);font-size:.84rem}}

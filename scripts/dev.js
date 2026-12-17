@@ -28,12 +28,15 @@ function startFrontend() {
     let rel;
     try { rel = decodeURIComponent(new URL(req.url, "http://x").pathname); } catch (e) { res.writeHead(400); return res.end("Bad request"); }
     // The same two rules as netlify.toml: /special/api/* goes to the backend, other /special/* pages get an empty shell
-    if (rel.startsWith("/special/api/")) {
-      const up = http.request({ host: "127.0.0.1", port: Number(process.env.BACKEND_PORT) || 5000, method: req.method, headers: req.headers, path: req.url.replace("/special/api/", "/api/special/") }, (r) => { res.writeHead(r.statusCode, r.headers); r.pipe(res); });
+    if (rel.startsWith("/special/api/") || rel.startsWith("/ems/api/v1/")) { // EMS (docs/ems.md) is passed on the same way
+      const to = rel.startsWith("/ems/") ? req.url.replace("/ems/api/v1/", "/api/ems/v1/") : req.url.replace("/special/api/", "/api/special/");
+      const up = http.request({ host: "127.0.0.1", port: Number(process.env.BACKEND_PORT) || 5000, method: req.method, headers: req.headers, path: to }, (r) => { res.writeHead(r.statusCode, r.headers); r.pipe(res); });
       up.on("error", () => { if (!res.headersSent) res.writeHead(502, { "Content-Type": "application/json" }); res.end('{"success":false,"message":"Backend is not running"}'); });
       return void req.pipe(up);
     }
     if (rel === "/admin/truth-or-dare") rel = "/admin-truth-or-dare.html"; else if (rel.startsWith("/truth-or-dare/")) rel = "/truth-or-dare.html";
+    if (rel === "/fitness" || rel.startsWith("/fitness/")) rel = "/fitness.html";
+    if (rel === "/ems" || (rel.startsWith("/ems/") && !/\.(js|css|png|svg|webp|jpg|ico)$/.test(rel))) rel = "/ems.html";
     if (rel === "/special/manage") rel = "/special-manage.html"; else if (rel.startsWith("/special/")) rel = "/special.html";
     let file = path.normalize(path.join(FRONT, rel));
     if (file !== FRONT && !file.startsWith(FRONT + path.sep)) { res.writeHead(403); return res.end("Forbidden"); } // never leave Frontend/

@@ -1,0 +1,110 @@
+/* Sign-in page (login.html, login.js). Campus photo, glass card, works from 320px phones up. */
+:root{--lg-navy:#0B1B36;--lg-blue:#2563EB;--lg-blue-2:#1D4ED8;--lg-ink:#0F172A;--lg-mut:#5B6B85;--lg-line:rgba(15,23,42,.12);--lg-bad:#B42318;--lg-ok:#15803D}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+body.lg{font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;color:#fff;background:var(--lg-navy);min-height:100svh;-webkit-font-smoothing:antialiased}
+.lg-bg{position:fixed;inset:0;z-index:-1;overflow:hidden}
+.lg-bg img{width:100%;height:100%;object-fit:cover;object-position:35% 60%;transform:scale(1.04);animation:lgDrift 30s ease-in-out infinite alternate}
+.lg-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,rgba(6,16,36,.86) 0%,rgba(8,24,54,.62) 42%,rgba(8,24,54,.38) 70%,rgba(6,16,36,.55) 100%),radial-gradient(1200px 600px at 85% 20%,rgba(37,99,235,.28),transparent 60%)}
+@keyframes lgDrift{to{transform:scale(1.1) translate(-1.5%,-1%)}}
+
+.lg-top{display:flex;justify-content:space-between;align-items:center;padding:18px clamp(16px,4vw,48px)}
+.lg-brand{display:flex;gap:12px;align-items:center;color:#fff;text-decoration:none}
+.lg-brand img{width:40px;height:40px;border-radius:12px;background:#fff;padding:3px}
+.lg-brand b{display:block;font-size:17px;letter-spacing:.01em}.lg-brand small{display:block;font-size:12px;color:#C7D2E5}
+.lg-home{color:#E2E8F0;text-decoration:none;font-size:14px;padding:10px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);backdrop-filter:blur(8px)}
+.lg-home:hover{background:rgba(255,255,255,.14)}
+
+.lg-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,460px);gap:clamp(24px,5vw,80px);align-items:center;padding:clamp(8px,3vh,40px) clamp(16px,4vw,48px) 40px;max-width:1360px;margin:0 auto;min-height:calc(100svh - 80px)}
+
+.lg-hello{max-width:600px;text-shadow:0 2px 18px rgba(0,0,0,.35)}
+.lg-chip{display:inline-flex;align-items:center;gap:8px;margin:0 0 18px;padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);font-size:13px;font-weight:600;letter-spacing:.03em;backdrop-filter:blur(8px);text-shadow:none}
+.lg-chip .dot{width:8px;height:8px;border-radius:50%;background:#4ADE80;box-shadow:0 0 0 4px rgba(74,222,128,.25)}
+.lg-hello h1{font-size:clamp(30px,4.2vw,54px);line-height:1.08;margin:0 0 26px;font-weight:700;letter-spacing:-.02em}
+.lg-feats{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lg-feats li{padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);text-shadow:none}
+.lg-feats b{display:block;font-size:15px;margin-bottom:3px}.lg-feats span{font-size:13px;color:#CBD5E1;line-height:1.4}
+.lg-clock{margin:22px 0 0;font-size:14px;color:#CBD5E1;font-variant-numeric:tabular-nums}
+
+/* the card */
+.lg-card{background:rgba(255,255,255,.93);color:var(--lg-ink);border-radius:24px;padding:28px clamp(20px,3vw,32px) 20px;box-shadow:0 30px 80px -20px rgba(2,8,23,.6),0 0 0 1px rgba(255,255,255,.5) inset;backdrop-filter:blur(18px) saturate(1.3);animation:lgIn .6s cubic-bezier(.2,.8,.2,1) both}
+@supports not (backdrop-filter:blur(1px)){.lg-card{background:#fff}}
+@keyframes lgIn{from{opacity:0;transform:translateY(16px)}}
+.lg-card h2{margin:0 0 4px;font-size:28px;letter-spacing:-.01em;color:var(--lg-navy)}
+.lg-sub{margin:0 0 18px;color:var(--lg-mut);font-size:14px;line-height:1.5}
+
+.lg-roles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:5px;border-radius:14px;background:#EEF2F8;margin-bottom:16px}
+.lg-roles button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border:0;border-radius:10px;background:transparent;color:#41526E;font:600 14px/1 inherit;font-family:inherit;cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
+.lg-roles svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lg-roles button[aria-checked=true]{background:#fff;color:var(--lg-blue-2);box-shadow:0 2px 8px rgba(15,23,42,.12)}
+.lg-roles button:focus-visible,.lg-go:focus-visible,.lg-links button:focus-visible,.lg-back:focus-visible,.lg-new:focus-visible,.lg-eye:focus-visible{outline:3px solid #93C5FD;outline-offset:2px}
+
+.lg-field{display:block;margin-bottom:14px}
+.lg-lab{display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:6px}
+.lg-in{display:flex;align-items:center;gap:10px;min-height:50px;padding:0 14px;border-radius:12px;border:1.5px solid #D5DDEA;background:#fff;transition:border-color .15s,box-shadow .15s}
+.lg-in:focus-within{border-color:var(--lg-blue);box-shadow:0 0 0 4px rgba(37,99,235,.15)}
+.lg-in>svg{flex:none;width:20px;height:20px;fill:none;stroke:#7C8BA5;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lg-in input,.lg-in textarea{flex:1;min-width:0;border:0;outline:0;background:transparent;font:16px/1.4 inherit;font-family:inherit;color:var(--lg-ink);padding:12px 0}
+.lg-in textarea{resize:vertical}
+.lg-field.bad .lg-in{border-color:#F04438;box-shadow:0 0 0 4px rgba(240,68,56,.12)}
+.lg-eye{flex:none;width:40px;height:40px;margin-right:-8px;border:0;border-radius:10px;background:transparent;cursor:pointer;display:grid;place-items:center}
+.lg-eye svg{width:20px;height:20px;fill:none;stroke:#64748B;stroke-width:1.8}.lg-eye[aria-pressed=true] svg{stroke:var(--lg-blue)}
+.lg-caps{display:block;margin-top:6px;font-size:12.5px;color:#B45309;font-weight:600}
+
+.lg-cap{display:flex;gap:8px;margin-bottom:8px}
+.lg-pic{flex:1;min-height:64px;border-radius:12px;overflow:hidden;background:#EEF3FB;display:grid;place-items:center;color:var(--lg-mut);font-size:13px}
+.lg-pic svg{display:block;width:100%;height:auto;max-height:72px}
+.lg-new{flex:none;width:52px;border:1.5px solid #D5DDEA;border-radius:12px;background:#fff;cursor:pointer;display:grid;place-items:center}
+.lg-new svg{width:22px;height:22px;fill:none;stroke:var(--lg-blue);stroke-width:2;stroke-linecap:round;transition:transform .4s}
+.lg-new:hover svg{transform:rotate(-120deg)}
+
+.lg-row{display:flex;justify-content:space-between;align-items:center;margin:4px 0 16px}
+.lg-check{display:flex;gap:10px;align-items:center;font-size:14px;color:#334155;cursor:pointer;min-height:32px}
+.lg-check input{width:18px;height:18px;accent-color:var(--lg-blue);margin:0}
+
+.lg-go{width:100%;min-height:52px;border:0;border-radius:12px;background:linear-gradient(135deg,#2563EB,#1E40AF);color:#fff;font:700 16px/1 inherit;font-family:inherit;letter-spacing:.01em;cursor:pointer;box-shadow:0 10px 24px -10px rgba(37,99,235,.9);transition:transform .15s,box-shadow .15s,filter .15s;position:relative}
+.lg-go:hover{filter:brightness(1.07);transform:translateY(-1px)}.lg-go:active{transform:none}
+.lg-go:disabled{cursor:progress;filter:saturate(.6) brightness(.95);transform:none}
+.lg-go.busy span::after{content:"";display:inline-block;width:14px;height:14px;margin-left:10px;vertical-align:-2px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:lgSpin .7s linear infinite}
+@keyframes lgSpin{to{transform:rotate(360deg)}}
+.lg-go.ghost{background:#fff;color:var(--lg-blue-2);border:1.5px solid #BFD0F5;box-shadow:none}
+.lg-msg{min-height:20px;margin:12px 0 0;font-size:14px;line-height:1.45;color:var(--lg-bad);font-weight:500}
+.lg-msg.ok{color:var(--lg-ok)}
+.lg-msg .st{display:block;padding:12px 14px;border-radius:12px;background:#F1F5F9;color:var(--lg-ink);font-weight:400}
+.lg-msg .st b{display:block;margin-bottom:4px}
+
+.lg-links{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;margin-top:10px;padding-top:12px;border-top:1px solid var(--lg-line)}
+.lg-links button,.lg-back{border:0;background:transparent;color:var(--lg-blue-2);font:600 14px/1 inherit;font-family:inherit;cursor:pointer;padding:10px 4px;min-height:40px;border-radius:8px}
+.lg-links button:hover,.lg-back:hover{text-decoration:underline}
+.lg-back{padding-left:0;margin:-6px 0 6px}
+.lg-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lg-done{text-align:center;padding:10px 0}.lg-done>p:first-child{font-weight:600;color:var(--lg-ok)}
+.lg-code-lab{margin:18px 0 4px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--lg-mut)}
+.lg-code{margin:0 0 8px;font:700 30px/1.2 ui-monospace,"Cascadia Mono",Consolas,monospace;letter-spacing:.16em;color:var(--lg-navy);user-select:all}
+
+.lg-foot{margin-top:18px;padding-top:14px;border-top:1px solid var(--lg-line);font-size:12.5px;color:var(--lg-mut);line-height:1.5}
+.lg-foot p{margin:0 0 6px}.lg-foot a{color:var(--lg-blue-2)}
+.lg-dev{display:inline-flex;gap:8px;align-items:center;margin-top:4px;text-decoration:none;color:var(--lg-mut)!important;font-size:12.5px}
+.lg-dev img{width:28px;height:28px;border-radius:50%;object-fit:cover}.lg-dev b{color:var(--lg-ink)}
+
+.lg-pane[hidden]{display:none}
+.lg-pane{animation:lgFade .35s ease both}@keyframes lgFade{from{opacity:0;transform:translateX(8px)}}
+.shake{animation:lgShake .4s}@keyframes lgShake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+
+@media (max-width:960px){
+  .lg-main{grid-template-columns:1fr;max-width:560px;min-height:0;padding-top:0}
+  .lg-hello{text-align:left}.lg-hello h1{font-size:clamp(26px,7vw,36px);margin-bottom:0}
+  .lg-feats,.lg-clock{display:none}
+  .lg-bg img{object-position:40% 50%}
+  .lg-bg::after{background:linear-gradient(180deg,rgba(6,16,36,.55),rgba(6,16,36,.85) 55%,rgba(6,16,36,.95))}
+}
+@media (max-width:420px){
+  .lg-home{padding:8px 12px;font-size:13px}.lg-brand small{display:none}
+  .lg-card{border-radius:20px;padding:22px 16px 16px}
+  .lg-two{grid-template-columns:1fr;gap:0}
+  .lg-roles button{font-size:13px;gap:5px}.lg-roles svg{width:16px;height:16px}
+  .lg-links{justify-content:flex-start}
+}
+@media (prefers-reduced-motion:reduce){.lg-bg img,.lg-card,.lg-pane,.shake{animation:none}.lg-new svg{transition:none}}
+@media (prefers-color-scheme:dark){.lg-card{background:rgba(255,255,255,.95)}}

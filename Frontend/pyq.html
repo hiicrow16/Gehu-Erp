@@ -259,5 +259,6 @@ body{padding-top:var(--head)}
   fetch(API + "/pyq/meta").then(function (r) { return r.json(); }).then(function (d) { if (d.success) { meta = d; fillForms(); subjectHints(); } }).catch(function () {}).then(function () { load(true); });
 })();
 </script>
+<script src="assistant.js" defer></script>
 </body>
 </html>

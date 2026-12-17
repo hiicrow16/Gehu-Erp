@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Parent view · GEHU student portal</title>
+<link rel="icon" href="img/logo-96.png">
+<style>
+@font-face{font-family:"Public Sans";src:url(fonts/public-sans-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#F2F5FA;color:#17243A;font:16px/1.5 "Public Sans",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:24px 16px}
+header{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;margin-bottom:20px}header img{border-radius:50%;background:#fff}
+main{width:min(820px,100%)}.card{background:#fff;border:1px solid #DFE5EE;border-radius:18px;padding:22px 24px;margin-bottom:16px;box-shadow:0 14px 30px -22px rgba(23,36,58,.35)}
+h1{margin:0;font-size:26px}h2{margin:0 0 10px;font-size:18px}.mut{color:#55657E}.small{font-size:13.5px}
+.hero{background:linear-gradient(120deg,#0E2A63,#1D4ED8);color:#fff;border:0}.hero .mut{color:#D6E2FF}
+.chips{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px;font-size:14.5px}.chips b{font-weight:700}
+.big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.big strong{font-size:40px;line-height:1}
+.ok{color:#15803D}.bad{color:#B91C1C}
+table{width:100%;border-collapse:collapse;font-size:14.5px}th,td{padding:9px 8px;border-bottom:1px solid #E6EBF2;text-align:left}th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#55657E}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:9px;background:#E6EBF2;overflow:hidden;margin-top:4px;min-width:80px}.bar i{display:block;height:100%;border-radius:9px}
+.empty{color:#55657E;font-size:14.5px}.wrap{overflow-x:auto}
+.fine{font-size:13px;color:#55657E;text-align:center}footer{margin-top:auto;padding-top:20px;font-size:13px;color:#55657E;text-align:center}
+.err{border:2px solid #FCA5A5;background:#FEF2F2}
+</style>
+</head>
+<body>
+<header><img src="img/logo-96.png" alt="" width="36" height="36">GEHU Portal · Parent view</header>
+<main id="out" aria-live="polite"><div class="card">Loading…</div></main>
+<footer>Read-only page from the student-built GEHU portal, not the university's official ERP.</footer>
+<script src="config.js"></script>
+<script>
+(function () {
+  "use strict";
+  var out = document.getElementById("out");
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var day = function (d) { return new Date(d).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }); };
+  var token = location.hash.slice(1);
+  // keep the secret out of the address bar history once read
+  try { history.replaceState(null, "", location.pathname); } catch (e) {}
+  function fail(m) { out.innerHTML = '<div class="card err"><h2>This link doesn\u2019t work</h2><p class="mut">' + esc(m) + "</p></div>"; }
+  if (!token) return fail("The link is incomplete. Open the whole link the student sent you.");
+  fetch(window.API_BASE + "/parent/view", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: token }) })
+    .then(function (r) { return r.json().catch(function () { return {}; }); })
+    .then(function (d) {
+      if (!d.success) return fail(d.message || "Try again later.");
+      var s = d.student, a = d.attendance, M = d.minAttendance, pc = a.total ? Math.round(a.present / a.total * 100) : null;
+      var col = function (p) { return p >= M ? "#16A34A" : "#DC2626"; };
+      var h = '<div class="card hero"><div class="mut small">Progress of</div><h1>' + esc(s.name) + '</h1><div class="chips"><span>ID <b>' + esc(s.studentId) + "</b></span><span>" + esc(s.course) + "</span><span>Semester <b>" + esc(s.semester) + '</b></span></div><p class="mut small" style="margin:12px 0 0">This link works until ' + esc(day(d.link.expiresAt)) + ". Nothing can be changed from this page.</p></div>";
+      h += '<div class="card"><h2>Attendance</h2>' + (a.total
+        ? '<div class="big"><strong class="' + (pc >= M ? "ok" : "bad") + '">' + pc + '%</strong><span class="mut">' + a.present + " of " + a.total + " classes attended" + (a.lastMarked ? " · last marked " + esc(day(a.lastMarked)) : "") + "</span></div>" +
+          '<p class="small ' + (pc >= M ? "mut" : "bad") + '">' + (pc >= M ? "Above the " + M + "% minimum." : "Below the " + M + "% minimum the university asks for.") + "</p>" +
+          '<div class="wrap"><table><thead><tr><th>Subject</th><th class="n">Attended</th><th class="n">%</th></tr></thead><tbody>' + a.subjects.map(function (x) { var p = Math.round(x.present / x.total * 100); return "<tr><td>" + esc(x.name) + '<div class="bar"><i style="width:' + p + "%;background:" + col(p) + '"></i></div></td><td class="n">' + x.present + " of " + x.total + '</td><td class="n" style="color:' + col(p) + '">' + p + "%</td></tr>"; }).join("") + "</tbody></table></div>"
+        : '<p class="empty">No classes have been marked yet.</p>') + "</div>";
+      var g = d.grades;
+      if (g && g.semesters.length) h += '<div class="card"><h2>Semester results</h2><div class="big"><strong>' + g.cgpa.toFixed(2) + '</strong><span class="mut">CGPA out of 10 · ' + g.earned + " of " + g.credits + " credits earned</span></div>" +
+        (g.backPapers.length ? '<p class="small bad">Back papers to clear: ' + g.backPapers.map(esc).join(", ") + "</p>" : '<p class="small mut">No back papers.</p>') +
+        '<div class="wrap"><table><thead><tr><th>Semester</th><th class="n">SGPA</th><th class="n">Credits earned</th></tr></thead><tbody>' + g.semesters.map(function (x) { return "<tr><td>Semester " + x.semester + '</td><td class="n">' + (x.sgpa == null ? "—" : x.sgpa.toFixed(2)) + '</td><td class="n">' + x.earned + " of " + x.credits + "</td></tr>"; }).join("") + "</tbody></table></div></div>";
+      h += '<div class="card"><h2>Class test results</h2>' + (d.results.length
+        ? '<div class="wrap"><table><thead><tr><th>Subject</th><th>Exam</th><th class="n">Marks</th><th class="n">%</th></tr></thead><tbody>' + d.results.map(function (r) { return "<tr><td>" + esc(r.subject) + "</td><td>" + esc(r.exam) + '</td><td class="n">' + r.marks + " / " + r.max + '</td><td class="n">' + Math.round(r.marks / r.max * 100) + "%</td></tr>"; }).join("") + "</tbody></table></div>"
+        : '<p class="empty">No results have been published yet.</p>') + "</div>";
+      h += '<div class="card"><h2>Upcoming exams</h2>' + (d.exams.length
+        ? '<div class="wrap"><table><thead><tr><th>Date</th><th>Subject</th><th>Exam</th></tr></thead><tbody>' + d.exams.map(function (e) { return "<tr><td>" + esc(day(e.date)) + (e.startTime ? " · " + esc(e.startTime) : "") + "</td><td>" + esc(e.subject) + "</td><td>" + esc(e.title) + "</td></tr>"; }).join("") + "</tbody></table></div>"
+        : '<p class="empty">No exams scheduled.</p>') + "</div>";
+      h += '<p class="fine">Fees, the timetable and other details aren\u2019t shared on this page. For official records, contact the university office.</p>';
+      out.innerHTML = h;
+    })
+    .catch(function () { fail("The portal couldn\u2019t be reached. It may be waking up; try again in a minute."); });
+})();
+</script>
+</body>
+</html>

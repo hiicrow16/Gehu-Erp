@@ -7,8 +7,8 @@ var DASH = (function () {
   var P = {
     Dashboard: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', "My Subjects": '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11"/>',
     Attendance: '<path d="M4 5h16v15H4zM8 3v4M16 3v4M8.500 13l2.500 2.500 4.500-5"/>', Timetable: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>',
-    "Exams & Results": '<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3"/>', Assignments: '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',
-    Notices: '<path d="M4 10v4h3l8 5V5l-8 5zM18.500 9a4 4 0 010 6"/>', Leave: '<path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M9.500 15h5"/>',
+    "Academic calendar": '<path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4"/>', "Academic Calendar": '<path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4"/>', "Grade card": '<path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h4"/>', "Semester Marks": '<path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h4"/>', "Exams & Results": '<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3"/>', Assignments: '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',
+    Notices: '<path d="M4 10v4h3l8 5V5l-8 5zM18.500 9a4 4 0 010 6"/>', Leave: '<path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M9.500 15h5"/>', 'Course materials': '<path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/>', 'Event sign-ups': '<path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>', Events: '<path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4"/>', Placement: '<path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16"/>', Certificates: '<path d="M5 3h14v12H5zM8 7h8M8 10h5M10 15l-1.500 6 3-1.500 3 1.500L13 15"/>', Library: '<path d="M5 4h5v16H5zM10 4h4v16h-4zM15 5l3.500-1 3 15.500-3.500 1z"/>', Fees: '<path d="M3 6h18v12H3zM3 10h18M7 15h4"/>', Grievances: '<path d="M4 5h16v11H9l-5 4zM12 8v3M12 13.500v.1"/>',
     "My Orders": '<path d="M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9"/>', "Digital ID": '<path d="M3 5h18v14H3zM14 10h4M14 14h4"/><circle cx="8.500" cy="11" r="2"/><path d="M5.500 16c.5-2 5.500-2 6 0"/>',
     "Question papers": '<path d="M5 4h10l4 4v12H5zM10 11a2 2 0 112.800 1.800c-.6.300-.8.700-.8 1.200M12 17v.1"/>', Store: '<path d="M5 8h14l1 12H4zM9 8V7a3 3 0 016 0v1"/>',
     Account: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/>',
@@ -25,13 +25,28 @@ var DASH = (function () {
   links.forEach(function (a) { a.insertAdjacentHTML("beforeend", svg(a.firstChild.textContent.trim(), 18)); });
 
   /* ---------- light / dark ---------- */
+  // "auto" follows the clock: the page's day look from 6 am, dark from 6 pm (theme-reveal.js dayNight)
+  var dayLook = doc.querySelector('.sd-look [data-v="blue"]') ? "blue" : "light", choice;
+  var resolve = function (v) { return v === "auto" ? (window.dayNight && !window.dayNight.isDay() ? "dark" : dayLook) : v; };
   function look(v, save) {
-    doc.documentElement.dataset.look = v;
+    choice = v;
+    doc.documentElement.dataset.look = resolve(v);
     [].forEach.call(doc.querySelectorAll(".sd-look button"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === v)); });
     if (save) try { localStorage.setItem("gehu-look", v); } catch (e) { /* storage blocked */ }
   }
-  look(doc.documentElement.dataset.look || "light");
-  doc.querySelector(".sd-look").onclick = function (e) { var b = e.target.closest("button"); if (b) look(b.dataset.v, true); };
+  var saved = null; try { saved = localStorage.getItem("gehu-look"); } catch (e) { /* storage blocked */ }
+  look(saved && doc.querySelector('.sd-look [data-v="' + saved + '"]') ? saved : "auto");
+  if (window.dayNight) window.dayNight.watch(function () {
+    if (choice !== "auto") return;
+    var go = function () { look("auto"); };
+    if (window.themeReveal) window.themeReveal(go); else go();
+  });
+  doc.querySelector(".sd-look").onclick = function (e) {
+    var b = e.target.closest("button"); if (!b || b.dataset.v === choice) return;
+    var go = function () { look(b.dataset.v, true); };
+    if (resolve(b.dataset.v) === doc.documentElement.dataset.look) return go(); // same colours (e.g. Auto by day): no reveal
+    if (window.themeReveal) window.themeReveal(go, e); else go(); // grows the new look out of the button (theme-reveal.js)
+  };
 
   /* ---------- search ---------- */
   var box = $("sdFind"), hits = $("sdHits"), cur = -1, things = function () { return []; };

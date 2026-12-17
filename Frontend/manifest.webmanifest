@@ -1,14 +1,52 @@
 {
   "name": "GEHU Portal",
   "short_name": "GEHU",
-  "description": "Graphic Era Hill University — admissions, student dashboard, store and support.",
+  "description": "Student-built GEHU portal: dashboard, timetable, attendance, digital ID and more.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#F7F6F2",
   "theme_color": "#17243A",
   "icons": [
-    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    {
+      "src": "img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Student dashboard",
+      "short_name": "Dashboard",
+      "url": "./student-dashboard.html",
+      "icons": [
+        {
+          "src": "img/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Digital ID",
+      "short_name": "ID card",
+      "url": "./student-id.html",
+      "icons": [
+        {
+          "src": "img/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

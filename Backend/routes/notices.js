@@ -4,6 +4,19 @@ const router = express.Router();
 const Notice = require("../models/Notice");
 const { protect, authorize } = require("../middleware/auth");
 
+const CATEGORIES = ["Circular", "News", "Event", "Holiday"];
+// category and date from a request body; events and holidays need a date. Returns { error } or the fields.
+function kind(b) {
+  const category = CATEGORIES.includes(b.category) ? b.category : "Circular";
+  let eventDate = null;
+  if (b.eventDate) {
+    eventDate = new Date(String(b.eventDate).slice(0, 10) + "T00:00:00Z");
+    if (isNaN(eventDate)) return { error: "That date isn't valid." };
+  }
+  if ((category === "Event" || category === "Holiday") && !eventDate) return { error: `Choose the date of the ${category.toLowerCase()}.` };
+  return { category, eventDate };
+}
+
 // GET /api/notices/public - NO login. Only notices an admin marked audience "public" (homepage ticker).
 router.get("/public", async (req, res) => {
   try {
@@ -36,7 +49,9 @@ router.post("/", protect, authorize("admin", "faculty"), async (req, res) => {
 
   if (req.user.role === "faculty" && audience === "public") return res.status(403).json({ success: false, message: "Only admin can post public notices" });
 
-  const notice = await Notice.create({ title, content, audience, postedBy: req.user.id });
+  const k = kind(req.body);
+  if (k.error) return res.status(400).json({ success: false, message: k.error });
+  const notice = await Notice.create({ title, content, audience, category: k.category, eventDate: k.eventDate, postedBy: req.user.id });
   res.status(201).json({ success: true, notice });
 });
 
@@ -47,7 +62,9 @@ router.put("/:id", protect, authorize("admin", "faculty"), async (req, res) => {
     const own = await Notice.findOne({ _id: req.params.id, postedBy: req.user.id });
     if (!own || audience === "public") return res.status(403).json({ success: false, message: "You can only edit your own notices" });
   }
-  const notice = await Notice.findByIdAndUpdate(req.params.id, { title, content, audience }, { returnDocument: "after" });
+  const k = kind(req.body);
+  if (k.error) return res.status(400).json({ success: false, message: k.error });
+  const notice = await Notice.findByIdAndUpdate(req.params.id, { title, content, audience, category: k.category, eventDate: k.eventDate }, { returnDocument: "after", runValidators: true });
   if (!notice) return res.status(404).json({ success: false, message: "Notice not found" });
   res.json({ success: true, notice });
 });
@@ -60,6 +77,7 @@ router.delete("/:id", protect, authorize("admin", "faculty"), async (req, res) =
   }
   const notice = await Notice.findByIdAndDelete(req.params.id);
   if (!notice) return res.status(404).json({ success: false, message: "Notice not found" });
+  await require("../models/EventRegistration").deleteMany({ notice: notice._id });
   res.json({ success: true, message: "Notice deleted" });
 });
 

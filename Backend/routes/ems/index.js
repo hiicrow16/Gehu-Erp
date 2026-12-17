@@ -1,0 +1,48 @@
+// HIICROW EMS Command API, mounted at /api/ems/v1 (docs/ems.md). Reached from the site as hiicrow.site/ems/api/v1/*
+// (Netlify passes it on), so the sign-in cookie belongs to hiicrow.site. Nothing here accepts a college or fitness
+// token, and nothing in the college or fitness APIs accepts an EMS session.
+const express = require("express");
+const router = express.Router();
+const A = require("../../lib/ems/auth");
+const V = require("./views");
+const { Audit } = require("../../models/ems/core");
+
+router.use((req, res, next) => {
+  res.set({ "Cache-Control": "no-store, private", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "same-origin", Vary: "Cookie" });
+  next();
+});
+router.get("/health", (req, res) => res.json({ success: true, service: "ems", status: "ok" }));
+router.get("/settings/public", A.wrap(async (req, res) => res.json({ success: true, hospital: V.publicSettings(await A.settings()) })));
+
+router.use("/", require("./hr").pub); // the public application form (no sign-in)
+router.use("/", require("./files").pub); // logos are public; profile photos check the session themselves
+router.use("/", require("./auth")); // login, setup, reset links: some routes are public, the rest check sign-in themselves
+router.use(A.signedIn); // everything below needs an EMS session
+router.use("/", require("./access"));
+router.use("/", require("./org")); // before people: /members/export.csv
+router.use("/", require("./hr")); // before people: keeps leave status current when members are read
+router.use("/", require("./people"));
+router.use("/", require("./duty"));
+router.use("/", require("./sop"));
+router.use("/", require("./training"));
+router.use("/", require("./calendar"));
+router.use("/", require("./comms"));
+router.use("/", require("./integrations"));
+router.use("/", require("./fivem")); // FiveM monitor, game servers, character links, sync approvals
+router.use("/", require("./files"));
+router.use("/", require("./records"));
+router.use("/", require("./settings"));
+
+// the audit log: read only, for those allowed to see it
+router.get("/audit", A.can("sys.audit"), A.wrap(async (req, res) => {
+  const q = req.query, f = {};
+  if (q.action) f.action = new RegExp("^" + A.str(q.action, 40).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (q.actor && A.OID.test(q.actor)) f.actor = q.actor;
+  if (q.target && A.OID.test(q.target)) f.targetId = q.target;
+  if (q.before) { const d = new Date(q.before); if (!isNaN(d)) f.at = { $lt: d }; }
+  const list = await Audit.find(f).sort({ at: -1 }).limit(Math.min(200, Number(q.limit) || 50)).lean();
+  res.json({ success: true, items: list.map(V.audit) });
+}));
+
+router.use((req, res) => res.status(404).json({ success: false, message: "No such EMS address." }));
+module.exports = router;

@@ -7,6 +7,35 @@
   publish = "."
   command = ""
 
+# Hiicrow Fitness (docs/fitness.md): every /fitness address opens the same page
+[[redirects]]
+  from = "/fitness"
+  to = "/fitness.html"
+  status = 200
+
+[[redirects]]
+  from = "/fitness/*"
+  to = "/fitness.html"
+  status = 200
+
+# HIICROW EMS Command (docs/ems.md). The API is passed on so its sign-in cookie belongs to this site;
+# every other /ems address opens the same page.
+[[redirects]]
+  from = "/ems/api/v1/*"
+  to = "https://gehu-erp-backend.onrender.com/api/ems/v1/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/ems"
+  to = "/ems.html"
+  status = 200
+
+[[redirects]]
+  from = "/ems/*"
+  to = "/ems.html"
+  status = 200
+
 # Truth or Dare (docs/truth-or-dare.md): invitation links all open the same page
 [[redirects]]
   from = "/truth-or-dare/*"

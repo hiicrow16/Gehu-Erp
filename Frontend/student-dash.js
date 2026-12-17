@@ -42,10 +42,10 @@ var SD = (function () {
 
   /* ---------- tiles that need several lists at once ---------- */
   function refresh(sum) {
-    var ring = $("attRing"), tile = $("attTile"), note = $("attNote"), pc = sum.total ? sum.percentage : 0, risk = sum.total > 0 && pc < 75;
+    var ring = $("attRing"), tile = $("attTile"), note = $("attNote"), pc = sum.total ? sum.percentage : 0, min = window.ATT_MIN || 75, risk = sum.total > 0 && pc < min;
     ring.querySelector(".arc").style.strokeDashoffset = 100 - pc; ring.classList.toggle("risk", risk); tile.classList.toggle("risk", risk);
     note.className = "note" + (risk ? " bad" : sum.total ? " ok" : "");
-    note.textContent = !sum.total ? "No classes marked yet" : risk ? "At risk: 75% is the minimum" : sum.present + " of " + sum.total + " classes attended";
+    note.textContent = !sum.total ? "No classes marked yet" : risk ? "At risk: " + min + "% is the minimum" : sum.present + " of " + sum.total + " classes attended";
   }
   function tasks() {
     var done = assigns.filter(function (a) { return a.done; }).length, left = assigns.length - done;

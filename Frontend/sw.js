@@ -1,7 +1,7 @@
 /* GEHU Portal service worker: fast repeat visits + offline fallback.
    Network-first for pages/code (so deploys always show up), stale-while-revalidate for img/ and vendor/.
    API calls (other origin) are never touched. Bump V to force-clear old caches. */
-const V = "gehu-v19";
+const V = "gehu-v23";
 const SHELL = ["./", "index.html", "gehu.css", "gehu.js", "intro.css", "intro.js", "help.min.js", "shell.css", "config.js", "img/logo.webp", "img/logo-96.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => {

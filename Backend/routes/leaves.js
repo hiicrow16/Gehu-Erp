@@ -58,7 +58,7 @@ router.post("/", protect, authorize("student"), wrap(async (req, res) => {
   if (toDate < fromDate) return bad(res, "The last day can't be before the first day");
   const days = Math.round((toDate - fromDate) / 86400000) + 1;
   if (days > MAX_DAYS) return bad(res, `A single application can cover at most ${MAX_DAYS} days`);
-  const today = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z");
+  const today = require("../lib/clock").today();
   if (fromDate < new Date(today - 30 * 86400000)) return bad(res, "Leave can't start more than 30 days in the past");
   if (reason.length < 5) return bad(res, "Please give a short reason");
 

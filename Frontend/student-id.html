@@ -88,7 +88,7 @@ async function load() {
   if (busy) return; busy = true;
   try {
     const r = await fetch(API + "/idcard/me", { headers: { Authorization: "Bearer " + localStorage.getItem("token") }, cache: "no-store" });
-    if (r.status === 401) { localStorage.clear(); location.href = "login.html"; return; }
+    if (r.status === 401) { ["token", "role", "username", "displayName", "profileId"].forEach(k => localStorage.removeItem(k)); location.href = "login.html"; return; }
     const d = await r.json();
     if (!d.success) throw new Error(d.message);
     showCard(d.card);

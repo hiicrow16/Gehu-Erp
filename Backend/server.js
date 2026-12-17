@@ -28,6 +28,10 @@ const setupRoutes = require("./routes/setup");
 const siteRoutes = require("./routes/site");
 const specialRoutes = require("./routes/special"); // private experiences (docs/special/README.md)
 const todRoutes = require("./routes/truthOrDare"); // Truth or Dare admin (docs/truth-or-dare.md)
+const assignmentRoutes = require("./routes/assignments"); // assignments with files (docs/assignments.md)
+const grievanceRoutes = require("./routes/grievances"); // students' grievances (docs/grievances.md)
+const feeRoutes = require("./routes/fees"); // fees billed and payments recorded by the office (docs/fees.md)
+const libraryRoutes = require("./routes/library"); // catalogue, loans, holds; fines go to Fees (docs/library.md)
 const truthOrDare = require("./lib/truthOrDare"); // Truth or Dare live games (Socket.IO)
 const audited = require("./lib/auditConfig");
 const attachGameServer = require("./lib/gameServer"); // Haldwani Drive online play (WebSocket)
@@ -75,6 +79,8 @@ app.use(
     allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
+app.use("/api/ems/v1/bridge", require("./routes/ems/bridge")); // FiveM game servers: signed requests, so the raw body is kept (docs/ems-fivem.md)
+app.use("/api/fitness/activities", express.json({ limit: "4mb" })); // a long GPS recording (see docs/fitness.md)
 app.use(express.json({ limit: "1mb" })); // face enrolment sends a small resized photo
 // A broken JSON body should be a 400, not a generic 500
 app.use((err, req, res, next) => {
@@ -87,6 +93,7 @@ app.get("/", (req, res) =>
   res.json({ success: true, message: "GEHU ERP API. See /api/health for a status check." })
 );
 app.get("/api/health", (req, res) => res.json({ success: true, status: "ok" }));
+app.use("/api/status", require("./routes/status")); // public health for status.html
 
 app.use("/api/auth", authRoutes);
 app.use("/api/students", audited.students, studentRoutes);
@@ -100,6 +107,22 @@ app.use("/api/cheatnotes", cheatNoteRoutes);
 app.use("/api/support", supportRoutes);
 app.use("/api/feedback", feedbackRoutes);
 app.use("/api/academics", audited.academics, academicsRoutes);
+app.use("/api/assignments", assignmentRoutes);
+app.use("/api/grievances", grievanceRoutes);
+app.use("/api/fees", feeRoutes);
+app.use("/api/library", libraryRoutes);
+app.use("/api/certificates", require("./routes/certificates"));
+app.use("/api/parent", require("./routes/parent"));
+app.use("/api/grades", require("./routes/grades"));
+app.use("/api/calendar", require("./routes/calendar"));
+app.use("/api/placement", require("./routes/placement"));
+app.use("/api/materials", require("./routes/materials"));
+app.use("/api/events", require("./routes/events"));
+app.use("/api/student-import", require("./routes/studentImport"));
+app.use("/api/fitness", require("./routes/fitness")); // Hiicrow Fitness, its own accounts (docs/fitness.md)
+app.use("/api/ems/v1", require("./routes/ems")); // HIICROW EMS Command: its own accounts, cookie sessions and data (docs/ems.md)
+app.use("/api/assistant", require("./routes/assistant")); // the robot helper on every page (docs/assistant.md)
+app.use("/api/settings", require("./routes/settings")); // admin: portal rules (lib/settings.js) // admin: add students from CSV // sign-ups for Event notices // course materials (notes, slides, links) // drives, eligibility, applications, results // requests, approval, public check (docs/certificates.md)
 app.use("/api/admissions", audited.admissions, admissionRoutes);
 app.use("/api/departments", audited.departments, departmentRoutes);
 app.use("/api/terms", audited.terms, termRoutes);
@@ -130,7 +153,8 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 5000;
 
-connectDB().then(() => {
+connectDB().then(async () => {
+  await require("./lib/settings").load().catch((e) => console.error("Settings not loaded, using defaults:", e.message));
   const server = app.listen(PORT, () => {
     const db = describeDatabase();
     console.log(`GEHU Backend running on port ${PORT}`);
@@ -147,4 +171,7 @@ connectDB().then(() => {
   });
   attachGameServer(server, { allowOrigin: originAllowed, trustProxy: isProd });
   truthOrDare.attach(server, { allowOrigin: originAllowed, trustProxy: isProd });
+  require("./lib/ems/live").attach(server, { allowOrigin: originAllowed }); // EMS live updates (long-polling, docs/ems.md)
+  require("./lib/ems/dutyEngine").start(); // EMS: pauses duty hours on game servers that stopped reporting
+  require("./lib/ems/discordBot").start(); // EMS: the Discord bot connection, only if switched on and a token is set
 });

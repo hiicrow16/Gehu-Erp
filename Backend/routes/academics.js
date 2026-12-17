@@ -59,21 +59,9 @@ router.get("/me/assignments", protect, authorize("student"), wrap(async (req, re
   res.json({ success: true, items });
 }));
 
-router.post("/assignments/:id/done", protect, authorize("student"), wrap(async (req, res) => {
-  const s = await Student.findOne({ user: req.user.id });
-  if (!s) return res.status(404).json({ success: false, message: "Profile not found" });
-  const a = await Assignment.findOne({ _id: req.params.id, course: s.course, semester: s.semester });
-  if (!a) return res.status(404).json({ success: false, message: "Assignment not found" });
-  await Submission.updateOne({ assignment: a._id, student: s._id }, {}, { upsert: true });
-  res.json({ success: true });
-}));
-
-router.delete("/assignments/:id/done", protect, authorize("student"), wrap(async (req, res) => {
-  const s = await Student.findOne({ user: req.user.id });
-  if (!s) return res.status(404).json({ success: false, message: "Profile not found" });
-  await Submission.deleteOne({ assignment: req.params.id, student: s._id });
-  res.json({ success: true });
-}));
+// The old "mark as done" buttons. Work is now handed in with files at /api/assignments/:id/submit.
+router.post("/assignments/:id/done", protect, authorize("student"), (req, res) => res.status(410).json({ success: false, message: "Hand in your work from the Assignments page." }));
+router.delete("/assignments/:id/done", protect, authorize("student"), (req, res) => res.status(410).json({ success: false, message: "Use the Assignments page to take work back." }));
 
 /* ---------------- ADMIN / FACULTY (manage) ---------------- */
 
@@ -103,6 +91,38 @@ router.get("/faculty/subjects/:id/students", ...staff, wrap(async (req, res) => 
   res.json({ success: true, items });
 }));
 
+// Timetable clash check: a class can't overlap another class of the same course and semester, another
+// class in the same room, or another class taught by the same teacher, on the same day.
+const DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+async function timetableClash(t, selfId) {
+  if (!/^\d{2}:\d{2}$/.test(t.startTime || "") || !/^\d{2}:\d{2}$/.test(t.endTime || "")) return "Enter a start and end time.";
+  if (t.endTime <= t.startTime) return "The class must end after it starts.";
+  const day = Number(t.dayOfWeek);
+  if (!Number.isInteger(day) || day < 0 || day > 6) return "Choose the day.";
+  const others = await Timetable.find({ dayOfWeek: day, startTime: { $lt: t.endTime }, endTime: { $gt: t.startTime }, ...(selfId ? { _id: { $ne: selfId } } : {}) }).populate("subject", "name").lean();
+  if (!others.length) return null;
+  const when = (o) => `${o.subject ? o.subject.name : "another class"} (${DAY[day]} ${o.startTime}–${o.endTime})`;
+  const cls = others.find((o) => String(o.course) === String(t.course) && o.semester === t.semester);
+  if (cls) return `This class already has ${when(cls)} at that time.`;
+  const room = String(t.room || "").trim().toLowerCase();
+  const inRoom = room && others.find((o) => String(o.room || "").trim().toLowerCase() === room);
+  if (inRoom) return `Room ${String(t.room).trim()} is already used by ${when(inRoom)}.`;
+  const teachers = await Faculty.find({ subjects: t.subject }).select("name subjects").lean();
+  for (const f of teachers) {
+    const mine = new Set(f.subjects.map(String));
+    const busy = others.find((o) => o.subject && mine.has(String(o.subject._id)) && String(o.subject._id) !== String(t.subject));
+    if (busy) return `${f.name} teaches this subject and already has ${when(busy)} then.`;
+  }
+  return null;
+}
+
+// GET /api/academics/timetable-clashes (admin): clashes already in the timetable, e.g. from before this check existed
+router.get("/timetable-clashes", protect, authorize("admin"), wrap(async (req, res) => {
+  const all = await Timetable.find().lean(), out = [];
+  for (const t of all) { const why = await timetableClash(t, t._id); if (why) out.push({ _id: t._id, dayOfWeek: t.dayOfWeek, startTime: t.startTime, endTime: t.endTime, why }); }
+  res.json({ success: true, items: out });
+}));
+
 // Timetable / exams are admin-managed (faculty can view their own subjects'); assignments are faculty-managed.
 // course + semester are always taken from the chosen subject, never trusted from the request.
 function crud(path, Model, fields, writeRoles) {
@@ -129,6 +149,7 @@ function crud(path, Model, fields, writeRoles) {
     data.course = sub.course;
     data.semester = sub.semester;
     if (path === "assignments") data.postedBy = req.user.id;
+    if (path === "timetable") { const why = await timetableClash(data); if (why) return res.status(409).json({ success: false, message: why }); }
     const item = await Model.create(data);
     res.status(201).json({ success: true, item });
   }));
@@ -142,6 +163,7 @@ function crud(path, Model, fields, writeRoles) {
     fields.forEach((k) => { if (req.body[k] !== undefined) doc[k] = req.body[k] === "" ? undefined : req.body[k]; });
     doc.course = sub.course;
     doc.semester = sub.semester;
+    if (path === "timetable") { const why = await timetableClash(doc, doc._id); if (why) return res.status(409).json({ success: false, message: why }); }
     await doc.save();
     res.json({ success: true, item: doc });
   }));
@@ -150,7 +172,7 @@ function crud(path, Model, fields, writeRoles) {
     if (!doc) return res.status(404).json({ success: false, message: "Not found" });
     if (!owns(await mySubjectIds(req), doc.subject)) return deny(res);
     await doc.deleteOne();
-    if (path === "assignments") await Submission.deleteMany({ assignment: doc._id });
+    if (path === "assignments") { await require("./assignments").forget([doc._id]); await require("../lib/files").remove((doc.files || []).map((f) => f.id)); await Submission.deleteMany({ assignment: doc._id }); }
     res.json({ success: true });
   }));
 }

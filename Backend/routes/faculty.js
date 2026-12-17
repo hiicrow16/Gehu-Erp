@@ -82,7 +82,8 @@ router.put("/:id/password", protect, authorize("admin"), async (req, res) => {
   const faculty = await Faculty.findById(req.params.id);
   const user = faculty && (await User.findById(faculty.user));
   if (!user) return res.status(404).json({ success: false, message: "Faculty login not found" });
-  user.password = password;
+  user.password = password; user.failedLogins = 0; user.lockedUntil = null; // a reset also lifts a sign-in lock
+ 
   await user.save();
   res.json({ success: true, message: "Password updated" });
 });

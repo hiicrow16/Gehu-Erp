@@ -1,0 +1,39 @@
+/* Placement (placement.js). Works in light and dark dashboards. */
+.pl-tabs{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.pl-tabs button{min-height:40px;padding:0 16px;border-radius:99px;border:1px solid var(--line,var(--p-line,#d5ddea));background:var(--card,var(--p-card,#fff));color:inherit;font:inherit;font-weight:650;cursor:pointer}
+.pl-tabs button[aria-selected=true]{background:#1D4ED8;border-color:#1D4ED8;color:#fff}.pl-tabs b{margin-left:6px;opacity:.8}
+.pl-att{font-size:13.5px;opacity:.8;margin:0 0 14px}
+.pl-list{display:grid;gap:12px}
+.pl-card{padding:16px 18px;border-radius:16px;border:1px solid var(--line,var(--p-line,#e3e9f3));background:var(--card,var(--p-card,#fff))}
+.pl-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.pl-co{font-size:17px;font-weight:800}.pl-role{font-size:14.5px;margin-top:2px}
+.pl-kind{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,currentColor 10%,transparent);margin-left:4px}
+.pl-pay{font-weight:800;font-size:15px;color:#15803D;white-space:nowrap}[data-look=dark] .pl-pay,body.p-dark .pl-pay{color:#86EFAC}
+.pl-meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;opacity:.78;margin-top:8px}
+.pl-desc{margin-top:10px;font-size:14px}.pl-desc summary{cursor:pointer;font-weight:650}.pl-desc p{margin:8px 0 0;line-height:1.55}
+.pl-act{margin-top:12px}.pl-why{margin:0;font-size:13.5px;padding:8px 12px;border-radius:10px;background:rgba(217,119,6,.12)}
+.pl-mine{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.pl-mine small{font-size:13px;opacity:.75}
+.pl-note{flex-basis:100%;margin:0;font-size:13.5px;padding:8px 10px;border-radius:9px;background:color-mix(in srgb,currentColor 6%,transparent)}
+.pl-apply{display:grid;gap:10px;max-width:520px}.pl-apply label{display:grid;gap:6px;font-size:13px;font-weight:650}
+.pl-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pl-card .btn.sm,.pl-bar .btn.sm,.pl-mark .btn.sm{min-height:38px;padding:0 14px;font-size:13.5px}
+.pl-st{font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.pl-st.ok{background:rgba(22,163,74,.14);color:#15803D}.pl-st.open{background:rgba(217,119,6,.14);color:#B45309}.pl-st.info{background:rgba(37,99,235,.13);color:#1D4ED8}.pl-st.bad{background:rgba(220,38,38,.13);color:#B91C1C}.pl-st.off{background:color-mix(in srgb,currentColor 10%,transparent);opacity:.8}
+[data-look=dark] .pl-st.ok,body.p-dark .pl-st.ok{color:#86EFAC}[data-look=dark] .pl-st.open,body.p-dark .pl-st.open{color:#FBBF24}[data-look=dark] .pl-st.info,body.p-dark .pl-st.info{color:#93C5FD}[data-look=dark] .pl-st.bad,body.p-dark .pl-st.bad{color:#FCA5A5}
+.pl-empty{padding:28px;text-align:center;border:1.5px dashed var(--line,var(--p-line,#cbd5e1));border-radius:16px;font-size:14px;opacity:.8}
+.pl-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}.pl-stat{font-size:14px}
+.pl-form{margin-bottom:16px}.pl-form h3{margin:0 0 10px}
+.pl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.pl-grid label,.pl-grid legend{font-size:13px;font-weight:650}.pl-grid>label{display:grid;gap:6px}.pl-grid .wide{grid-column:1/-1}
+.pl-grid input:not([type=checkbox]),.pl-grid select,.pl-grid textarea,.pl-mark select,.pl-mark input:not([type=checkbox]){box-sizing:border-box;min-height:42px;padding:8px 12px;border-radius:10px;border:1px solid var(--line,var(--p-line,#d5ddea));background:var(--card,var(--p-card,#fff));color:inherit;font:inherit;width:100%;margin:0}
+.pl-grid fieldset{border:1px solid var(--line,var(--p-line,#d5ddea));border-radius:12px;padding:8px 12px 12px;margin:0}
+.pl-chips{display:flex;flex-wrap:wrap;gap:6px 14px}.pl-chips label{display:flex;align-items:center;gap:6px;font-weight:500}
+.pl-grid input[type=checkbox],.pl-app input,.pl-mark input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:#1D4ED8}
+.pl-counts{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13px;margin-top:10px}
+.pl-mark{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0}.pl-mark label{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:650}.pl-mark select{width:auto;flex:0 1 200px}.pl-mark input[name=note]{flex:1 1 240px;width:auto}
+.pl-table{display:grid;gap:8px}
+.pl-app{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;padding:12px 14px;border-radius:12px;border:1px solid var(--line,var(--p-line,#e3e9f3));background:var(--card,var(--p-card,#fff));cursor:pointer}
+.pl-app small{display:block;font-size:12.5px;opacity:.75;margin-top:2px}.pl-appr{display:grid;justify-items:end;gap:4px}
+#plToast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#17243A;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;box-shadow:0 12px 30px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:.25s;z-index:2000;max-width:calc(100vw - 32px)}
+#plToast.show{opacity:1;transform:translate(-50%,0)}#plToast.bad{background:#9B1C1C}
+@media (max-width:560px){.pl-top{flex-direction:column}.pl-app{grid-template-columns:auto 1fr}.pl-appr{grid-column:2;justify-items:start}}

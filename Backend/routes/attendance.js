@@ -7,6 +7,7 @@ const Subject = require("../models/Subject");
 const Student = require("../models/Student");
 const { protect, authorize } = require("../middleware/auth");
 const { record: auditRecord } = require("../lib/audit");
+const { blockedMessage } = require("../lib/calendar");
 
 // Faculty may only mark/view attendance for subjects assigned to them (admin: any)
 async function canManage(req, subjectId) {
@@ -24,6 +25,7 @@ router.post("/bulk", protect, authorize("faculty", "admin"), async (req, res) =>
       return res.status(400).json({ success: false, message: "subject, date and records are required" });
     }
     if (!(await canManage(req, subject))) return res.status(403).json({ success: false, message: "You are not assigned to this subject" });
+    const off = await blockedMessage(d); if (off) return res.status(409).json({ success: false, message: off });
     const sub = await Subject.findById(subject);
     if (!sub) return res.status(404).json({ success: false, message: "Subject not found" });
     const valid = new Set((await Student.find({ course: sub.course, semester: sub.semester }).select("_id")).map((x) => String(x._id)));
@@ -66,6 +68,7 @@ router.post("/", protect, authorize("faculty", "admin"), async (req, res) => {
     }
 
     if (!(await canManage(req, subject))) return res.status(403).json({ success: false, message: "You are not assigned to this subject" });
+    const off = await blockedMessage(new Date(date)); if (off) return res.status(409).json({ success: false, message: off });
     const faculty = await Faculty.findOne({ user: req.user.id });
 
     const was = await Attendance.findOne({ student, subject, date: new Date(date) }).select("status");

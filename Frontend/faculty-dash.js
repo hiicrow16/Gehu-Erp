@@ -58,7 +58,8 @@ var FD = (function () {
   }
 
   function day() {
-    var now = clock(), l = on(new Date().getDay());
+    var now = clock(), l = on(new Date().getDay()), off = window.CAL && CAL.offOn();
+    if (off) { $("today").innerHTML = '<div class="cal-off">No classes today: <b>' + safe(off.title) + "</b> (" + safe(off.kind.toLowerCase()) + ").</div>"; return; }
     $("today").innerHTML = l.length ? l.map(function (c) {
       var id = c.subject._id, n = marked[id], of = (roster[id] || []).length, live = c.startTime <= now && now < c.endTime;
       var st = n ? '<span class="pill ok">Marked ' + n + " of " + of + "</span>" : live ? '<span class="pill">On now</span>' : c.endTime <= now ? '<span class="pill">Finished</span>' : "";

@@ -1,0 +1,53 @@
+/* Teacher dashboard: the same modern look as the student dashboard (blue sidebar, rounded cards,
+   Public Sans). Loaded last on faculty-dashboard.html and scoped to body.fm, so nothing else changes.
+   Light and Auto-by-day use the blue look; dark mode keeps dash.css's dark palette with the same shapes. */
+@font-face{font-family:"Public Sans";src:url(fonts/public-sans-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+html:not([data-look=dark]) body.fm{
+  --p-paper:#F4F7FC;--p-paper-2:#EAF0FA;--p-card:#FFFFFF;--p-navy:#0F1E3D;--p-ink:#1E293B;--p-stone:#64748B;--p-line:#E3E9F3;
+  --p-accent:#2563EB;--s-panel:#0E2A63;--s-panel-2:rgba(255,255,255,.1);--bg:#F4F7FC;--line:#E3E9F3;--mut:#64748B;--ink:#1E293B;--teal:#1D4ED8;--teal2:#1E40AF}
+body.fm{--p-sans:"Public Sans",system-ui,sans-serif;--p-serif:"Public Sans",system-ui,sans-serif;font-family:"Public Sans",system-ui,sans-serif;background:var(--p-paper)}
+body.fm :is(h1,h2,h3){font-family:"Public Sans",system-ui,sans-serif;letter-spacing:-.01em}
+body.fm h1{font-weight:800;font-size:28px}body.fm h2,body.fm h3{font-weight:750}
+
+/* sidebar */
+body.fm .side{background:linear-gradient(180deg,#123786 0%,#0E2A63 55%,#0B2152 100%)!important;border-right:0;padding:18px 14px}
+[data-look=dark] body.fm .side{background:linear-gradient(180deg,#0D1730,#0A1226)!important}
+body.fm .side .brand b{color:#fff;font:800 18px "Public Sans",sans-serif}body.fm .side .brand small{color:#A9BBE6}
+body.fm .side .logo{background:#fff;color:#123786;border-radius:12px;font-weight:800}
+body.fm .side a{min-height:42px;padding:0 12px;border-radius:12px;color:#E7EEFF;font-size:14.5px;font-weight:550}
+body.fm .side a:hover{background:rgba(255,255,255,.12)}
+body.fm .side a.on{background:#fff;color:#123786;font-weight:700;box-shadow:0 6px 18px -10px rgba(0,0,0,.45)}
+[data-look=dark] body.fm .side a.on{background:#1C2B4D;color:#fff}
+body.fm .sd-me{border-radius:14px;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.12)}
+body.fm .sd-av{background:linear-gradient(135deg,#60A5FA,#2563EB);color:#fff;font:800 15px "Public Sans",sans-serif}
+body.fm .sd-look{border-radius:999px;border-color:rgba(255,255,255,.2);padding:3px;gap:3px}
+body.fm .sd-look button{border-radius:999px;color:#E7EEFF;font:600 12.5px "Public Sans",sans-serif}
+body.fm .sd-look button[aria-pressed=true]{background:#fff;color:#123786}
+[data-look=dark] body.fm .sd-look button[aria-pressed=true]{background:#1C2B4D;color:#fff}
+body.fm .out,body.fm .logout{border-radius:12px;background:rgba(255,255,255,.1);color:#fff}
+
+/* top strip and search */
+body.fm.p-desk .sd-find input{border-radius:12px;border:1px solid var(--p-line);background:var(--p-card);box-shadow:0 1px 2px rgba(15,30,61,.04)}
+body.fm .sd-hits{border-radius:12px}
+
+/* welcome panel */
+body.fm .sd-hero{background:linear-gradient(120deg,#0E2A63 0%,#1D4ED8 100%);border:0;border-radius:22px;box-shadow:0 24px 50px -28px rgba(29,78,216,.7);color:#E7EEFF}
+[data-look=dark] body.fm .sd-hero{background:linear-gradient(120deg,#13203D,#1E3A8A)}
+body.fm .sd-hero .eyebrow{color:#BFD3FF;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:12.5px}
+body.fm .sd-hero .sub{color:#D6E2FF}
+body.fm .sd-acts a{border-radius:12px;border-color:rgba(255,255,255,.35)}
+body.fm .sd-acts a:first-child{background:#fff;color:#123786;border-color:#fff}
+body.fm .sd-id,body.fm .nextup{border-radius:16px;background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.2)}
+
+/* cards, tiles, tables, buttons */
+body.fm .card{border-radius:18px;border:1px solid var(--p-line);box-shadow:0 10px 30px -22px rgba(15,30,61,.35)}
+body.fm .stat .val{font-weight:800}
+body.fm .sc{border-radius:16px;background:var(--p-card)}body.fm .sc:hover{border-color:#2563EB}
+body.fm .row{border-radius:12px}
+body.fm table th{color:var(--p-stone);font-weight:700;letter-spacing:.04em}
+body.fm .btn{border-radius:12px}
+html:not([data-look=dark]) body.fm .btn:not(.o):not(.d):not(.sec){background:#1D4ED8;border-color:#1D4ED8;color:#fff}
+html:not([data-look=dark]) body.fm .btn:not(.o):not(.d):not(.sec):hover{background:#1E40AF}
+body.fm input,body.fm select,body.fm textarea{border-radius:10px}
+body.fm .pick label.r{border-radius:10px}
+body.fm #toast{border-radius:12px;background:#0F1E3D}

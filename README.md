@@ -214,6 +214,9 @@ Copy `Backend/.env.example` to `Backend/.env` and fill in:
 | `PORT` | Port the backend listens on (default 5000) |
 | `CLIENT_URL` | Comma-separated list of frontend origins allowed by CORS |
 | `ADMIN_SEED_USERNAME` / `ADMIN_SEED_PASSWORD` | Used once by `npm run seed:admin` |
+| `SMS_PROVIDER` and its keys | Optional order SMS (Twilio or Fast2SMS); blank = messages are only logged |
+| `LIBRARY_*` | Library rules (loan days, limits, fine per day); blank = defaults, see `docs/library.md` |
+| `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | Reserved: online fee payment is **not built**; leave blank |
 
 Never commit `.env` — only `.env.example` should go in git.
 
@@ -453,3 +456,50 @@ Four private pages opened only with a secret link, and their admin page. How to 
 ## Truth or Dare
 
 A live multiplayer game for adults at `/truth-or-dare`, with its admin page at `/admin/truth-or-dare`. See [docs/truth-or-dare.md](docs/truth-or-dare.md).
+
+## ERP modules (Dec 2026)
+
+Each module has its own page in `docs/`, tested on a throwaway database (see `docs/TEST-REPORT.md`):
+
+| Module | Who uses it | Doc |
+|---|---|---|
+| Assignments | teachers post and mark; students hand in | `docs/assignments.md` |
+| Grievances | students raise; admin assigns; teachers reply | `docs/grievances.md` |
+| Fees | admin bills and records payments; students see dues and receipts | `docs/fees.md` |
+| Library | admin lends and returns; students renew and queue | `docs/library.md` |
+| Certificates | students ask; admin approves; anyone checks on `verify-cert.html` | `docs/certificates.md` |
+| Placement | admin posts drives; eligible students apply | `docs/placement.md` |
+| Course materials | teachers share notes and links; students download | `docs/materials.md` |
+| Event sign-ups | staff open sign-ups on Event notices; students register | `docs/events.md` |
+| Import students | admin adds students from CSV | `docs/student-import.md` |
+| Status page, install and offline | everyone | `docs/status-and-offline.md` |
+
+Running it all on your computer: `docs/INSTALL.md`.
+
+### Academic rules (Dec 2026)
+
+- Semester marks, UGC 10-point grades, SGPA/CGPA and back papers: see [docs/grading.md](docs/grading.md). Check the starting numbers against GEHU's ordinance.
+- Academic calendar, days without classes and undoing a semester move: see [docs/calendar.md](docs/calendar.md).
+- Parent view links: see [docs/parent-view.md](docs/parent-view.md).
+
+## Robo, the assistant (Dec 2026)
+
+A robot assistant on the home, sign-in, admissions and dashboard pages answers questions from each person's own
+portal data (attendance, classes, holidays, exams, results, fees, library, assignments). It's free by default;
+set `ANTHROPIC_API_KEY` on the backend to also answer free-form questions with Claude (billed per question).
+See `docs/assistant.md`.
+
+## Hiicrow Fitness (Dec 2026, in progress)
+
+A free activity tracker at `/fitness`, with its own accounts, or sign in with a GEHU portal account. So far it has
+accounts, profiles, follow requests, blocking, reports, notifications, settings, GPS recording on an OpenStreetMap
+map, activity pages, a route planner, a feed with kudos, comments and photos, weekly and monthly stats and
+personal records, and importing GPX/TCX/FIT files (kept as uploaded) with duplicate checks, merge, split
+and undo, and heart-rate, power and cadence charts with per-km splits and zones from those files, plus gear (shoe and bike distance), weekly/monthly/yearly goals and
+fixed week-by-week training plans, an emergency contact, an opt-in live location link that stops by itself, and a
+zip download of all your data, clubs with events and a group live map for people going, a heatmap and
+popular routes built only from public activities, importing GPX/TCX/FIT files as routes, quality rules that keep
+impossible speeds out of records and the heatmap, and a private Year in Sport recap. It is on the front page, and
+the portal admin moderates it from the admin dashboard (Hiicrow Fitness, with a Review tab). Segments,
+leaderboards and challenges are postponed for later. See `docs/fitness.md` and, before deploying,
+`docs/fitness-deploy-checklist.md`.

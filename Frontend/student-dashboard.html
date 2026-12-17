@@ -2,161 +2,254 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Student Dashboard - GEHU</title>
 <meta name="robots" content="noindex">
-<style>
-:root{--bg:#f4f6fb;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#e8ecf4;--blue:#2563eb;--green:#16a34a;--red:#dc2626;--amber:#d97706;--violet:#6366f1}
-*{box-sizing:border-box}
-body{margin:0;display:flex;min-height:100vh;font-family:Inter,'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--ink)}
-.sidebar{width:230px;position:fixed;inset:0 auto 0 0;padding:20px 14px;display:flex;flex-direction:column;gap:6px;background:linear-gradient(180deg,#1d4ed8,#1e3a8a);color:#fff}
-.sidebar h2{margin:0 8px 2px;font-size:18px}.sidebar small{margin:0 8px 18px;opacity:.7}
-.sidebar a{padding:11px 14px;border-radius:10px;cursor:pointer;color:#dbe6ff;text-decoration:none;font-size:14px;font-weight:500}
-.sidebar a:hover{background:rgba(255,255,255,.12)}.sidebar a.on{background:#fff;color:#1e3a8a}
-.logout{margin-top:auto;padding:10px;text-align:center;border-radius:10px;cursor:pointer;background:rgba(255,255,255,.14);font-size:14px}
-.main{margin-left:230px;padding:28px 32px;width:calc(100% - 230px)}
-.section{display:none}.section.active{display:block}
-.eyebrow{color:var(--mut);font-size:14px}h1{margin:4px 0 2px;font-size:30px}.sub{color:var(--mut);font-size:13px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:22px 0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 1px 3px rgba(15,23,42,.04)}
-.stat .lbl{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
-.stat .val{font-size:32px;font-weight:700;margin:6px 0}
-.badge{float:right;font-size:10px;font-weight:700;padding:3px 8px;border-radius:6px;background:#eaf0ff;color:var(--blue)}
-.badge.g{background:#e6f7ec;color:var(--green)}.badge.r{background:#fdeaea;color:var(--red)}.badge.a{background:#fdf1dc;color:var(--amber)}
-svg.spark{width:100%;height:36px;display:block}
-.cols{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
-@media(max-width:900px){.cols{grid-template-columns:1fr}.sidebar{display:none}.main{margin:0;width:100%;padding:20px}}
-.card h3{margin:0 0 2px;font-size:16px}.card .hint{color:var(--mut);font-size:12px;margin-bottom:14px}
-.row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-top:1px solid var(--line);font-size:14px;gap:10px}
-.row:first-of-type{border-top:0}.row small{color:var(--mut);display:block;font-size:12px}
-.pill{font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px}
-.pill.p{background:#e6f7ec;color:var(--green)}.pill.a{background:#fdeaea;color:var(--red)}
-.bar{height:8px;border-radius:99px;background:#eef1f7;overflow:hidden;margin:6px 0 14px}.bar i{display:block;height:100%;border-radius:99px}
-.bl{display:flex;justify-content:space-between;font-size:13px}
-.alert{display:flex;gap:10px;align-items:flex-start;background:#fff8e6;border:1px solid #f6dfa6;color:#7a5200;border-radius:12px;padding:10px 14px;font-size:13px;margin-top:16px}.alert.r{background:#fdeeee;border-color:#f5c2c2;color:#8a1c1c}
-.now{background:#eef4ff;border-radius:10px;padding-left:8px;padding-right:8px}.tag{font-size:11px;color:var(--blue);font-weight:700}
-.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer}.btn:hover{background:#f1f5ff}
-.day{margin:14px 0 4px;font-weight:700;font-size:13px;color:var(--blue)}.done{opacity:.55;text-decoration:line-through}
-.otl{display:flex;margin:14px 0 4px}.ost{flex:1;text-align:center;font-size:11px;color:var(--mut);position:relative}.ost i{display:block;width:14px;height:14px;border-radius:50%;background:#dbe4f5;margin:0 auto 6px;position:relative;z-index:1}.ost:before{content:"";position:absolute;top:6px;left:-50%;width:100%;height:2px;background:#dbe4f5}.ost:first-child:before{display:none}.ost.on{color:var(--ink);font-weight:600}.ost.on i,.ost.on:before{background:var(--blue)}.ost.x{color:var(--red);font-weight:600}.ost.x i,.ost.x:before{background:var(--red)}.ost small{display:block;font-weight:400;color:var(--mut)}
-.ocard{border-top:1px solid var(--line);padding:16px 0}.ocard:first-of-type{border-top:0}
-.empty{color:var(--mut);font-size:13px;padding:8px 0}
-table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--mut);font-size:12px;text-transform:uppercase}
-select{padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;margin:0 8px 12px 0}
-.notice{padding:11px 0;border-top:1px solid var(--line);font-size:14px}.notice:first-of-type{border-top:0}.notice p{margin:4px 0 0;color:var(--mut);font-size:13px}
-</style>
+<meta name="theme-color" content="#0E2A63">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/icon-192.png">
+<link rel="icon" href="img/logo-96.png">
 <script>try{if(sessionStorage.getItem("gehu-nav"))document.documentElement.classList.add("entering")}catch(e){}</script>
+<script>try{var v=localStorage.getItem("gehu-look"),h=new Date().getHours(),day=h>=6&&h<18;document.documentElement.dataset.look=v==="dark"||v==="light"||v==="blue"?v:(day?"blue":"dark");if(localStorage.getItem("sd-mini")==="1")document.documentElement.classList.add("sb-mini")}catch(e){document.documentElement.dataset.look="blue"}</script>
 <link rel="stylesheet" href="shell.css">
-<link rel="stylesheet" href="portal.css">
-<link rel="stylesheet" href="dash.css">
-<script>try{document.documentElement.dataset.look=localStorage.getItem("gehu-look")==="dark"?"dark":"light"}catch(e){}</script>
+<link rel="stylesheet" href="student.css">
+<link rel="stylesheet" href="assignments.css">
+<link rel="stylesheet" href="grievance.css">
+<link rel="stylesheet" href="fees.css">
+<link rel="stylesheet" href="library.css">
+<link rel="stylesheet" href="certificates.css">
+<link rel="stylesheet" href="placement.css">
+<link rel="stylesheet" href="materials.css">
+<link rel="stylesheet" href="grades.css">
+<link rel="stylesheet" href="events.css">
 </head>
-<body class="p-desk p-student">
-<div class="sidebar">
-  <h2>GEHU Portal</h2><small>Student Portal</small>
+<body class="sd">
+<aside class="sidebar" id="side" aria-label="Main menu">
+  <div class="sb-brand">
+    <img src="img/logo-96.png" alt="" width="40" height="40">
+    <div class="sb-name"><b>GEHU Portal</b><small>Student</small></div>
+    <button type="button" class="sb-mini-btn" id="miniBtn" aria-label="Make the menu narrow" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg></button>
+  </div>
   <div class="sd-me" id="sdMe"><span class="sd-av" aria-hidden="true"></span><div><b>Loading…</b></div></div>
-  <a class="on" data-s="dashboard" onclick="showSection('dashboard')">Dashboard</a>
-  <a data-s="courses" onclick="showSection('courses')">My Subjects</a>
-  <a data-s="attendance" onclick="showSection('attendance')">Attendance</a>
-  <a data-s="timetable" onclick="showSection('timetable')">Timetable</a>
-  <a data-s="exams" onclick="showSection('exams')">Exams &amp; Results</a>
-  <a data-s="assign" onclick="showSection('assign')">Assignments</a>
-  <a data-s="notices" onclick="showSection('notices')">Notices</a>
-  <a data-s="leave" onclick="showSection('leave')">Leave</a>
-  <a data-s="orders" onclick="showSection('orders')">My Orders</a>
-  <a href="student-id.html">Digital ID</a>
-  <a href="pyq.html">Question papers</a>
-  <a href="store.html">Store</a>
-  <a data-s="account" onclick="showSection('account')">Account</a>
-  <div class="sd-look" role="group" aria-label="Appearance"><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div>
-  <div class="logout" onclick="logout()">Logout</div>
-</div>
+  <nav class="sb-nav">
+    <p class="sb-h">Main menu</p>
+    <a class="on" data-s="dashboard" onclick="showSection('dashboard')"><span>Dashboard</span></a>
+    <div class="sb-grp">
+      <button type="button" class="sb-gbtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg><span>Academic</span><i aria-hidden="true"></i></button>
+      <div class="sb-sub">
+        <a data-s="courses" onclick="showSection('courses')"><span>My Subjects</span></a>
+        <a data-s="attendance" onclick="showSection('attendance')"><span>Attendance</span></a>
+        <a data-s="timetable" onclick="showSection('timetable')"><span>Timetable</span></a>
+        <a data-s="calendar" onclick="showSection('calendar')"><span>Academic calendar</span></a>
+        <a data-s="materials" onclick="showSection('materials')"><span>Course materials</span><em class="sb-count" id="mtCount" hidden></em></a>
+        <a data-s="assign" onclick="showSection('assign')"><span>Assignments</span><em class="sb-count" id="asgCount" hidden></em></a>
+      </div>
+    </div>
+    <div class="sb-grp">
+      <button type="button" class="sb-gbtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3"/></svg><span>Examination</span><i aria-hidden="true"></i></button>
+      <div class="sb-sub">
+        <a data-s="exams" onclick="showSection('exams')"><span>Exams &amp; Results</span></a>
+        <a data-s="grades" onclick="showSection('grades')"><span>Grade card</span><em class="sb-count" id="grCount" hidden></em></a>
+        <a href="pyq.html"><span>Question papers</span></a>
+      </div>
+    </div>
+    <a data-s="notices" onclick="showSection('notices')"><span>Notices</span></a>
+    <div class="sb-grp">
+      <button type="button" class="sb-gbtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v13H4zM9 7V5h6v2M4 12h16"/></svg><span>Services</span><i aria-hidden="true"></i></button>
+      <div class="sb-sub">
+        <a href="student-id.html"><span>Digital ID</span></a>
+        <a data-s="leave" onclick="showSection('leave')"><span>Leave</span></a>
+        <a data-s="library" onclick="showSection('library')"><span>Library</span><em class="sb-count" id="libCount" hidden></em></a>
+        <a data-s="events" onclick="showSection('events')"><span>Events</span><b class="sb-count" id="evCount" hidden></b></a>
+        <a data-s="placement" onclick="showSection('placement')"><span>Placement</span><b class="sb-count" id="plCount" hidden></b></a>
+        <a data-s="certs" onclick="showSection('certs')"><span>Certificates</span></a>
+        <a data-s="fees" onclick="showSection('fees')"><span>Fees</span><em class="sb-count" id="feeCount" hidden></em></a>
+        <a data-s="grievance" onclick="showSection('grievance')"><span>Grievances</span><em class="sb-count" id="grvCount" hidden></em></a>
+        <a href="store.html"><span>Store</span></a>
+        <a data-s="orders" onclick="showSection('orders')"><span>My Orders</span></a>
+      </div>
+    </div>
+    <a data-s="account" onclick="showSection('account')"><span>Account</span></a>
+  </nav>
+  <div class="sb-bottom">
+    <p class="sb-h">Appearance</p>
+    <div class="sd-look" role="group" aria-label="Appearance"><button type="button" data-v="auto" title="Light by day, dark from 6 pm"><i></i>Auto</button><button type="button" data-v="blue"><i></i>Blue</button><button type="button" data-v="light"><i></i>Light</button><button type="button" data-v="dark"><i></i>Dark</button></div>
+    <div class="logout" onclick="logout()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg><span>Sign out</span></div>
+    <a class="sb-foot" href="team.html#hiicrow">Built by <b>Hiicrow</b></a>
+  </div>
+</aside>
 
 <div class="main">
-<div class="sd-top">
+<header class="tb">
+  <div class="tb-camp"><b>GEHU · Haldwani campus</b><small>Student portal</small></div>
   <div class="sd-find"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.500 4.500"/></svg>
     <input id="sdFind" type="text" role="combobox" aria-label="Search your portal" aria-expanded="false" aria-controls="sdHits" aria-autocomplete="list" autocomplete="off" placeholder="Search subjects, assignments, exams, notices">
+    <kbd aria-hidden="true">/</kbd>
     <div class="sd-hits" id="sdHits" role="listbox" hidden></div></div>
-  <div class="sd-when"><div id="sdTermBox" hidden><small>Session</small><span id="sdTerm"></span></div><div><small>Today</small><span id="sdDate"></span></div></div>
-</div>
+  <div class="tb-right">
+    <a class="tb-ico tb-home" href="index.html" aria-label="Website home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></a>
+    <div class="tb-chip" id="sdTermBox" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4"/></svg><small>Session</small><b id="sdTerm"></b></div>
+    <div class="tb-date"><small id="sdDay"></small><b id="sdDate"></b></div>
+    <div class="tb-pop">
+      <button type="button" class="tb-ico" id="bellBtn" aria-haspopup="true" aria-expanded="false" aria-controls="bellBox" aria-label="Alerts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 20a2 2 0 004 0"/></svg><em id="bellN" hidden></em></button>
+      <div class="tb-menu tb-bell" id="bellBox" hidden><p class="tb-mh">Alerts</p><div id="bellList"><p class="empty">Nothing needs your attention.</p></div></div>
+    </div>
+    <div class="tb-pop">
+      <button type="button" class="tb-me" id="meBtn" aria-haspopup="true" aria-expanded="false" aria-controls="meBox"><span class="sd-av" id="meAv" aria-hidden="true"></span><span id="meName">Me</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
+      <div class="tb-menu" id="meBox" hidden>
+        <a href="student-id.html">My digital ID</a>
+        <a href="#account" onclick="showSection('account');return false">Change password</a>
+        <a href="#leave" onclick="showSection('leave');return false">Apply for leave</a>
+        <button type="button" onclick="logout()">Sign out</button>
+      </div>
+    </div>
+  </div>
+</header>
+
 <section id="dashboard" class="section active">
-  <div class="sd-hero">
-    <div>
+  <figure class="quote" id="quote"><blockquote id="qText"></blockquote><figcaption id="qWho"></figcaption></figure>
+
+  <div class="hero">
+    <div class="hero-l">
       <div class="eyebrow" id="greet">Hello</div>
       <h1 id="hello">Student Dashboard</h1>
+      <p class="hero-p">Your attendance, classes, assignments, exams and notices, all from your own records.</p>
       <div class="sub" id="meta">&nbsp;</div>
-      <div class="sd-acts"><a href="student-id.html">Show my ID</a><a role="button" tabindex="0" onclick="showSection('leave')">Apply for leave</a><a href="pyq.html">Question papers</a><a href="store.html">Store</a></div>
+      <div class="hero-chips" id="heroChips"></div>
+      <div class="sd-acts"><a href="student-id.html">Show my ID</a><a role="button" tabindex="0" onclick="showSection('assign')">Assignments</a><a role="button" tabindex="0" onclick="showSection('leave')">Apply for leave</a><a href="pyq.html">Question papers</a></div>
     </div>
     <a class="sd-id" id="sdId" href="student-id.html"><div class="hd"><span>Digital student ID</span></div></a>
   </div>
 
   <div class="nextup" id="nextup" hidden></div>
   <div id="alerts"></div>
-  <div class="grid">
-    <button type="button" class="card stat" id="attTile" onclick="showSection('attendance')"><div class="lbl">Attendance</div>
+
+  <div class="grid stats">
+    <button type="button" class="card stat" id="attTile" onclick="showSection('attendance')"><span class="ic ic-r"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></span><div class="lbl">Attendance</div>
       <div class="sd-ring" id="attRing"><div class="val" id="sPct">--%</div><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.915"/><circle class="arc" cx="18" cy="18" r="15.915" stroke-dasharray="100 100" stroke-dashoffset="100"/></svg></div><div class="note" id="attNote"></div></button>
-    <button type="button" class="card stat" onclick="showSection('assign')"><div class="lbl">Assignments done</div><div class="val" id="sPend">--</div><div class="note" id="pendNote"></div></button>
-    <button type="button" class="card stat" onclick="showSection('exams')"><div class="lbl">Next exam</div><div class="val" id="sExam">--</div><div class="note" id="examNote"></div></button>
-    <button type="button" class="card stat" onclick="showSection('exams')"><div class="lbl">Average marks</div><div class="val" id="sMarks">--</div><div class="note" id="marksNote"></div></button>
+    <button type="button" class="card stat" onclick="showSection('assign')"><span class="ic ic-b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></span><div class="lbl">Assignments handed in</div><div class="val" id="sPend">--</div><div class="note" id="pendNote"></div></button>
+    <button type="button" class="card stat" onclick="showSection('exams')"><span class="ic ic-a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4"/></svg></span><div class="lbl">Next exam</div><div class="val" id="sExam">--</div><div class="note" id="examNote"></div></button>
+    <button type="button" class="card stat" onclick="showSection('exams')"><span class="ic ic-g"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM17 6h3a3 3 0 01-3 4M7 6H4a3 3 0 003 4"/></svg></span><div class="lbl">Average marks</div><div class="val" id="sMarks">--</div><div class="note" id="marksNote"></div></button>
   </div>
 
   <div class="cols">
     <div>
-      <div class="card" style="margin-bottom:16px"><h3>Today's Classes</h3><div class="hint" id="todayHint">From your timetable</div><div id="today"></div></div>
-      <div class="card" style="margin-bottom:16px"><h3>Pending Tasks</h3><div class="hint">Assignments not marked done</div><div id="pendMini"></div></div>
-      <div class="card"><h3>Recent Attendance</h3><div class="hint">Your latest records</div><div id="recent"></div></div>
+      <div class="card"><div class="ch"><h3>Today's classes</h3><button type="button" class="lnk" onclick="showSection('timetable')">Full week</button></div><div class="hint" id="todayHint">From your timetable</div><div id="today"></div></div>
+      <div class="card"><div class="ch"><h3>Subject progress</h3><button type="button" class="lnk" onclick="showSection('attendance')">Attendance</button></div><div class="hint">Attendance in each subject, and what you can miss or must attend to stay at <span class="attMin">75</span>%</div><div id="bySubject"></div></div>
+      <div class="card"><div class="ch"><h3>Pending tasks</h3><button type="button" class="lnk" onclick="showSection('assign')">Open assignments</button></div><div class="hint">Assignments still to hand in</div><div id="pendMini"></div></div>
+      <div class="card"><h3>Recent attendance</h3><div class="hint">Your latest records</div><div id="recent"></div></div>
     </div>
     <div>
-      <div class="card sd-prog" id="sdProg" style="margin-bottom:16px" hidden></div>
-      <div class="card" style="margin-bottom:16px"><h3>Attendance by Subject</h3><div class="hint">What you can miss, or must attend, to stay at 75%</div><div id="bySubject"></div></div>
-      <div class="card" style="margin-bottom:16px"><h3>Upcoming Exams</h3><div class="hint">Next on your schedule</div><div id="examMini"></div><div class="card-foot"><button type="button" class="btn" id="icsBtn" onclick="examCalendar()" hidden>Add exams to my calendar</button></div></div>
-      <div class="card"><h3>Latest Notices</h3><div class="hint">From admin &amp; faculty</div><div id="noticeMini"></div></div>
+      <div class="card pcard" id="pCard"><p class="empty">Loading your profile…</p></div>
+      <div class="card sd-prog" id="sdProg" hidden></div>
+      <div class="card"><div class="ch"><h3>Upcoming exams</h3><button type="button" class="lnk" onclick="showSection('exams')">All exams</button></div><div class="hint">Next on your schedule</div><div id="examMini"></div><div class="card-foot"><button type="button" class="btn" id="icsBtn" onclick="examCalendar()" hidden>Add exams to my calendar</button></div></div>
     </div>
+  </div>
+
+  <div class="card news">
+    <div class="ch"><h3>News &amp; notices</h3><button type="button" class="lnk" onclick="showSection('notices')">See all</button></div>
+    <div class="news-grid" id="newsGrid"></div>
   </div>
 </section>
 
 <section id="courses" class="section">
-  <h1 style="font-size:24px">My Subjects</h1>
+  <h1 class="ph">My Subjects</h1>
   <div class="card" id="coursesContainer"></div>
 </section>
 
 <section id="attendance" class="section">
-  <h1 style="font-size:24px">Attendance</h1>
+  <h1 class="ph">Attendance</h1>
   <div class="card">
-    <select id="fStatus" onchange="renderTable()"><option>All</option><option>Present</option><option>Absent</option></select>
-    <select id="fSubject" onchange="renderTable()"><option value="">All subjects</option></select>
-    <table><thead><tr><th>Date</th><th>Subject</th><th>Status</th></tr></thead><tbody id="tbody"></tbody></table>
+    <div class="filters"><select id="fStatus" onchange="renderTable()" aria-label="Status"><option>All</option><option>Present</option><option>Absent</option></select>
+    <select id="fSubject" onchange="renderTable()" aria-label="Subject"><option value="">All subjects</option></select></div>
+    <div class="tbl"><table><thead><tr><th>Date</th><th>Subject</th><th>Status</th></tr></thead><tbody id="tbody"></tbody></table></div>
   </div>
 </section>
 
 <section id="timetable" class="section">
-  <h1 style="font-size:24px">Weekly Timetable</h1>
+  <h1 class="ph">Weekly Timetable</h1>
   <div class="card" id="ttFull"></div>
 </section>
 
 <section id="exams" class="section">
-  <h1 style="font-size:24px">Exam Schedule</h1>
+  <h1 class="ph">Exam Schedule</h1>
   <div class="card" id="examFull"></div>
-  <h1 style="font-size:24px;margin-top:24px">Published Results</h1>
+  <h1 class="ph" style="margin-top:24px">Published Results</h1>
+  <div class="gc-bar" id="gcBar" hidden><select id="gcExam" aria-label="Which exam"></select><button type="button" class="btn" onclick="GC.open(meStudent, results, $('gcExam').value)">Print statement of marks</button></div>
   <div class="card" id="resFull"></div>
 </section>
 
+<section id="calendar" class="section">
+  <h1 class="ph">Academic calendar</h1>
+  <div class="sub">Holidays, exam periods and events. No attendance is marked on days with no classes.</div>
+  <div class="card" id="calBox"><div class="empty">Loading…</div></div>
+</section>
+<section id="grades" class="section">
+  <h1 class="ph">Grade card</h1>
+  <div class="sub">Semester results with SGPA and CGPA, once the exam office publishes them.</div>
+  <div class="card" id="grBox"><div class="empty">Loading…</div></div>
+</section>
+<section id="materials" class="section">
+  <h1 class="ph">Course materials</h1>
+  <div class="sub">Notes, slides, lab manuals and links your teachers have shared, by subject and unit.</div>
+  <div id="mtBox"><div class="empty">Loading…</div></div>
+</section>
+
 <section id="assign" class="section">
-  <h1 style="font-size:24px">Assignments</h1>
-  <div class="card" id="asFull"></div>
+  <h1 class="ph">Assignments</h1>
+  <div class="sub">Open an assignment to read it, download its files and hand in your work. Marks and feedback appear here once your teacher has checked it.</div>
+  <div id="asFull"><div class="empty">Loading your assignments…</div></div>
+</section>
+
+<section id="library" class="section">
+  <h1 class="ph">Library</h1>
+  <div class="sub">Search the catalogue, see the books you have and when they are due, renew them, and join the queue for a book that is out.</div>
+  <div id="libBox"><div class="empty">Loading the library…</div></div>
+</section>
+
+<section id="events" class="section">
+  <h1 class="ph">Events</h1>
+  <div class="sub">Upcoming events on campus. Register where sign-ups are open, and cancel if you can't make it so someone else gets the place.</div>
+  <div id="evBox"><div class="empty">Loading…</div></div>
+</section>
+
+<section id="placement" class="section">
+  <h1 class="ph">Placement</h1>
+  <div class="sub">Company drives and internships open to you. Apply before the last date and follow your status here.</div>
+  <div id="plBox"><div class="empty">Loading…</div></div>
+</section>
+
+<section id="certs" class="section">
+  <h1 class="ph">Certificates</h1>
+  <div class="sub">Ask for a bonafide, no objection or character certificate, or an enrolment letter. Print it once it's approved.</div>
+  <div id="certBox"><div class="empty">Loading…</div></div>
+</section>
+
+<section id="fees" class="section">
+  <h1 class="ph">Fees</h1>
+  <div class="sub">What you owe, what you have paid, and receipts for each payment, as entered by the accounts office.</div>
+  <div id="feeBox"><div class="empty">Loading your fees…</div></div>
+</section>
+
+<section id="grievance" class="section">
+  <h1 class="ph">Grievances</h1>
+  <div class="sub">Raise a problem with the admin office and follow it here: replies, who is handling it, and what was done. Every grievance gets a number you can quote at the office.</div>
+  <div id="grvBox"><div class="empty">Loading your grievances…</div></div>
 </section>
 
 <section id="orders" class="section">
-  <h1 style="font-size:24px">My Orders</h1>
+  <h1 class="ph">My Orders</h1>
   <div class="card" id="ordersBox"></div>
 </section>
 
 <section id="notices" class="section">
-  <h1 style="font-size:24px">Notices</h1>
+  <h1 class="ph">Notices</h1>
+  <div class="ntabs" role="tablist" aria-label="Kind of notice" id="nTabs"></div>
   <div class="card" id="noticeFull"></div>
 </section>
 
 <section id="leave" class="section">
-  <h1 style="font-size:24px">Leave</h1>
+  <h1 class="ph">Leave</h1>
   <div class="sub">Apply for days you'll miss classes. Your faculty or the admin office approves it; you can withdraw it until then.</div>
   <div class="cols">
     <div class="card">
@@ -178,18 +271,36 @@ select{padding:8px 10px;border-radius:8px;border:1px solid var(--line);backgroun
 </section>
 
 <section id="account" class="section">
-  <h1 style="font-size:24px">Account</h1>
+  <h1 class="ph">Account</h1>
   <div class="sub" id="acctWho">&nbsp;</div>
   <div class="card" style="max-width:460px"><h3>Change password</h3><div class="hint">You'll stay signed in on this device.</div><div id="pwBox"></div></div>
+  <div class="card" style="max-width:640px"><h3>Parent view</h3><div class="hint">Make a private link a parent or guardian can open without signing in. It shows your attendance, published results and upcoming exams, read-only. Anyone with the link can see them, so send it only to family.</div><div id="parBox"></div></div>
 </section>
+<footer class="sd-foot">GEHU student portal · student-built, not the university's official ERP · <a href="team.html#hiicrow">Built by Hiicrow</a></footer>
 </div>
 
 <script src="shell.js"></script>
 <script src="config.js"></script>
 <script src="account.js"></script>
 <script src="portal-nav.js"></script>
+<script src="theme-reveal.js"></script>
 <script src="dash.js"></script>
+<script src="assignments.js"></script>
+<script src="grievance.js"></script>
+<script src="fees.js"></script>
+<script src="library.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="certificates.js"></script>
+<script src="placement.js"></script>
+<script src="materials.js"></script>
+<script src="events.js"></script>
+<script src="gradecard.js"></script>
+<script src="grades.js"></script>
+<script src="calendar.js"></script>
+<script src="parentlink.js"></script>
+<script>PLINK.student(document.getElementById("parBox"));</script>
 <script src="student-dash.js"></script>
+<script>if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(() => {});</script>
 <script>
 const API = window.API_BASE;
 const token = localStorage.getItem("token");
@@ -197,6 +308,60 @@ if (localStorage.getItem("role") !== "student" || !token) window.location.href =
 const H = () => ({ Authorization: `Bearer ${localStorage.getItem("token")}` });
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const $ = id => document.getElementById(id);
+const asgView = ASG.student(document.getElementById("asFull"));
+// grievances: the menu count and a bell alert show resolved ones waiting for the student to close or reopen
+let grvWaiting = 0;
+// library: the menu count shows overdue books plus copies kept at the desk; the bell says which
+let libState = { late: [], soon: [], ready: [] };
+const libView = LIB.student(document.getElementById("libBox"), d => {
+  const left = l => { const t = new Date(), x = new Date(l.dueAt); return Math.round((Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate()) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5); };
+  libState = { late: d.loans.filter(l => l.overdueDays), soon: d.loans.filter(l => !l.overdueDays && left(l) <= 2), ready: d.holds.filter(h => h.status === "Ready") };
+  const n = libState.late.length + libState.ready.length;
+  $("libCount").hidden = !n; $("libCount").textContent = n;
+});
+// course materials: the menu count is material shared in the last 7 days
+// grade card: the menu shows how many back papers are left; the bell says when new results are out
+let grNews = [];
+const grView = GRD.student(document.getElementById("grBox"), d => {
+  const el = document.getElementById("grCount"); if (el) { el.hidden = !d.backPapers.length; el.textContent = d.backPapers.length; }
+  grNews = d.semesters.flatMap(s => s.subjects).filter(r => r.publishedAt && Date.now() - new Date(r.publishedAt) < 3 * 864e5);
+});
+// academic calendar: the bell mentions a day off today or tomorrow
+let calNews = [];
+const calView = CAL.view(document.getElementById("calBox"), () => {
+  const t = new Date(), tom = CAL.today(new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1)), a = CAL.offOn(), b = CAL.offOn(tom);
+  calNews = a ? [["No classes today", a]] : b ? [["No classes tomorrow", b]] : [];
+  if (tt.length) renderAcademics();
+});
+const mtView = MAT.student(document.getElementById("mtBox"), items => { const n = items.filter(m => Date.now() - new Date(m.createdAt) < 7 * 864e5).length, el = document.getElementById("mtCount"); if (el) { el.hidden = !n; el.textContent = n; } });
+// events: the menu count is events you can still sign up for; the bell reminds you of ones today or tomorrow
+let evSoon = [];
+const evView = EVT.student(document.getElementById("evBox"), items => {
+  const n = items.filter(e => !e.past && !(e.mine && e.mine.status === "Registered") && e.regOpen && e.signupOpen && (!e.regCapacity || e.spotsLeft)).length, el = document.getElementById("evCount");
+  if (el) { el.hidden = !n; el.textContent = n; }
+  const t0 = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z").getTime();
+  evSoon = items.filter(e => e.mine && e.mine.status === "Registered" && new Date(e.eventDate) - t0 >= 0 && new Date(e.eventDate) - t0 <= 864e5);
+});
+// placement: the menu count is drives open to you that you haven't applied to; the bell tells you about results
+let plNews = [];
+const plView = PLC.student(document.getElementById("plBox"), items => {
+  const n = items.filter(d => d.open && d.eligible && !d.mine).length, el = document.getElementById("plCount");
+  if (el) { el.hidden = !n; el.textContent = n; }
+  plNews = items.filter(d => d.mine && ["Shortlisted", "Selected", "Not selected"].includes(d.mine.status));
+});
+// certificates: a bell alert for ones approved in the last 3 days
+let certNew = [];
+const certView = CERT.student(document.getElementById("certBox"), items => { certNew = items.filter(c => c.status === "Approved" && Date.now() - new Date(c.issuedAt) < 3 * 864e5); });
+// fees: the menu count and a bell alert show fees past their due date
+let feeLate = null;
+const feeView = FEE.student(document.getElementById("feeBox"), d => {
+  feeLate = d.totals.overdueCount ? d.totals : null;
+  $("feeCount").hidden = !feeLate; $("feeCount").textContent = feeLate ? feeLate.overdueCount : "";
+});
+const grvView = GRV.student(document.getElementById("grvBox"), items => {
+  grvWaiting = items.filter(g => g.status === "Resolved").length;
+  $("grvCount").hidden = !grvWaiting; $("grvCount").textContent = grvWaiting;
+});
 let records = [], subjects = [], tt = [], exams = [], results = [], assigns = [], lowSubs = [], noticeList = [], loaded = false;
 const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const fmtD = d => new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
@@ -205,18 +370,92 @@ const t12 = t => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 
 function showSection(id) {
   document.querySelectorAll(".section").forEach(s => s.classList.toggle("active", s.id === id));
   document.querySelectorAll(".sidebar a[data-s]").forEach(a => a.classList.toggle("on", a.dataset.s === id));
+  const on = document.querySelector(".sidebar a.on"), g = on && on.closest(".sb-grp");
+  if (g) openGroup(g, true);
+  closeMenus();
 }
-function logout() { const look = localStorage.getItem("gehu-look"); localStorage.clear(); if (look) localStorage.setItem("gehu-look", look); window.location.href = "login.html"; }
-const col = p => p >= 75 ? "var(--green)" : p >= 60 ? "var(--amber)" : "var(--red)";
 
-let authFailed = false;
+/* ---------- sidebar groups, narrow menu, top-bar menus ---------- */
+function openGroup(g, on) { g.classList.toggle("open", on); g.querySelector(".sb-gbtn").setAttribute("aria-expanded", String(on)); }
+document.querySelectorAll(".sb-gbtn").forEach(b => b.addEventListener("click", () => { const g = b.closest(".sb-grp"); openGroup(g, !g.classList.contains("open")); }));
+function setMini(on) {
+  document.documentElement.classList.toggle("sb-mini", on);
+  $("miniBtn").setAttribute("aria-pressed", String(on)); $("miniBtn").setAttribute("aria-label", on ? "Make the menu wide" : "Make the menu narrow");
+  try { localStorage.setItem("sd-mini", on ? "1" : "0"); } catch (e) { /* storage blocked */ }
+}
+document.querySelectorAll(".sb-nav a").forEach(a => a.dataset.tip = a.firstChild.textContent.trim()); // names shown beside the narrow menu
+$("miniBtn").addEventListener("click", () => setMini(!document.documentElement.classList.contains("sb-mini")));
+setMini(document.documentElement.classList.contains("sb-mini"));
+const MENUS = [["bellBtn", "bellBox"], ["meBtn", "meBox"]];
+function closeMenus(except) { MENUS.forEach(([b, m]) => { if (b !== except) { $(m).hidden = true; $(b).setAttribute("aria-expanded", "false"); } }); }
+MENUS.forEach(([b, m]) => $(b).addEventListener("click", e => { e.stopPropagation(); const open = $(m).hidden; closeMenus(b); $(m).hidden = !open; $(b).setAttribute("aria-expanded", String(open)); if (open) { const f = $(m).querySelector("a,button"); if (f) f.focus(); } }));
+document.addEventListener("click", e => { if (!e.target.closest(".tb-pop")) closeMenus(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { const open = MENUS.find(([, m]) => !$(m).hidden); closeMenus(); if (open) $(open[0]).focus(); } });
+$("sdDay").textContent = new Date().toLocaleDateString(undefined, { weekday: "short" }).toUpperCase();
+$("sdDate").textContent = new Date().toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+
+// a different line each day (well-known sayings, shown with who said them)
+const QUOTES = [
+  ["Education is the most powerful weapon which you can use to change the world.", "Nelson Mandela"],
+  ["Arise, awake, and stop not till the goal is reached.", "Swami Vivekananda"],
+  ["Dream, dream, dream. Dreams transform into thoughts and thoughts result in action.", "A. P. J. Abdul Kalam"],
+  ["Live as if you were to die tomorrow. Learn as if you were to live forever.", "Mahatma Gandhi"],
+  ["An investment in knowledge pays the best interest.", "Benjamin Franklin"],
+  ["The beautiful thing about learning is that nobody can take it away from you.", "B. B. King"],
+  ["It always seems impossible until it's done.", "Nelson Mandela"],
+  ["The best way to predict the future is to create it.", "Peter Drucker"]
+];
+{ const q = QUOTES[Math.floor(Date.now() / 864e5) % QUOTES.length]; $("qText").textContent = q[0]; $("qWho").textContent = "— " + q[1]; }
+
+// the profile card, the chips under the welcome, and the name in the top bar
+function renderMe(st) {
+  const first = String(st.name).trim().split(/\s+/)[0], ini = String(st.name).trim().split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
+  $("meName").textContent = first; $("meAv").textContent = ini;
+  const chip = (k, v) => v ? `<span><small>${k}</small>${esc(v)}</span>` : "";
+  $("heroChips").innerHTML = chip("Student ID", st.studentId) + chip("Course", st.course && st.course.name) + chip("Semester", st.semester) + chip("Department", st.department) + chip("E-mail", st.email);
+  const row = (k, v) => `<div><dt>${k}</dt><dd>${v ? esc(v) : '<span class="mut">Not on record</span>'}</dd></div>`;
+  $("pCard").innerHTML = `<div class="p-head"><span class="p-av" aria-hidden="true">${esc(ini)}</span><div><b>${esc(st.name)}</b><small>${esc([st.course && st.course.name, st.semester && "Semester " + st.semester].filter(Boolean).join(" · "))}</small></div></div>
+    <dl>${row("University", "Graphic Era Hill University")}${row("Campus", "Haldwani")}${row("Student ID", st.studentId)}${row("Department", st.department)}${row("Admitted", st.admissionYear)}${row("E-mail", st.email)}${row("Phone", st.phone)}</dl>
+    <p class="hint" style="margin:10px 0 0">Something wrong here? Ask the portal office to correct it.</p>`;
+}
+
+// the bell: the same real alerts as the home page, so they can be seen from any section
+function renderBell(list) {
+  $("bellN").hidden = !list.length; $("bellN").textContent = list.length;
+  $("bellBtn").setAttribute("aria-label", list.length ? `Alerts, ${list.length}` : "Alerts, none");
+  $("bellList").innerHTML = list.length ? list.map(([c, m, go]) => `<button type="button" class="tb-alert ${c}" onclick="showSection('${go}')">${m}</button>`).join("") : `<p class="empty">Nothing needs your attention.</p>`;
+}
+function logout() { Object.keys(localStorage).filter(k => k.startsWith("sd-off:")).forEach(k => localStorage.removeItem(k)); ["token", "role", "username", "displayName", "profileId"].forEach(k => localStorage.removeItem(k)); window.location.href = "login.html"; } // keeps "remember me", look and menu choices
+// the minimum attendance comes from the admin's Settings (75% unless changed); window.ATT_MIN is read by student-dash.js too
+window.ATT_MIN = 75;
+const col = p => p >= ATT_MIN ? "var(--green)" : p >= ATT_MIN - 15 ? "var(--amber)" : "var(--red)";
+
+let authFailed = false, offlineAt = 0;
+// Offline copy: the profile, timetable, exams, results, attendance, subjects and notices are kept on this
+// device after each successful load, so the dashboard still opens without a connection (sign-out clears them).
+const KEEP = /^\/(settings\/public|students\/me|academics\/me\/(timetable|exams|results)|attendance\/student\/|subjects\?|notices$)/;
+const keepKey = path => "sd-off:" + (localStorage.getItem("username") || "") + ":" + path;
 async function api(path) {
-  try { const r = await fetch(API + path, { headers: H() }); authFailed = r.status === 401; const d = await r.json(); return d.success ? d : null; }
-  catch (e) { return null; }
+  try {
+    const r = await fetch(API + path, { headers: H() }); authFailed = r.status === 401; const d = await r.json();
+    if (d.success && KEEP.test(path)) try { localStorage.setItem(keepKey(path), JSON.stringify({ at: Date.now(), d })); } catch (e) { /* storage full: skip the copy */ }
+    return d.success ? d : null;
+  } catch (e) {
+    if (!KEEP.test(path)) return null;
+    try { const c = JSON.parse(localStorage.getItem(keepKey(path))); if (c) { offlineAt = offlineAt ? Math.min(offlineAt, c.at) : c.at; return c.d; } } catch (er) { /* no copy */ }
+    return null;
+  }
+}
+function showOffline() {
+  let b = $("offBar");
+  if (!offlineAt) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement("div"); b.id = "offBar"; b.setAttribute("role", "status"); const first = document.querySelector(".section"); first.parentNode.insertBefore(b, first); }
+  b.innerHTML = `You're offline. Showing your saved copy from ${new Date(offlineAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}. <button type="button" class="btn retry" onclick="init()">Try again</button>`;
 }
 
 async function init() {
   // the 30-second refresh keeps what is on screen until new data arrives
+  offlineAt = 0;
   if (!loaded) $("meta").textContent = "Loading your details…";
   const slow = setTimeout(() => { if (!loaded) $("meta").textContent = "The server is starting up. This can take up to a minute…"; }, 5000);
   const me = await api("/students/me");
@@ -227,20 +466,23 @@ async function init() {
     return;
   }
   const st = me.student;
-  SD.profile(st); if (!loaded) SD.loadTerm(); loaded = true;
-  $("meta").textContent = [st.studentId, st.course && st.course.name, st.semester && `Semester ${st.semester}`, st.department].filter(Boolean).join(" · ");
+  window.meStudent = st; SD.profile(st); renderMe(st); if (!loaded) SD.loadTerm(); loaded = true;
+  $("meta").textContent = ""; // the chips under the welcome show these details now
 
+  const rules = await api("/settings/public");
+  if (rules && rules.attendance) { window.ATT_MIN = rules.attendance.warnBelow; document.querySelectorAll(".attMin").forEach(e => { e.textContent = ATT_MIN; }); }
   const [sub, att, nt, ttR, exR, reR, asR] = await Promise.all([
     st.course ? api(`/subjects?course=${st.course._id}${st.semester ? `&semester=${st.semester}` : ""}`) : null,
     api(`/attendance/student/${st._id}`),
     api("/notices"),
-    api("/academics/me/timetable"), api("/academics/me/exams"), api("/academics/me/results"), api("/academics/me/assignments")
+    api("/academics/me/timetable"), api("/academics/me/exams"), api("/academics/me/results"), asgView.load()
   ]);
-  tt = ttR ? ttR.items : []; exams = exR ? exR.items : []; results = reR ? reR.items : []; assigns = asR ? asR.items : [];
+  tt = ttR ? ttR.items : []; exams = exR ? exR.items : []; results = reR ? reR.items : []; assigns = (asR || []).map(a => ({ ...a, dueDate: a.deadline, done: !["Not Submitted", "Overdue", "Resubmission Required"].includes(a.status) }));
   subjects = sub ? sub.subjects : [];
   records = att ? att.records : [];
   renderStats(att ? att.summary : { present: 0, absent: 0, total: 0, percentage: 0 });
-  renderSubjects(); renderRecent(); renderTable(); renderNotices(nt ? nt.notices : []);
+  renderSubjects(); renderRecent(); renderTable(); renderNotices(nt ? nt.notices : []); showOffline();
+  await Promise.all([grvView.load(true).catch(() => {}), feeView.load().catch(() => {}), libView.load().catch(() => {}), certView.load().catch(() => {}), plView.load().catch(() => {}), mtView.load().catch(() => {}), grView.load().catch(() => {}), calView.load().catch(() => {}), evView.load().catch(() => {})]);
   renderAcademics();
 }
 
@@ -263,18 +505,18 @@ function perSubject() {
   return [...m.values()];
 }
 
-// 75% rule, exact: attend n more so that (p+n)/(t+n) >= 3/4, or miss m more so that p/(t+m) >= 3/4
+// the minimum M%, exact in whole numbers: attend n more so that 100(p+n) >= M(t+n), or miss m more so that 100p >= M(t+m)
 function plan({ p, t }) {
   if (!t) return "";
-  const need = 3 * t - 4 * p, spare = Math.floor((4 * p - 3 * t) / 3), cl = n => `${n} class${n === 1 ? "" : "es"}`;
+  const M = ATT_MIN, need = Math.max(0, Math.ceil((M * t - 100 * p) / (100 - M))), spare = Math.max(0, Math.floor((100 * p - M * t) / M)), cl = n => `${n} class${n === 1 ? "" : "es"}`;
   const now = `${p} of ${t} attended. `;
-  return need > 0 ? `<div class="plan need">${now}Attend the next ${cl(need)} without a miss to reach 75%.</div>`
-    : `<div class="plan">${now}${spare ? `You can miss ${cl(spare)} and stay at 75%.` : "You can't miss the next class."}</div>`;
+  return need > 0 ? `<div class="plan need">${now}Attend the next ${cl(need)} without a miss to reach ${M}%.</div>`
+    : `<div class="plan">${now}${spare ? `You can miss ${cl(spare)} and stay at ${M}%.` : "You can't miss the next class."}</div>`;
 }
 
 function renderSubjects() {
   const list = perSubject();
-  lowSubs = list.filter(s => s.t && s.p / s.t * 100 < 75);
+  lowSubs = list.filter(s => s.t && s.p / s.t * 100 < ATT_MIN);
   $("bySubject").innerHTML = list.length ? list.map(s => {
     const pc = s.t ? Math.round(s.p / s.t * 100) : 0;
     return `<div class="bl"><span>${esc(s.name)}</span><b style="color:${s.t ? col(pc) : "var(--mut)"}">${s.t ? pc + "%" : "No data"}</b></div>
@@ -302,15 +544,37 @@ function renderTable() {
     ? rows.map(r => `<tr><td>${new Date(r.date).toLocaleDateString()}</td><td>${esc(r.subject ? r.subject.name : "—")}</td><td><span class="pill ${r.status === "Present" ? "p" : "a"}">${esc(r.status)}</span></td></tr>`).join("")
     : `<tr><td colspan="3" class="empty">No records</td></tr>`;
 }
+const KINDS = [["Circular", "Circulars", '<path d="M4 10v4h3l8 5V5l-8 5zM18.5 9a4 4 0 010 6"/>'], ["News", "News", '<path d="M4 5h13v14H6a2 2 0 01-2-2zM17 9h3v8a2 2 0 01-2 2M8 9h5M8 13h5"/>'], ["Event", "Events", '<path d="M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M8 14h3"/>'], ["Holiday", "Holidays", '<path d="M12 3v3M5 12H2M22 12h-3M6 6l2 2M18 6l-2 2M8 16a4 4 0 118 0"/><path d="M3 20h18"/>']];
+let nKind = "";
+const kindOf = n => n.category || "Circular";
+const evDate = n => new Date(n.eventDate).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const upcoming = n => n.eventDate && new Date(n.eventDate) >= new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z");
+function noticeItem(n) {
+  const dated = n.eventDate ? `<span class="n-date">${evDate(n)}</span>` : `<span class="n-date">${fmtD(n.createdAt)}</span>`;
+  return `<details class="notice"><summary><span class="n-kind k-${kindOf(n).toLowerCase()}">${kindOf(n)}</span><b>${esc(n.title)}</b>${dated}</summary><p>${esc(n.content)}</p><small>Posted ${fmtD(n.createdAt)}</small></details>`;
+}
 function renderNotices(list) {
   noticeList = list;
-  const item = n => `<div class="notice"><b>${esc(n.title)}</b><p>${esc(n.content)}</p><small style="color:var(--mut)">${new Date(n.createdAt).toLocaleDateString()}</small></div>`;
-  $("noticeMini").innerHTML = list.length ? list.slice(0, 3).map(item).join("") : `<div class="empty">No notices.</div>`;
-  $("noticeFull").innerHTML = list.length ? list.map(item).join("") : `<div class="empty">No notices.</div>`;
+  // home panel: circulars and news newest first; events and holidays that are still ahead, soonest first
+  $("newsGrid").innerHTML = KINDS.map(([k, label, ic]) => {
+    let l = list.filter(n => kindOf(n) === k);
+    if (k === "Event" || k === "Holiday") l = l.filter(upcoming).sort((a, b) => new Date(a.eventDate) - new Date(b.eventDate));
+    const empty = { Circular: "No circulars right now.", News: "No news to show.", Event: "No upcoming events.", Holiday: "No upcoming holidays." }[k];
+    return `<div class="nbox"><div class="nbox-h"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><b>${label}</b><em>${l.length || ""}</em></div>
+      <div class="nbox-b">${l.length ? l.slice(0, 4).map(n => `<button type="button" class="n-line" onclick="openNotice('${n._id}')"><small>${n.eventDate ? evDate(n) : fmtD(n.createdAt)}</small><span>${esc(n.title)}</span></button>`).join("") : `<p class="empty">${empty}</p>`}</div>
+      ${l.length > 4 ? `<button type="button" class="lnk nbox-more" onclick="showNotices('${k}')">${l.length - 4} more</button>` : ""}</div>`;
+  }).join("");
+  const counts = Object.fromEntries(KINDS.map(([k]) => [k, list.filter(n => kindOf(n) === k).length]));
+  $("nTabs").innerHTML = [["", "All", list.length], ...KINDS.map(([k, l]) => [k, l, counts[k]])].map(([k, l, c]) => `<button type="button" role="tab" aria-selected="${nKind === k}" onclick="showNotices('${k}')">${l} <em>${c}</em></button>`).join("");
+  const shown = nKind ? list.filter(n => kindOf(n) === nKind) : list;
+  $("noticeFull").innerHTML = shown.length ? shown.map(noticeItem).join("") : `<div class="empty">No notices here.</div>`;
 }
+function showNotices(k) { nKind = k; renderNotices(noticeList); showSection("notices"); }
+function openNotice(id) { nKind = ""; renderNotices(noticeList); showSection("notices"); const i = noticeList.findIndex(n => n._id === id), d = $("noticeFull").querySelectorAll("details")[i]; if (d) { d.open = true; d.scrollIntoView({ block: "center" }); d.querySelector("summary").focus(); } }
 const subName = x => esc(x.subject ? x.subject.name : "—");
 const classRow = (c, now) => `<div class="row ${now ? "now" : ""}"><div>${subName(c)}<small>${esc(c.room || "Room not set")}</small></div><div style="text-align:right">${t12(c.startTime)} – ${t12(c.endTime)}${now ? `<br><span class="tag">NOW</span>` : ""}</div></div>`;
 const taskRow = a => {
+  if (a.status === "Resubmission Required") return `<div class="row"><div>${esc(a.title)}<small>${subName(a)} · your teacher asked for changes</small></div><div><span class="pill a">Hand in again</span></div></div>`;
   const days = Math.ceil((new Date(a.dueDate) - Date.now()) / 864e5);
   const lbl = days < 0 ? `<span class="pill a">Overdue</span>` : days <= 2 ? `<span class="pill a">Due ${days <= 0 ? "today" : "in " + days + "d"}</span>` : `<small>Due ${fmtD(a.dueDate)}</small>`;
   return `<div class="row"><div class="${a.done ? "done" : ""}">${esc(a.title)}<small>${subName(a)} · due ${fmtD(a.dueDate)}</small></div><div>${lbl}</div></div>`;
@@ -326,8 +590,10 @@ function renderNextUp() {
   let best = null;
   tt.forEach(c => {
     const ahead = (c.dayOfWeek - now.getDay() + 7) % 7, end = mins(c.endTime) + ahead * 1440, start = mins(c.startTime) + ahead * 1440;
-    const s = end <= m ? start + 7 * 1440 : start;
-    if (!best || s < best.s) best = { c, s, ahead: end <= m ? 7 : ahead };
+    const s = end <= m ? start + 7 * 1440 : start, a = end <= m ? 7 : ahead;
+    // skip a class that falls on a holiday or exam day in the academic calendar
+    if (CAL.offOn(CAL.today(new Date(now.getFullYear(), now.getMonth(), now.getDate() + a)))) return;
+    if (!best || s < best.s) best = { c, s, ahead: a };
   });
   box.hidden = !best;
   if (!best) return;
@@ -363,9 +629,9 @@ function renderAcademics() {
   const now = new Date(), nowM = now.getHours() * 60 + now.getMinutes();
   renderNextUp();
 
-  const today = tt.filter(c => c.dayOfWeek === now.getDay());
-  $("todayHint").textContent = `${DAYS[now.getDay()]} · ${today.length} class${today.length === 1 ? "" : "es"}`;
-  $("today").innerHTML = today.length ? today.map(c => classRow(c, nowM >= mins(c.startTime) && nowM < mins(c.endTime))).join("")
+  const today = tt.filter(c => c.dayOfWeek === now.getDay()), off = CAL.offOn();
+  $("todayHint").textContent = off ? `${DAYS[now.getDay()]} · no classes` : `${DAYS[now.getDay()]} · ${today.length} class${today.length === 1 ? "" : "es"}`;
+  $("today").innerHTML = off ? `<div class="cal-off">No classes today: <b>${esc(off.title)}</b> (${esc(off.kind.toLowerCase())}).</div>` : today.length ? today.map(c => classRow(c, nowM >= mins(c.startTime) && nowM < mins(c.endTime))).join("")
     : `<div class="empty">${tt.length ? "No classes today." : "No timetable published yet."}</div>`;
 
   const byDay = [1,2,3,4,5,6,0].map(d => [d, tt.filter(c => c.dayOfWeek === d)]).filter(x => x[1].length);
@@ -382,28 +648,39 @@ function renderAcademics() {
   $("resFull").innerHTML = results.length
     ? `<table><thead><tr><th>Subject</th><th>Exam</th><th>Marks</th><th>%</th></tr></thead><tbody>${results.map(r => `<tr><td>${subName(r)}</td><td>${esc(r.examTitle)}</td><td>${r.marksObtained}/${r.maxMarks}</td><td>${Math.round(r.marksObtained / r.maxMarks * 100)}%</td></tr>`).join("")}</tbody></table>`
     : `<div class="empty">No results published yet.</div>`;
+  const exNames = [...new Set(results.map(r => r.examTitle))], gs = $("gcExam"), keep = gs.value;
+  $("gcBar").hidden = !results.length;
+  gs.innerHTML = `<option value="">All exams</option>` + exNames.map(x => `<option>${esc(x)}</option>`).join(""); if (exNames.includes(keep)) gs.value = keep;
 
   const pend = assigns.filter(a => !a.done);
   SD.tasks();
   $("pendMini").innerHTML = pend.length ? pend.slice(0, 4).map(taskRow).join("") : `<div class="empty">${assigns.length ? "All caught up" : "No assignments posted yet."}</div>`;
-  $("asFull").innerHTML = assigns.length
-    ? assigns.map(a => `<div class="row"><div style="flex:1">${taskRow(a).replace(/^<div class="row">|<\/div>$/g, "")}</div><button class="btn" onclick="toggleDone('${a._id}', ${a.done})">${a.done ? "Undo" : "Mark done"}</button></div>`).join("")
-    : `<div class="empty">No assignments posted yet.</div>`;
 
   // Alerts: only real conditions
   const al = [];
-  if (lowSubs.length) al.push(["r", `Low attendance in ${lowSubs.map(s => esc(s.name)).join(", ")} (below 75%).`]);
+  if (lowSubs.length) al.push(["r", `Low attendance in ${lowSubs.map(s => esc(s.name)).join(", ")} (below ${ATT_MIN}%).`, "attendance"]);
   const overdue = pend.filter(a => new Date(a.dueDate) < now).length, soon = pend.filter(a => { const d = new Date(a.dueDate) - now; return d >= 0 && d < 2 * 864e5; }).length;
-  if (overdue) al.push(["r", `${overdue} assignment${overdue > 1 ? "s are" : " is"} overdue.`]);
-  if (soon) al.push(["", `${soon} assignment${soon > 1 ? "s are" : " is"} due within 2 days.`]);
-  const nx = up[0]; if (nx && (new Date(nx.date) - now) < 7 * 864e5) al.push(["", `Exam: ${esc(nx.subject ? nx.subject.name : nx.title)} on ${fmtD(nx.date)}.`]);
-  $("alerts").innerHTML = al.map(([c, m]) => `<div class="alert ${c}">⚠ <span>${m}</span></div>`).join("");
+  if (overdue) al.push(["r", `${overdue} assignment${overdue > 1 ? "s are" : " is"} overdue.`, "assign"]);
+  const redo = assigns.filter(a => a.status === "Resubmission Required").length;
+  if (redo) al.push(["r", `Your teacher asked you to hand in ${redo} assignment${redo > 1 ? "s" : ""} again.`, "assign"]);
+  if (soon) al.push(["", `${soon} assignment${soon > 1 ? "s are" : " is"} due within 2 days.`, "assign"]);
+  if (libState.late.length) al.push(["r", `${libState.late.length} library book${libState.late.length > 1 ? "s are" : " is"} overdue: ${libState.late.map(l => esc(l.book.title)).join(", ")}.`, "library"]);
+  if (libState.ready.length) al.push(["", `A copy of ${libState.ready.map(h => esc(h.book.title)).join(", ")} is kept for you at the library desk.`, "library"]);
+  if (libState.soon.length) al.push(["", `${libState.soon.length} library book${libState.soon.length > 1 ? "s are" : " is"} due within 2 days.`, "library"]);
+  evSoon.forEach(e => al.push(["", `${esc(e.title)} is ${new Date(e.eventDate).toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10) ? "today" : "tomorrow"}${e.venue ? " at " + esc(e.venue) : ""}. You're registered.`, "events"]));
+  calNews.forEach(([w, e]) => al.push(["", `${w}: ${esc(e.title)}.`, "calendar"]));
+  if (grNews.length) al.push(["", `New semester results: ${[...new Set(grNews.map(r => esc(r.subject.code)))].join(", ")}.`, "grades"]);
+  plNews.forEach(d => al.push(["", `${esc(d.company)} (${esc(d.role)}): ${d.mine.status === "Shortlisted" ? "you're shortlisted" : d.mine.status === "Selected" ? "you're selected 🎉" : "results are out"}.`, "placement"]));
+  if (certNew.length) al.push(["", `Your ${certNew.map(c => esc(c.typeName.toLowerCase())).join(", ")} ${certNew.length > 1 ? "are" : "is"} approved. Print it and take it to the office.`, "certs"]);
+  if (feeLate) al.push(["r", `${feeLate.overdueCount} fee${feeLate.overdueCount > 1 ? "s are" : " is"} overdue: ${FEE.inr(feeLate.overdue)} to pay.`, "fees"]);
+  if (grvWaiting) al.push(["", `${grvWaiting} grievance${grvWaiting > 1 ? "s were" : " was"} resolved. Close ${grvWaiting > 1 ? "them" : "it"} with a rating, or reopen.`, "grievance"]);
+  const nx = up[0]; if (nx && (new Date(nx.date) - now) < 7 * 864e5) al.push(["", `Exam: ${esc(nx.subject ? nx.subject.name : nx.title)} on ${fmtD(nx.date)}.`, "exams"]);
+  $("alerts").innerHTML = al.map(([c, m]) => `<div class="alert ${c}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2zM12 10v5M12 18v.1"/></svg><span>${m}</span></div>`).join("");
+  renderBell(al);
+  const todo = assigns.filter(a => ["Not Submitted", "Resubmission Required"].includes(a.status)).length;
+  $("asgCount").hidden = !todo; $("asgCount").textContent = todo;
 }
 
-async function toggleDone(id, isDone) {
-  const r = await fetch(`${API}/academics/assignments/${id}/done`, { method: isDone ? "DELETE" : "POST", headers: H() });
-  if (r.ok) { const a = assigns.find(x => x._id === id); if (a) a.done = !isDone; renderAcademics(); }
-}
 
 /* ORDERS: history, tracking timeline, cancellation (rules are enforced by the server) */
 const STEPS = [["Pending", "Order placed"], ["Processing", "Processing"], ["Ready for Pickup", "Ready for pickup"], ["Completed", "Completed"]];
@@ -477,5 +754,6 @@ loadLeaves();
 gehuPasswordForm($("pwBox"));
 $("acctWho").textContent = "Signed in as " + (localStorage.getItem("username") || "");
 </script>
+<script src="assistant.js" defer></script>
 </body>
 </html>

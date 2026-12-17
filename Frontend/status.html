@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System status · GEHU student portal</title>
+<meta name="description" content="Live health of the GEHU student portal: website, API server, database and file storage.">
+<link rel="icon" href="img/logo-96.png">
+<link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>try { var t = localStorage.getItem("status-theme"), h = new Date().getHours(); document.documentElement.dataset.theme = t === "light" || t === "dark" ? t : (h >= 6 && h < 18 ? "light" : "dark"); } catch (e) {}</script>
+<link rel="stylesheet" href="status.css">
+</head>
+<body>
+<div class="st-glow" aria-hidden="true"></div>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<header class="st-top">
+  <a class="st-brand" href="index.html"><img src="img/logo-96.png" alt="" width="40" height="40"><span>GEHU Portal</span></a>
+  <nav class="st-nav" aria-label="Site">
+    <a href="index.html">Home</a>
+    <a href="haldwani.html">Haldwani</a>
+    <a href="pyq.html">Question papers</a>
+    <a href="team.html">Team</a>
+    <a href="status.html" aria-current="page">Status</a>
+  </nav>
+  <div class="st-actions">
+    <a class="st-cta" href="login.html">Student Portal</a>
+    <button type="button" class="st-ic" id="fxBtn" aria-pressed="true" title="Lights and snow" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.300 7l17.400 10M20.700 7 3.300 17M9 3.500l3 2.500 3-2.500M9 20.500l3-2.500 3 2.500M3.500 10.500l3.400-.4L5.600 7M20.500 13.500l-3.400.4 1.300 3.100M3.500 13.500l3.400.4L5.600 17M20.500 10.500l-3.400-.4L18.400 7"/></svg><span class="sr" id="fxLabel">Turn off lights and snow</span></button>
+    <button type="button" class="st-ic" id="themeBtn" title="Look: auto"><b class="st-auto" id="themeAuto" aria-hidden="true">A</b><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M2 12h2M20 12h2M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/></svg><span class="sr" id="themeLabel">Switch to the light look</span></button>
+  </div>
+</header>
+<div class="lights" id="lights" aria-hidden="true" hidden></div>
+
+<main class="st-main">
+  <section class="st-hero">
+    <p class="st-live" id="livePill"><i></i><span id="liveText">CHECKING…</span></p>
+    <h1>GEHU portal system status</h1>
+    <p class="st-sub">Live health of the portal website, the API server, its database and file storage.</p>
+    <div class="st-heroacts">
+      <button type="button" class="st-btn" id="checkBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 10-2.300 5.700M20 4v7h-7"/></svg><span>Check now</span></button>
+      <p class="st-when" id="when" aria-live="polite">Checking…</p>
+    </div>
+  </section>
+
+  <section class="st-cards" aria-label="Key numbers">
+    <article class="st-card"><h2>Server uptime</h2><b id="cUp">—</b><p id="cUpNote">Since the latest restart</p></article>
+    <article class="st-card"><h2>API response</h2><b id="cApi">—</b><p>Round trip from your browser</p></article>
+    <article class="st-card"><h2>Database ping</h2><b id="cDb">—</b><p>From the server to the database</p></article>
+    <article class="st-card"><h2>Students on the portal</h2><b id="cStu">—</b><p id="cStuNote">Across all courses</p></article>
+  </section>
+
+  <section class="st-banner wait" id="banner" aria-live="polite">
+    <span class="st-bico" aria-hidden="true"><svg viewBox="0 0 24 24" id="bIcon"><path d="M12 6v6l4 2"/></svg></span>
+    <div><h2 id="bTitle">Checking the portal…</h2><p id="bText">This takes a moment.</p></div>
+    <span class="st-count" id="bCount">–/4 services up</span>
+  </section>
+
+  <section class="st-panel" aria-labelledby="svcH">
+    <h2 id="svcH">Services</h2>
+    <ul class="st-svcs" id="svcs"></ul>
+  </section>
+
+  <section class="st-panel" aria-labelledby="histH">
+    <div class="st-ph"><h2 id="histH">Response time during your visit</h2><span id="histNote"></span></div>
+    <div class="st-hist" id="hist" role="img" aria-label="No checks yet"></div>
+    <p class="st-fine">Each bar is one check from your browser, newest on the right. Taller is slower; red means the check failed. Checks run every 30 seconds while this page is open.</p>
+  </section>
+
+  <p class="st-fine st-center">The portal runs on free hosting: after about 15 minutes without visitors the server sleeps, and the first visit after that can take up to a minute while it wakes up. That shows here as “waking up”, not as an outage.</p>
+</main>
+
+<footer class="st-foot">GEHU student portal · student-built, not the university's official ERP · <a href="https://hiicrow.site/">Built by Hiicrow</a></footer>
+
+<script src="config.js"></script>
+<script src="theme-reveal.js"></script>
+<script src="status.js"></script>
+<script src="assistant.js" defer></script>
+</body>
+</html>

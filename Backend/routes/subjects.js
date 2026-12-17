@@ -10,6 +10,18 @@ async function usedBy(models, filter) {
   return parts.filter(([n]) => n).map(([n, label]) => `${n} ${label}`).join(", ");
 }
 
+// credits and an optional marks split; "" clears the split back to the Settings default
+function markFields(b) {
+  const set = {}, unset = {};
+  if (b.credits !== undefined && b.credits !== "") { const c = Number(b.credits); if (!Number.isInteger(c) || c < 0 || c > 30) return { error: "Credits must be a whole number from 0 to 30." }; set.credits = c; }
+  for (const [k, lo, hi, label] of [["internalMax", 0, 100, "Internal marks"], ["externalMax", 1, 200, "End-semester marks"]]) {
+    if (b[k] === undefined) continue;
+    if (b[k] === "" || b[k] === null) { unset[k] = 1; continue; }
+    const v = Number(b[k]); if (!Number.isInteger(v) || v < lo || v > hi) return { error: `${label} must be a whole number from ${lo} to ${hi}.` }; set[k] = v;
+  }
+  return { set, unset };
+}
+
 // GET /api/subjects?course=<courseId>&semester=<n>
 // Any authenticated user can view; this is how a student's subject list
 // is derived from their assigned course/semester instead of being hardcoded.
@@ -29,7 +41,8 @@ router.post("/", protect, authorize("admin"), async (req, res) => {
     if (!name || !code || !course || !semester) {
       return res.status(400).json({ success: false, message: "name, code, course and semester are required" });
     }
-    const subject = await Subject.create({ name, code, course, semester });
+    const marks = markFields(req.body); if (marks.error) return res.status(400).json({ success: false, message: marks.error });
+    const subject = await Subject.create({ name, code, course, semester, ...marks.set });
     res.status(201).json({ success: true, subject });
   } catch (err) {
     if (err.code === 11000) return res.status(409).json({ success: false, message: "Subject code already exists for this course" });
@@ -40,13 +53,14 @@ router.post("/", protect, authorize("admin"), async (req, res) => {
 // PUT /api/subjects/:id  (admin)
 router.put("/:id", protect, authorize("admin"), async (req, res) => {
   const { name, code, course, semester } = req.body;
+  const marks = markFields(req.body); if (marks.error) return res.status(400).json({ success: false, message: marks.error });
   const cur = await Subject.findById(req.params.id);
   if (!cur) return res.status(404).json({ success: false, message: "Subject not found" });
   const clash = await Subject.exists({ course: course || cur.course, code: String(code || cur.code).trim(), _id: { $ne: cur._id } });
   if (clash) return res.status(409).json({ success: false, message: "Subject code already exists for this course" });
   const subject = await Subject.findByIdAndUpdate(
     req.params.id,
-    { name, code, course, semester },
+    { name, code, course, semester, ...marks.set, ...(Object.keys(marks.unset).length ? { $unset: marks.unset } : {}) },
     { returnDocument: "after", runValidators: true }
   ).populate("course");
   if (!subject) return res.status(404).json({ success: false, message: "Subject not found" });

@@ -132,6 +132,7 @@ function attachGameServer(server, opts) {
   const allow = (opts && opts.allowOrigin) || (() => true), trustProxy = !!(opts && opts.trustProxy);
   server.on("upgrade", (req, sock) => {
     if ((req.url || "").startsWith("/api/tod/socket")) return; // Truth or Dare has its own (lib/truthOrDare.js)
+    if ((req.url || "").startsWith("/api/ems/v1/live")) return; // EMS live updates (lib/ems/live.js) use long-polling only
     sock.on("error", () => sock.destroy());
     const no = (c) => sock.end(`HTTP/1.1 ${c}\r\nConnection: close\r\n\r\n`);
     const key = req.headers["sec-websocket-key"];

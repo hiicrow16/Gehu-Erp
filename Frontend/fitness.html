@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hiicrow Fitness</title>
+<meta name="description" content="Record runs, rides, walks and hikes with your phone's GPS, follow friends and climb leaderboards. Free, on hiicrow.site.">
+<meta name="theme-color" content="#0d0d0f">
+<link rel="icon" href="/img/logo-96.png">
+<script>
+  // pick light or dark before anything draws, so the page never flashes the wrong colours
+  (function () { var t = localStorage.getItem("fitTheme"); if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"; document.documentElement.dataset.theme = t; })();
+</script>
+<link rel="stylesheet" href="/fit/fit.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/fitness" data-link aria-label="Hiicrow Fitness home"><span class="mark" aria-hidden="true"></span><span>HIICROW<b>FITNESS</b></span></a>
+  <nav class="nav" aria-label="Fitness"></nav>
+  <div class="right"></div>
+</header>
+<main id="main" tabindex="-1"></main>
+<nav class="tabs" aria-label="Fitness, phone menu"></nav>
+<div class="toast" role="status" aria-live="polite"></div>
+<footer class="foot">Hiicrow Fitness is part of <a href="/">hiicrow.site</a>, a student-built site. Not an official GEHU service.</footer>
+<script src="/config.js"></script>
+<script src="/fit/app.js"></script>
+<script src="/fit/maps.js"></script>
+<script src="/fit/feed.js"></script>
+<script src="/fit/tools.js"></script>
+<script src="/fit/analysis.js"></script>
+<script src="/fit/training.js"></script>
+<script src="/fit/safety.js"></script>
+<script src="/fit/clubs.js"></script>
+<script src="/fit/discover.js"></script>
+<script src="/fit/year.js"></script>
+</body>
+</html>

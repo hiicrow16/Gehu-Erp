@@ -211,6 +211,7 @@ router.put("/:id/password", protect, authorize("admin"), async (req, res) => {
     if (!user) return res.status(404).json({ success: false, message: "Linked login not found" });
 
     user.password = password; // pre-save hook rehashes this
+    user.failedLogins = 0; user.lockedUntil = null; // a reset also lifts a sign-in lock
     await user.save();
 
     res.json({ success: true, message: "Password updated" });

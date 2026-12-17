@@ -5,6 +5,8 @@ const Course = require("../models/Course");
 const Student = require("../models/Student");
 const User = require("../models/User");
 const { record } = require("../lib/audit");
+const PromotionBatch = require("../models/PromotionBatch");
+const SemesterMark = require("../models/SemesterMark");
 const { protect, authorize } = require("../middleware/auth");
 
 const admin = [protect, authorize("admin")];
@@ -73,9 +75,16 @@ router.post("/promote", ...admin, async (req, res) => {
     const active = await User.find({ role: "student", isActive: { $ne: false } }).select("_id");
     const filter = { course: course._id, semester: from, user: { $in: active.map((u) => u._id) } };
     const ids = (await Student.find(filter).select("_id studentId name")).map((s) => s);
-    if (req.body.dryRun) return res.json({ success: true, count: ids.length, to: from + 1 });
+    // back papers still open (latest published attempt failed) and subjects not yet published, for the review
+    const marks = await SemesterMark.find({ student: { $in: ids.map((s) => s._id) } }).select("student subject attempt published grade").lean();
+    const latest = new Map();
+    for (const m of marks) { const k = m.student + ":" + m.subject; if (!latest.has(k) || latest.get(k).attempt < m.attempt) latest.set(k, m); }
+    const withBack = new Set([...latest.values()].filter((m) => m.published && ["F", "Ab"].includes(m.grade)).map((m) => String(m.student)));
+    const unpublished = await SemesterMark.countDocuments({ course: course._id, semester: from, published: false });
+    if (req.body.dryRun) return res.json({ success: true, count: ids.length, to: from + 1, withBackPapers: withBack.size, unpublishedMarks: unpublished });
 
     await Student.updateMany({ _id: { $in: ids.map((s) => s._id) } }, { $inc: { semester: 1 } });
+    await PromotionBatch.create({ course: course._id, from, to: from + 1, students: ids.map((s) => s._id), by: req.user.id });
     await record(req, {
       action: "promote", entity: "Student", entityId: course._id,
       summary: `Promoted ${ids.length} ${course.name} student(s) from semester ${from} to ${from + 1}`,
@@ -84,6 +93,29 @@ router.post("/promote", ...admin, async (req, res) => {
     res.json({ success: true, promoted: ids.length, to: from + 1 });
   } catch (err) {
     res.status(500).json({ success: false, message: "Could not promote students" });
+  }
+});
+
+// GET /api/terms/promote/last — the most recent move that can still be undone
+router.get("/promote/last", ...admin, async (req, res) => {
+  const b = await PromotionBatch.findOne({ undoneAt: null }).sort({ createdAt: -1 }).populate("course", "name").lean();
+  res.json({ success: true, batch: b ? { _id: b._id, course: b.course ? b.course.name : "", from: b.from, to: b.to, count: b.students.length, at: b.createdAt } : null });
+});
+
+// POST /api/terms/promote/:id/undo — moves those students back, if they are still in the new semester
+router.post("/promote/:id/undo", ...admin, async (req, res) => {
+  try {
+    if (!/^[a-f0-9]{24}$/i.test(req.params.id)) return res.status(404).json({ success: false, message: "That move doesn't exist." });
+    const b = await PromotionBatch.findOne({ _id: req.params.id, undoneAt: null });
+    if (!b) return res.status(404).json({ success: false, message: "That move was already undone or doesn't exist." });
+    const newer = await PromotionBatch.exists({ undoneAt: null, createdAt: { $gt: b.createdAt }, students: { $in: b.students } });
+    if (newer) return res.status(409).json({ success: false, message: "Some of these students were moved again later. Undo the later move first." });
+    const r = await Student.updateMany({ _id: { $in: b.students }, semester: b.to }, { $set: { semester: b.from } });
+    b.undoneAt = new Date(); await b.save();
+    await record(req, { action: "promote-undo", entity: "Student", entityId: b.course, summary: `Undid a promotion: ${r.modifiedCount} student(s) back from semester ${b.to} to ${b.from}` });
+    res.json({ success: true, moved: r.modifiedCount });
+  } catch (err) {
+    res.status(500).json({ success: false, message: "Could not undo the promotion" });
   }
 });
 

@@ -80,21 +80,41 @@ td.act{white-space:nowrap;display:flex;gap:6px;flex-wrap:wrap}
 .top{flex-wrap:wrap}.top .tools{flex:1 0 100%;width:100%;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}.tools .btn{flex:none;white-space:nowrap}
 td.act{min-width:300px}}
 .dt-row{display:grid;grid-template-columns:1fr 150px auto;gap:8px;margin-top:8px;align-items:center}.dt-row input{margin:0}@media(max-width:560px){.dt-row{grid-template-columns:1fr auto}.dt-row input:first-child{grid-column:1/-1}}
+.fa-tabs .btn{display:inline-flex;gap:6px;align-items:center}.fa-n:empty{display:none}.fa-n{background:#ff5b14;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;font-weight:700}
+.badge.fa-active{background:rgba(34,197,94,.18);color:#bbf7d0}.badge.fa-suspended{background:rgba(251,191,36,.18);color:#fde68a}.badge.fa-banned{background:rgba(239,68,68,.2);color:#fecaca}
+.fa-bars{display:flex;align-items:flex-end;gap:3px;height:110px}.fa-bars i{flex:1;background:linear-gradient(180deg,#ff7a3d,#ff5b14);border-radius:3px 3px 0 0;min-width:4px}
+#sec-fitness td a{color:var(--acc)}
+.fa-q{margin:4px 0;padding:6px 10px;border-left:3px solid var(--line);color:var(--txt);font-size:13px;white-space:pre-wrap;max-width:360px}
+.fa-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}.fa-photos figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}.fa-photos img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:rgba(255,255,255,.05)}.fa-photos figcaption{padding:8px 10px;font-size:13px}.fa-photos a{color:var(--acc)}
 </style>
 <script>try{if(sessionStorage.getItem("gehu-nav"))document.documentElement.classList.add("entering")}catch(e){}</script>
 <link rel="stylesheet" href="shell.css">
 <link rel="stylesheet" href="portal.css">
+<link rel="stylesheet" href="assignments.css">
+<link rel="stylesheet" href="grievance.css">
+<link rel="stylesheet" href="fees.css">
+<link rel="stylesheet" href="library.css">
+<link rel="stylesheet" href="certificates.css">
+<link rel="stylesheet" href="placement.css">
+<link rel="stylesheet" href="materials.css">
+<link rel="stylesheet" href="grades.css">
+<link rel="stylesheet" href="events.css">
 </head>
 <body class="p-dark">
 <aside class="side" id="side">
   <h2>GEHU Admin</h2>
   <button class="nav" data-v="dashboard">Dashboard</button>
   <button class="nav" data-v="students">Manage Students</button>
+  <button class="nav" data-v="import">Import Students</button>
   <button class="nav" data-v="courses">Manage Courses</button>
   <button class="nav" data-v="subjects">Manage Subjects</button>
   <button class="nav" data-v="departments">Departments</button>
   <button class="nav" data-v="terms">Semesters</button>
-  <button class="nav" data-v="faculty">Faculty &amp; Assignments</button>
+  <button class="nav" data-v="calendar">Academic Calendar</button>
+  <button class="nav" data-v="faculty">Faculty &amp; Subjects</button>
+  <button class="nav" data-v="assignments">Assignments</button>
+  <button class="nav" data-v="materials">Course Materials</button>
+  <button class="nav" data-v="grades">Grades &amp; Results</button>
   <button class="nav" data-v="notices">Manage Notices</button>
   <button class="nav" data-v="notes">Help Notes</button>
   <button class="nav" data-v="attendance">Attendance</button>
@@ -103,6 +123,15 @@ td.act{min-width:300px}}
   <button class="nav" data-v="orders">Store Orders</button>
   <a class="nav" href="admin-store.html" style="text-decoration:none">Store Manager &nearr;</a>
   <button class="nav" data-v="feedback">Feedback <span id="fbBadge" style="display:none;background:#D8A5AC;color:#17243A;border-radius:2px;padding:1px 6px;font-size:11px;font-weight:700;margin-left:6px"></span></button>
+  <button class="nav" data-v="events">Event Sign-ups</button>
+  <button class="nav" data-v="placement">Placement <span id="plBadge" title="Drives open" style="display:none;background:#D8A5AC;color:#17243A;border-radius:2px;padding:1px 6px;font-size:11px;font-weight:700;margin-left:6px"></span></button>
+  <button class="nav" data-v="certs">Certificates <span id="certBadge" title="Requests waiting" style="display:none;background:#D8A5AC;color:#17243A;border-radius:2px;padding:1px 6px;font-size:11px;font-weight:700;margin-left:6px"></span></button>
+  <button class="nav" data-v="library">Library <span id="libBadge" title="Overdue loans" style="display:none;background:#D8A5AC;color:#17243A;border-radius:2px;padding:1px 6px;font-size:11px;font-weight:700;margin-left:6px"></span></button>
+  <button class="nav" data-v="fees">Fees <span id="feeBadge" title="Fees past their due date" style="display:none;background:#D8A5AC;color:#17243A;border-radius:2px;padding:1px 6px;font-size:11px;font-weight:700;margin-left:6px"></span></button>
+  <button class="nav" data-v="grievances">Grievances <span id="grvBadge" style="display:none;background:#D8A5AC;color:#17243A;border-radius:2px;padding:1px 6px;font-size:11px;font-weight:700;margin-left:6px"></span></button>
+  <button class="nav" data-v="fitness">Hiicrow Fitness <span id="fitBadge" title="Open reports" style="display:none;background:#ff5b14;color:#fff;border-radius:2px;padding:1px 6px;font-size:11px;font-weight:700;margin-left:6px"></span></button>
+  <button class="nav" data-v="signinhelp">Sign-in help <span id="shBadge" style="display:none;background:#D8A5AC;color:#17243A;border-radius:2px;padding:1px 6px;font-size:11px;font-weight:700;margin-left:6px"></span></button>
+  <button class="nav" data-v="settings">Settings</button>
   <button class="nav" data-v="audit">Audit Log</button>
   <button class="nav" data-v="account">Account</button>
   <button class="nav out" onclick="logout()">Logout</button>
@@ -114,11 +143,25 @@ td.act{min-width:300px}}
   </div>
   <section class="sec" id="sec-dashboard"></section>
   <section class="sec" id="sec-students"></section>
+  <section class="sec" id="sec-settings"><div id="psBox"></div></section>
+  <section class="sec" id="sec-import"><div id="siBox"></div></section>
   <section class="sec" id="sec-courses"></section>
   <section class="sec" id="sec-subjects"></section>
   <section class="sec" id="sec-departments"></section>
   <section class="sec" id="sec-terms"></section>
   <section class="sec" id="sec-faculty"></section>
+  <section class="sec" id="sec-assignments"></section>
+  <section class="sec" id="sec-calendar"><p class="sub-note">Holidays, exam periods and events. Students and teachers see them on their dashboards; attendance can't be marked on days with no classes.</p><div class="card" id="calBox"></div></section>
+  <section class="sec" id="sec-grades"><p class="sub-note">The exam office: see which subjects have all their marks in, publish results, take them back to correct them, and open back papers. Grade lines and the marks split are in Settings → Grading.</p><div class="card" id="grBox"></div></section>
+  <section class="sec" id="sec-materials"><p class="sub-note">Every subject’s shared notes, slides and links. Teachers manage their own subjects from the faculty dashboard.</p><div id="mtBox"></div></section>
+  <section class="sec" id="sec-events"><div id="evBox"></div></section>
+  <section class="sec" id="sec-placement"><p class="sub-note">Post company drives, choose who may apply, shortlist applicants and announce results. Students see “Selected” or “Not selected” only after you announce results.</p><div id="plBox"></div></section>
+  <section class="sec" id="sec-certs"><p class="sub-note">Students’ certificate requests. Approving copies the student’s current details into the certificate and gives it a number anyone can check on verify-cert.html.</p><div id="certBox"></div></section>
+  <section class="sec" id="sec-library"><p class="sub-note">Lend and take back books, keep the catalogue, and see who is waiting. Late returns and lost copies are billed in Fees automatically.</p><div id="libBox"></div></section>
+  <section class="sec" id="sec-fees"><p class="sub-note">Bill fees to a class or one student, record money the accounts office receives, give receipts, waive amounts and export the list.</p><div id="feeBox"></div></section>
+  <section class="sec" id="sec-grievances"><p class="sub-note">Grievances from students. Assign one to a teacher, reply, add staff-only notes, and resolve it. Only the student can close it, by rating the resolution.</p><div id="grvBox"></div></section>
+  <section class="sec" id="sec-fitness"><div id="fitBox"></div></section>
+  <section class="sec" id="sec-signinhelp"></section>
   <section class="sec" id="sec-audit"></section>
   <section class="sec" id="sec-notices"></section>
   <section class="sec" id="sec-notes"></section>
@@ -136,12 +179,26 @@ td.act{min-width:300px}}
 <script src="account.js"></script>
 <script src="leave-review.js"></script>
 <script src="admin-setup.js"></script>
+<script src="assignments.js"></script>
+<script src="grievance.js"></script>
+<script src="fees.js"></script>
+<script src="library.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="certificates.js"></script>
+<script src="placement.js"></script>
+<script src="materials.js"></script>
+<script src="grades.js"></script>
+<script src="calendar.js"></script>
+<script src="events.js"></script>
+<script src="studentimport.js"></script>
+<script src="portal-settings.js"></script>
+<script src="fitness-admin.js"></script>
 <script>
 const API = window.API_BASE, $ = s => document.querySelector(s);
 const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 if (localStorage.getItem("role") !== "admin" || !localStorage.getItem("token")) location.href = "login.html";
 const S = { students: [], courses: [], subjects: [], notices: [], notes: [], departments: [], terms: [], faculty: [] };
-const logout = () => { localStorage.clear(); location.href = "login.html"; };
+const logout = () => { ["token", "role", "username", "displayName", "profileId"].forEach(k => localStorage.removeItem(k)); location.href = "login.html"; }; // keeps "remember me", look and menu choices
 
 /* ---------- helpers ---------- */
 async function api(path, opt = {}) {
@@ -197,7 +254,7 @@ function collect(fields, form, editing) {
 }
 
 /* ---------- navigation ---------- */
-const VIEWS = { dashboard: ["Dashboard", loadDash], students: ["Manage Students", loadStudents], courses: ["Manage Courses", () => loadCrud("courses")], subjects: ["Manage Subjects", () => loadCrud("subjects")], departments: ["Departments", () => loadCrud("departments")], terms: ["Semesters", () => loadCrud("terms")], faculty: ["Faculty & Assignments", loadFaculty], audit: ["Audit Log", loadAudit], notices: ["Manage Notices", () => loadCrud("notices")], notes: ["Help Notes", () => loadCrud("notes")], attendance: ["Attendance", arg => loadAtt(arg)], admissions: ["Admissions", loadAdmissions], orders: ["Store Orders", loadOrders], feedback: ["Website Feedback", loadFeedback], leave: ["Leave Requests", () => leaveUI.reload()], account: ["Account", () => {}] };
+const VIEWS = { dashboard: ["Dashboard", loadDash], students: ["Manage Students", loadStudents], courses: ["Manage Courses", () => loadCrud("courses")], subjects: ["Manage Subjects", () => loadCrud("subjects")], departments: ["Departments", () => loadCrud("departments")], terms: ["Semesters", () => loadCrud("terms")], faculty: ["Faculty & Subjects", loadFaculty], assignments: ["Assignments", loadAssignments], materials: ["Course Materials", () => mtUI.load()], grades: ["Grades & Results", () => grUI.load()], calendar: ["Academic Calendar", () => calUI.load()], import: ["Import Students", () => {}], settings: ["Settings", () => psUI.load()], events: ["Event Sign-ups", () => evUI.load()], grievances: ["Grievances", () => grvUI.load()], fees: ["Fees", () => feeUI.load()], library: ["Library", () => libUI.load()], certs: ["Certificates", () => certUI.load()], placement: ["Placement", () => plUI.load()], signinhelp: ["Sign-in help", loadSignHelp], fitness: ["Hiicrow Fitness", () => fitUI.load()], audit: ["Audit Log", loadAudit], notices: ["Manage Notices", () => loadCrud("notices")], notes: ["Help Notes", () => loadCrud("notes")], attendance: ["Attendance", arg => loadAtt(arg)], admissions: ["Admissions", loadAdmissions], orders: ["Store Orders", loadOrders], feedback: ["Website Feedback", loadFeedback], leave: ["Leave Requests", () => leaveUI.reload()], account: ["Account", () => {}] };
 function go(v, arg) {
   if (!VIEWS[v]) v = "dashboard";
   document.querySelectorAll(".sec").forEach(e => e.classList.toggle("on", e.id === "sec-" + v));
@@ -206,6 +263,80 @@ function go(v, arg) {
   VIEWS[v][1](arg);
 }
 document.querySelectorAll(".nav[data-v]").forEach(b => b.onclick = () => go(b.dataset.v));
+
+/* ---------- assignments (assignments.js): every class, hand-in rates, marking still to do ---------- */
+let asgReport = null;
+function loadAssignments() { const el = $("#sec-assignments"); if (!asgReport) asgReport = ASG.report(el); asgReport.load(); }
+
+/* ---------- certificates (certificates.js); the badge counts requests waiting ---------- */
+function certBadge(n) { const b = $("#certBadge"); if (b) { b.style.display = n ? "inline-block" : "none"; b.textContent = n; } }
+const certUI = CERT.admin($("#certBox"), certBadge);
+fetch(API + "/certificates?status=Pending", { headers: { Authorization: "Bearer " + localStorage.getItem("token") } }).then(r => r.json()).then(d => { if (d.success) certBadge(d.pending); }).catch(() => {});
+
+const mtUI = MAT.staff($("#mtBox"));
+const grUI = GRD.office($("#grBox"));
+const calUI = CAL.admin($("#calBox"));
+const evUI = EVT.staff($("#evBox"));
+SIMP.admin($("#siBox"));
+const psUI = PSET.admin($("#psBox")); // Manage Students reloads the list each time it opens
+
+/* ---------- placement (placement.js); the badge counts open drives ---------- */
+const plUI = PLC.admin($("#plBox"), n => { const b = $("#plBadge"); if (b) { b.style.display = n ? "inline-block" : "none"; b.textContent = n; } });
+
+/* ---------- library (library.js); the badge counts overdue loans ---------- */
+function libBadge(s) { const b = $("#libBadge"); if (b) { b.style.display = s.overdue ? "inline-block" : "none"; b.textContent = s.overdue; } }
+const libUI = LIB.admin($("#libBox"), libBadge);
+fetch(API + "/library/summary", { headers: { Authorization: "Bearer " + localStorage.getItem("token") } }).then(r => r.json()).then(d => { if (d.success) libBadge(d); }).catch(() => {});
+
+/* ---------- fees (fees.js); the badge counts fees past their due date ---------- */
+function feeBadge(s) { const b = $("#feeBadge"), n = s.totals.overdueCount; if (b) { b.style.display = n ? "inline-block" : "none"; b.textContent = n; } }
+const feeUI = FEE.admin($("#feeBox"), feeBadge);
+fetch(API + "/fees/summary", { headers: { Authorization: "Bearer " + localStorage.getItem("token") } }).then(r => r.json()).then(d => { if (d.success) feeBadge(d); }).catch(() => {});
+
+/* ---------- Hiicrow Fitness moderation (fitness-admin.js); the badge counts open reports ---------- */
+const fitUI = FITADM.mount($("#fitBox"));
+fitUI.badge();
+
+/* ---------- grievances (grievance.js); the badge counts cases not resolved yet ---------- */
+function grvBadge(list) { const b = $("#grvBadge"); if (b) { b.style.display = list.length ? "inline-block" : "none"; b.textContent = list.length; } }
+const grvUI = GRV.staff($("#grvBox"), { admin: true, onChange: grvBadge });
+fetch(API + "/grievances?status=active", { headers: { Authorization: "Bearer " + localStorage.getItem("token") } }).then(r => r.json()).then(d => { if (d.success) grvBadge(d.items); }).catch(() => {});
+
+/* ---------- sign-in help: "forgot password" and "forgot Campus ID" requests from login.html ---------- */
+let SH = [];
+function shBadge(n) { const b = $("#shBadge"); if (b) { b.style.display = n ? "inline-block" : "none"; b.textContent = n; } }
+async function loadSignHelp() {
+  const el = $("#sec-signinhelp"), f = ($("#shFilter") || {}).value ?? "Open";
+  el.innerHTML = '<p class="empty">Loading…</p>';
+  const d = await api("/auth/help" + (f ? "?status=" + f : ""));
+  if (!d.success) { el.innerHTML = alertBox(d.message || "Could not load requests", "loadSignHelp()"); return; }
+  SH = d.items; shBadge(d.open);
+  const when = x => new Date(x).toLocaleString();
+  el.innerHTML = `<p style="color:var(--mut);margin:0 0 14px">People who can't sign in ask for help here. Check the details against the account before you change anything, then give the new password in person or by phone. There is no e-mail service.</p>
+    <div class="bar"><select id="shFilter" onchange="loadSignHelp()">${[["Open", "Waiting"], ["Done", "Done"], ["Refused", "Refused"], ["", "All"]].map(o => `<option value="${o[0]}"${o[0] === f ? " selected" : ""}>${o[1]}</option>`).join("")}</select><span style="color:var(--mut)">${d.open} waiting</span></div>
+    ${SH.length ? SH.map(x => { const u = x.user, p = x.profile, sameMail = p && x.email && p.email && p.email.toLowerCase() === x.email, samePhone = p && x.phone && p.phone && p.phone.replace(/\D/g, "").slice(-10) === x.phone.replace(/\D/g, "").slice(-10);
+      return `<div class="card" style="margin-bottom:12px"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px"><div><b>${x.kind === "id" ? "Forgot Campus ID" : "Forgot password"}</b> <span style="color:var(--mut)">· ${esc(x.code)} · ${when(x.createdAt)}</span></div><span class="tag" style="color:${x.status === "Open" ? "var(--warn)" : x.status === "Done" ? "var(--ok)" : "var(--bad)"}">${esc(x.status)}</span></div>
+        <div class="grid" style="margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))"><div><small style="color:var(--mut)">They wrote</small><div>${esc(x.name)}${x.campusId ? " · ID " + esc(x.campusId) : ""}${x.role ? " · " + esc(x.role) : ""}</div><div>${esc(x.email || "")} ${esc(x.phone || "")}</div>${x.message ? `<div style="color:var(--mut)">“${esc(x.message)}”</div>` : ""}</div>
+        <div><small style="color:var(--mut)">Best match in the records</small>${u ? `<div><b>${esc(u.username)}</b> · ${esc(u.role)}${u.isActive === false ? " · disabled" : ""}${u.lockedUntil && new Date(u.lockedUntil) > new Date() ? ' · <span style="color:var(--bad)">locked now</span>' : ""}</div>${p ? `<div>${esc(p.name)} · ${esc(p.studentId || p.facultyId || "")}</div><div>${esc(p.email || "no e-mail")} ${sameMail ? '<span style="color:var(--ok)">✓ e-mail matches</span>' : x.email ? '<span style="color:var(--bad)">✗ e-mail differs</span>' : ""}</div><div>${esc(p.phone || "no phone")} ${samePhone ? '<span style="color:var(--ok)">✓ phone matches</span>' : x.phone ? '<span style="color:var(--bad)">✗ phone differs</span>' : ""}</div>` : ""}` : '<div style="color:var(--bad)">No account matched these details.</div>'}</div></div>
+        ${x.note ? `<p style="margin:10px 0 0;color:var(--mut)">Note: ${esc(x.note)}</p>` : ""}
+        ${x.status === "Open" ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${x.kind === "password" ? `<button class="btn pri sm" onclick="shReset('${x._id}')">Set a new password</button>` : `<button class="btn pri sm" onclick="shDone('${x._id}')">Mark done</button>`}<button class="btn sm" onclick="shRefuse('${x._id}')">Refuse</button></div>` : ""}</div>`; }).join("") : '<p class="empty">No requests here.</p>'}`;
+}
+function shReset(id) {
+  const x = SH.find(y => y._id === id), gen = () => { const a = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789", v = new Uint32Array(10); crypto.getRandomValues(v); return [...v].map(n => a[n % a.length]).join(""); };
+  modal("Set a new password", `<p style="color:var(--mut);margin-top:0">Only do this once you're sure the request is real. It also lifts any sign-in lock.</p>
+    <label>Campus ID<input name="username" value="${esc(x.user ? x.user.username : x.campusId || "")}" required></label>
+    <label>New password<input name="pw" value="${gen()}" minlength="6" maxlength="128" required></label>
+    <label>Note they will see when they check the status<input name="note" maxlength="500" value="Your new password is ready. Collect it from the portal office."></label>`,
+    { ok: "Set password", onOk: async f => { const d = await send("PATCH", "/auth/help/" + id, { status: "Done", username: f.username.value.trim(), newPassword: f.pw.value, note: f.note.value }); if (!d.success) return d.message || "Failed"; toast(d.message); loadSignHelp(); } });
+}
+function shDone(id) {
+  const x = SH.find(y => y._id === id);
+  modal("Mark done", `<label>Note they will see when they check the status<input name="note" maxlength="500" value="${x.user ? "Your Campus ID is " + esc(x.user.username) + "." : ""}"></label>`, { ok: "Save", onOk: async f => { const d = await send("PATCH", "/auth/help/" + id, { status: "Done", note: f.note.value }); if (!d.success) return d.message || "Failed"; toast("Saved"); loadSignHelp(); } });
+}
+function shRefuse(id) {
+  modal("Refuse this request", `<label>Why? They will see this<input name="note" maxlength="500" required placeholder="For example: details didn't match. Visit the office with your ID card."></label>`, { ok: "Refuse", danger: 1, onOk: async f => { const d = await send("PATCH", "/auth/help/" + id, { status: "Refused", note: f.note.value }); if (!d.success) return d.message || "Failed"; toast("Refused"); loadSignHelp(); } });
+}
+api("/auth/help?status=Open").then(d => { if (d.success) shBadge(d.open); });
 
 /* ---------- dashboard ---------- */
 async function loadDash() {
@@ -300,10 +431,10 @@ function exportCsv() {
 const CRUD = {
   courses: { api: "/courses", prop: "courses", one: "course", fields: [{ k: "name", l: "Course name", req: 1 }, { k: "code", l: "Course code", req: 1 }, { k: "department", l: "Department", opts: () => deptOpts() }, { k: "durationYears", l: "Duration (years)", t: "number", min: 1, max: 6 }],
     cols: [["Name", c => c.name], ["Code", c => c.code], ["Department", c => c.department || "-"], ["Duration (yrs)", c => c.durationYears || "-"]] },
-  subjects: { api: "/subjects", prop: "subjects", one: "subject", fields: [{ k: "name", l: "Subject name", req: 1 }, { k: "code", l: "Subject code", req: 1 }, { k: "course", l: "Course", opts: () => S.courses.map(c => [c._id, c.name]), get: s => s.course && s.course._id }, { k: "semester", l: "Semester", t: "number", req: 1, min: 1, max: 12 }],
-    cols: [["Name", s => s.name], ["Code", s => s.code], ["Course", s => s.course?.name || "-"], ["Semester", s => s.semester]] },
-  notices: { api: "/notices", prop: "notices", one: "notice", fields: [{ k: "title", l: "Title", req: 1 }, { k: "audience", l: "Audience", opts: () => [["all", "Everyone"], ["student", "Students only"], ["faculty", "Faculty only"], ["public", "Public (homepage + everyone)"]], get: n => n.audience || "all" }, { k: "content", l: "Content", t: "textarea", req: 1 }],
-    cols: [["Title", n => n.title], ["Content", n => n.content.length > 90 ? n.content.slice(0, 90) + "…" : n.content], ["Audience", n => n.audience], ["Posted", n => new Date(n.createdAt).toLocaleDateString()]] },
+  subjects: { api: "/subjects", prop: "subjects", one: "subject", fields: [{ k: "name", l: "Subject name", req: 1 }, { k: "code", l: "Subject code", req: 1 }, { k: "course", l: "Course", opts: () => S.courses.map(c => [c._id, c.name]), get: s => s.course && s.course._id }, { k: "semester", l: "Semester", t: "number", req: 1, min: 1, max: 12 }, { k: "credits", l: "Credits (0 = not counted in SGPA)", t: "number", min: 0, max: 30, get: s => s.credits ?? 4 }, { k: "internalMax", l: "Internal marks (blank = Settings default)", t: "number", min: 0, max: 100 }, { k: "externalMax", l: "End-semester marks (blank = Settings default)", t: "number", min: 1, max: 200 }],
+    cols: [["Name", s => s.name], ["Code", s => s.code], ["Course", s => s.course?.name || "-"], ["Semester", s => s.semester], ["Credits", s => s.credits ?? 4], ["Marks", s => s.internalMax != null || s.externalMax != null ? (s.internalMax ?? "default") + " + " + (s.externalMax ?? "default") : "default"]] },
+  notices: { api: "/notices", prop: "notices", one: "notice", fields: [{ k: "title", l: "Title", req: 1 }, { k: "audience", l: "Audience", opts: () => [["all", "Everyone"], ["student", "Students only"], ["faculty", "Faculty only"], ["public", "Public (homepage + everyone)"]], get: n => n.audience || "all" }, { k: "category", l: "Kind", opts: () => [["Circular", "Circular"], ["News", "News"], ["Event", "Event (needs a date)"], ["Holiday", "Holiday (needs a date)"]], get: n => n.category || "Circular" }, { k: "eventDate", l: "Date of the event or holiday", t: "date", get: n => n.eventDate ? n.eventDate.slice(0, 10) : "" }, { k: "content", l: "Content", t: "textarea", req: 1 }],
+    cols: [["Title", n => n.title], ["Kind", n => (n.category || "Circular") + (n.eventDate ? " · " + new Date(n.eventDate).toLocaleDateString(undefined, { timeZone: "UTC" }) : "")], ["Content", n => n.content.length > 90 ? n.content.slice(0, 90) + "…" : n.content], ["Audience", n => n.audience], ["Posted", n => new Date(n.createdAt).toLocaleDateString()]] },
   notes: { api: "/cheatnotes", prop: "notes", one: "help note", fields: [{ k: "title", l: "Title (shown in the Help section of the home page)", req: 1 }, { k: "content", l: "Content (everyone can read this, without signing in)", t: "textarea", req: 1 }],
     cols: [["Title", n => n.title], ["Content", n => n.content.length > 90 ? n.content.slice(0, 90) + "…" : n.content], ["Updated", n => new Date(n.updatedAt || n.createdAt).toLocaleDateString()]] },
   departments: { api: "/departments", prop: "departments", one: "department", fields: [{ k: "name", l: "Department name", req: 1 }, { k: "code", l: "Code (e.g. CSE)", req: 1 }, { k: "head", l: "Head of department" }, { k: "description", l: "Description", t: "textarea" }],
@@ -358,7 +489,8 @@ async function loadTerms() {
       t.isCurrent ? '<span style="color:var(--ok);font-weight:600">Current</span>' : "-",
       (t.isCurrent ? "" : btn("Make current", `termCurrent('${t._id}')`)) + btn("Edit", `crudForm('terms','${t._id}')`) + btn("Delete", `crudDel('terms','${t._id}')`, "bad")]), "No terms yet.") +
     `<div class="card" style="margin-top:22px"><h3 style="margin-top:0">Promote a class to the next semester</h3><p style="color:var(--mut);font-size:13px">Moves every active student of a course from one semester to the next (students already in the last semester are left alone). You'll see how many will move before confirming, and the change is written to the audit log.</p>
-    <div class="grid">${sel("pmCourse", "Course", S.courses.map(c => [c._id, c.name]))}<label>From semester<input id="pmFrom" type="number" min="1" max="11" value="1"></label><label>&nbsp;<button class="btn pri" style="width:100%" onclick="promote()">Review &amp; promote</button></label></div></div>`;
+    <div class="grid">${sel("pmCourse", "Course", S.courses.map(c => [c._id, c.name]))}<label>From semester<input id="pmFrom" type="number" min="1" max="11" value="1"></label><label>&nbsp;<button class="btn pri" style="width:100%" onclick="promote()">Review &amp; promote</button></label></div><div id="pmLast"></div></div>`;
+  lastPromotion();
 }
 async function termCurrent(id) { const d = await send("POST", `/terms/${id}/current`); toast(d.success ? "Current term updated" : d.message || "Failed", !d.success); loadTerms(); }
 async function promote() {
@@ -367,8 +499,20 @@ async function promote() {
   const d = await send("POST", "/terms/promote", { ...b, dryRun: true });
   if (!d.success) return toast(d.message || "Failed", 1);
   if (!d.count) return toast("No active students found in that semester");
-  if (!await ask(`Promote ${d.count} student(s) from semester ${b.fromSemester} to ${d.to}?`, "Promote")) return;
+  const notes = [d.withBackPapers ? `${d.withBackPapers} of them still have back papers; they move up and carry the back papers with them.` : "", d.unpublishedMarks ? `${d.unpublishedMarks} semester mark(s) for semester ${b.fromSemester} aren't published yet; publish them first if the semester is over.` : ""].filter(Boolean).join(" ");
+  if (!await ask(`Promote ${d.count} student(s) from semester ${b.fromSemester} to ${d.to}?${notes ? " " + notes : ""} You can undo this afterwards.`, "Promote")) return;
   const r = await send("POST", "/terms/promote", b); toast(r.success ? `Promoted ${r.promoted} student(s)` : r.message || "Failed", !r.success);
+  lastPromotion();
+}
+async function lastPromotion() {
+  const el = $("#pmLast"); if (!el) return;
+  const d = await send("GET", "/terms/promote/last");
+  const x = d.success && d.batch;
+  el.innerHTML = x ? `<p style="margin:12px 0 0;font-size:13.5px;color:var(--mut)">Last move: ${x.count} ${esc(x.course)} student(s), semester ${x.from} → ${x.to}, on ${fmtDate(x.at)}. <button class="btn" onclick="undoPromotion('${x._id}')">Undo</button></p>` : "";
+}
+async function undoPromotion(id) {
+  if (!await ask("Move these students back to their earlier semester? Students who were changed by hand since then are left alone.", "Undo")) return;
+  const r = await send("POST", `/terms/promote/${id}/undo`); toast(r.success ? `Moved ${r.moved} student(s) back` : r.message || "Failed", !r.success); lastPromotion();
 }
 
 /* faculty & subject assignments */
@@ -673,5 +817,6 @@ $("#acctWho").textContent = "Signed in as " + (localStorage.getItem("username") 
 
 go(location.hash.slice(1));
 </script>
+<script src="assistant.js" defer></script>
 </body>
 </html>

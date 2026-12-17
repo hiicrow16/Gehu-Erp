@@ -45,7 +45,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&l
 const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 let courses = [], subjects = [], tab = "timetable", items = [], editing = null;
 
-function toast(m) { const e = $("msg"); e.textContent = m; e.style.display = "block"; setTimeout(() => e.style.display = "none", 2600); }
+function toast(m) { const e = $("msg"); e.textContent = m; e.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = "none", Math.max(2600, m.length * 70)); } // long messages (like a timetable clash) stay long enough to read
 async function call(path, method = "GET", body) {
   const r = await fetch(API + path, { method, headers: H(), body: body ? JSON.stringify(body) : undefined });
   const d = await r.json().catch(() => ({})); if (!d.success) throw new Error(d.message || "Request failed"); return d;
@@ -97,9 +97,12 @@ async function loadList() {
   try {
     const d = await call(`/academics/${tab}`);
     items = d.items;
-    $("listCard").innerHTML = d.items.length
+    // timetable: list clashes already saved (entries made before the clash check existed)
+    let warn = "";
+    if (tab === "timetable") { const c = await call("/academics/timetable-clashes").catch(() => ({ items: [] })); if (c.items.length) warn = `<div style="background:rgba(217,119,6,.15);border-radius:10px;padding:10px 14px;margin-bottom:12px"><b>${c.items.length} timetable entr${c.items.length === 1 ? "y clashes" : "ies clash"}</b><ul style="margin:6px 0 0;padding-left:18px">${c.items.map(x => `<li>${esc(x.why)}</li>`).join("")}</ul></div>`; }
+    $("listCard").innerHTML = warn + (d.items.length
       ? `<table><thead><tr>${T.cols.map(c => `<th>${c}</th>`).join("")}<th></th></tr></thead><tbody>${d.items.map(x => `<tr>${T.row(x).map(v => `<td>${esc(v)}</td>`).join("")}<td style="white-space:nowrap">${tab === "results" ? "" : `<button class="x" style="color:inherit;margin-right:10px" onclick="edit('${x._id}')">Edit</button>`}<button class="x" onclick="del('${x._id}')">Delete</button></td></tr>`).join("")}</tbody></table>`
-      : `<div style="color:#64748b">Nothing added yet.</div>`;
+      : `<div style="color:#64748b">Nothing added yet.</div>`);
   } catch (e) { $("listCard").textContent = e.message; }
 }
 async function save() {

@@ -12,7 +12,7 @@ const { record: auditRecord } = require("../lib/audit");
 
 const MAX_PHOTO_BYTES = 600 * 1024; // browser resizes to ~480px, so real files are ~30-80KB
 const day = (s) => { const d = new Date(s); return isNaN(d) ? null : d; };
-const todayUTC = () => { const n = new Date(); return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate())); };
+const todayUTC = () => require("../lib/clock").today(); // India's date (lib/clock.js)
 
 async function canManage(req, subjectId) {
   if (req.user.role === "admin") return true;
@@ -119,6 +119,7 @@ router.post("/mark", protect, authorize("faculty", "admin"), async (req, res) =>
     const d = day(date);
     if (!subject || !d || !Array.isArray(students)) return res.status(400).json({ success: false, message: "subject, date and students are required" });
     if (!(await canManage(req, subject))) return res.status(403).json({ success: false, message: "You are not assigned to this subject" });
+    const off = await require("../lib/calendar").blockedMessage(d); if (off) return res.status(409).json({ success: false, message: off });
     const sub = await Subject.findById(subject);
     if (!sub) return res.status(404).json({ success: false, message: "Subject not found" });
     const valid = new Set((await Student.find({ course: sub.course, semester: sub.semester }).select("_id")).map((x) => String(x._id)));

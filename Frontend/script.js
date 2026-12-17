@@ -94,6 +94,12 @@ document.addEventListener("DOMContentLoaded", () => {
         });
         const data = await res.json();
 
+        // after a few wrong tries the server wants the picture code, which only login.html shows
+        if (res.status === 400 && data.captcha) {
+          window.location.href = "login.html";
+          return;
+        }
+
         if (data.success) {
           localStorage.setItem("token", data.token);
           localStorage.setItem("role", data.role);
@@ -169,58 +175,7 @@ document.addEventListener("DOMContentLoaded", () => {
     counters.forEach(el => counterIO.observe(el));
   }
 
-  /* =========================
-     LOGIN FORM (login.html) — real backend auth
-  ========================== */
-  const loginForm = document.getElementById("loginForm");
-
-  if (loginForm) {
-    loginForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-
-      const username = document.getElementById("username").value.trim();
-      const password = document.getElementById("password").value.trim();
-      const msg = document.getElementById("loginMessage");
-      const submitBtn = loginForm.querySelector("button[type='submit']");
-
-      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Signing in…"; }
-      if (msg) msg.textContent = "";
-
-      try {
-        const res = await fetch(`${API}/auth/login`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ username, password })
-        });
-
-        const data = await res.json();
-
-        if (data.success) {
-          localStorage.setItem("token", data.token);
-          localStorage.setItem("role", data.role);
-          localStorage.setItem("username", data.username);
-          localStorage.setItem("displayName", (data.profile && data.profile.name) || data.username);
-          if (data.profile && data.profile._id) {
-            localStorage.setItem("profileId", data.profile._id);
-          }
-
-          if (data.role === "student") {
-            window.location.href = "student-dashboard.html";
-          } else if (data.role === "admin") {
-            window.location.href = "admin-dashboard.html";
-          } else if (data.role === "faculty") {
-            window.location.href = "faculty-dashboard.html";
-          }
-        } else if (msg) {
-          msg.textContent = data.message || "Login failed.";
-        }
-      } catch (error) {
-        if (msg) msg.textContent = "Can't reach the backend. Check config.js API_BASE and that the server is running.";
-      } finally {
-        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Login"; }
-      }
-    });
-  }
+  // The sign-in page (login.html) has its own script now: login.js.
 
   /* =========================
      LOAD DATA ON STUDENT DASHBOARD
@@ -638,7 +593,7 @@ function loadPlaylist() {
 loadPlaylist();
 
 window.logout = function () {
-  localStorage.clear();
+  ["token", "role", "username", "displayName", "profileId"].forEach(k => localStorage.removeItem(k)); // keeps "remember me" and settings
   window.location.href = "login.html";
 };
 

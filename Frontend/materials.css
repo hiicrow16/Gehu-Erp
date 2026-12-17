@@ -1,0 +1,47 @@
+/* Course materials (materials.js). Works in light and dark dashboards. */
+.mt-bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.mt-bar input,.mt-bar select,.mt-grid input:not([type=checkbox]):not([type=file]),.mt-grid select,.mt-grid textarea{box-sizing:border-box;min-height:42px;padding:8px 12px;border-radius:10px;border:1px solid var(--line,var(--p-line,#d5ddea));background:var(--card,var(--p-card,#fff));color:inherit;font:inherit;margin:0;width:100%}
+.mt-bar input,.mt-bar select{flex:1 1 260px;width:auto}.mt-bar .btn{min-height:42px;padding:0 18px}
+.mt-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.mt-chips button{min-height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--line,var(--p-line,#d5ddea));background:var(--card,var(--p-card,#fff));color:inherit;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.mt-chips button[aria-pressed=true]{background:#1D4ED8;border-color:#1D4ED8;color:#fff}.mt-chips b{opacity:.75;margin-left:4px}
+.mt-sub{margin-bottom:22px}.mt-sub h3{margin:0 0 8px;font-size:17px}.mt-sub h3 small{font-weight:600;opacity:.6;font-size:12.5px}
+.mt-sub h4{margin:12px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;opacity:.7}
+.mt-list{display:grid;gap:10px}
+.mt-item{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:14px 16px;border-radius:14px;border:1px solid var(--line,var(--p-line,#e3e9f3));background:var(--card,var(--p-card,#fff))}
+.mt-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:21px;background:color-mix(in srgb,#1D4ED8 10%,transparent)}
+.mt-t{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.mt-t b{font-size:15.5px}
+.mt-tag{font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;background:color-mix(in srgb,currentColor 10%,transparent)}
+.mt-tag.new{background:rgba(22,163,74,.14);color:#15803D}.mt-tag.pin{background:rgba(217,119,6,.14);color:#B45309}
+[data-look=dark] .mt-tag.new,body.p-dark .mt-tag.new{color:#86EFAC}[data-look=dark] .mt-tag.pin,body.p-dark .mt-tag.pin{color:#FBBF24}
+.mt-body small{display:block;font-size:12.5px;opacity:.72;margin-top:3px}
+.mt-desc{margin:8px 0 0;font-size:14px;line-height:1.55}
+.mt-files{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.mt-file{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line,var(--p-line,#d5ddea));background:transparent;color:inherit;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;text-decoration:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt-file span{font-weight:500;opacity:.65}.mt-file:hover{border-color:#1D4ED8}.mt-file:disabled{opacity:.6}
+.mt-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.mt-acts .btn.sm{min-height:36px;padding:0 14px;font-size:13.5px}.mt-acts .btn:not(.sm){min-height:42px;padding:0 18px}
+.mt-form{margin-bottom:16px}.mt-form h3{margin:0 0 10px}
+.mt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}.mt-grid>label{display:grid;gap:6px;font-size:13px;font-weight:650}.mt-grid .wide{grid-column:1/-1}
+.mt-grid fieldset{border:1px solid var(--line,var(--p-line,#d5ddea));border-radius:12px;padding:8px 12px;margin:0;display:grid;gap:6px;font-size:13px}
+.mt-grid label.mt-chk,.mt-chk{display:flex!important;align-items:center;gap:8px;font-weight:500}.mt-chk input{width:17px;height:17px;margin:0;accent-color:#1D4ED8}
+.mt-empty{padding:28px;text-align:center;border:1.5px dashed var(--line,var(--p-line,#cbd5e1));border-radius:16px;font-size:14px;opacity:.8}
+#mtToast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#17243A;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;box-shadow:0 12px 30px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:.25s;z-index:2000;max-width:calc(100vw - 32px)}
+#mtToast.show{opacity:1;transform:translate(-50%,0)}#mtToast.bad{background:#9B1C1C}
+@media (max-width:560px){.mt-item{grid-template-columns:1fr}.mt-ic{display:none}}
+/* student CSV import (studentimport.js) lives with the admin pages */
+.si-card{max-width:980px}.si-card h3{margin:0 0 6px}
+.si-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0}.si-row .btn{min-height:42px;padding:0 16px;display:inline-flex;align-items:center;cursor:pointer}
+.si-name{font-size:13.5px;opacity:.75}
+.si-msg{font-size:14px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,currentColor 6%,transparent)}.si-msg.bad{background:rgba(220,38,38,.14)}.si-msg.ok{background:rgba(22,163,74,.15)}
+.si-sum{font-size:14.5px;margin:10px 0}
+.si-bad,.si-warn{font-size:13.5px;padding:10px 14px;border-radius:12px;margin:10px 0}.si-bad{background:rgba(220,38,38,.1)}.si-warn{background:rgba(217,119,6,.14)}.si-bad ul{margin:6px 0 0;padding-left:18px;max-height:220px;overflow:auto}
+.si-tbl{overflow:auto;max-height:420px;border:1px solid var(--line,var(--p-line,#d5ddea));border-radius:12px}.si-tbl table{width:100%;border-collapse:collapse;font-size:13px}.si-tbl th,.si-tbl td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line,var(--p-line,#e3e9f3));white-space:nowrap}.si-tbl th{position:sticky;top:0;background:var(--card,var(--p-card,#fff))}
+/* admin Settings (portal-settings.js) */
+.ps-card{max-width:980px;margin-bottom:16px}.ps-card h3{margin:0 0 12px}
+.ps-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.ps-grid label{display:grid;gap:5px;font-size:13.5px;font-weight:650;align-content:start}
+.ps-grid input{box-sizing:border-box;min-height:42px;padding:8px 12px;border-radius:10px;border:1px solid var(--line,var(--p-line,#d5ddea));background:var(--card,var(--p-card,#fff));color:inherit;font:inherit;width:100%;max-width:160px}
+.ps-grid small{font-weight:500;font-size:12.5px;opacity:.75}.ps-help{opacity:.65}
+.ps-reset{border:0;background:none;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:0}
+.ps-acts{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:14px}.ps-acts .btn{min-height:42px;padding:0 18px}
+.ps-msg .ok{color:#16A34A;font-weight:650}.ps-msg .bad{color:#DC2626;font-weight:650}
