@@ -1,4 +1,4 @@
-// EMS Field Training Program (SOP §19 and §34, Appendix B). A trainee's file holds the FTP checklist, the written
+// EMS Field Training Program (SOP §19; forms in §28). A trainee's file holds the FTP checklist, the written
 // and practical evaluations, FTO evaluations and the final decision. An FTO must hold an FTO-eligible rank (at least
 // Paramedic or Senior Doctor) and be FTO-certified. Passing never changes a rank by itself: promotions stay a
 // separate decision by command.
@@ -7,6 +7,7 @@ const router = express.Router();
 const multer = require("multer");
 const { User, Rank, Setting } = require("../../models/ems/core");
 const { Training, FTP_CHECKLIST, FTO_CRITERIA } = require("../../models/ems/knowledge");
+const DC = require("../../lib/ems/discord");
 const A = require("../../lib/ems/auth");
 const V = require("./views");
 const { readXlsx } = require("../../lib/ems/xlsx");
@@ -25,7 +26,7 @@ async function lists() {
 async function ftoProblem(u) {
   if (!u || u.archived || u.status !== "Active") return "That member isn't active.";
   const r = await Rank.findById(u.rank).lean();
-  if (!r || !r.ftoEligible) return `An FTO must hold at least Paramedic or Senior Doctor rank (SOP §34). ${u.fullName} is ${r ? r.name : "unranked"}.`;
+  if (!r || !r.ftoEligible) return `An FTO must hold at least Paramedic or Senior Doctor rank (SOP §19). ${u.fullName} is ${r ? r.name : "unranked"}.`;
   if (!u.ftoCertified) return `${u.fullName} hasn't been FTO-certified yet.`;
   return "";
 }
@@ -56,7 +57,7 @@ async function load(req, id, { write } = {}) {
   return t;
 }
 const log = (t, req, text) => t.history.push({ by: req.ems.user._id, byName: req.ems.user.fullName, text });
-function refresh(t) { // ready when everything in SOP §34 is done and the last FTO evaluation recommends sign-off
+function refresh(t) { // ready when everything in SOP §19 is done and the last FTO evaluation recommends sign-off
   if (!ACTIVE.includes(t.status)) return;
   const last = t.evaluations[t.evaluations.length - 1];
   t.status = t.checklist.every((c) => c.done) && t.written.result === "pass" && t.practical.result === "pass" && last && last.recommendation === "signoff" ? "Ready for Sign-off" : "In Training";
@@ -114,6 +115,7 @@ router.post("/training", A.can("training.assignTrainees"), wrap(async (req, res)
   try { await t.save(); } catch (e) { if (e.code === 11000) throw new A.Nope(`${u.fullName} already has an open training file.`, 409); throw e; }
   await A.audit(req, "training.start", { type: "user", id: u._id, label: u.fullName }, undefined, { fto: fto ? fto.fullName : null });
   await t.populate("trainee", "fullName emsId callSign"); await t.populate("fto", "fullName emsId callSign");
+  DC.notifyKind("train.fto", { title: `🎓 Field training started: ${u.fullName}`, body: fto ? `FTO: ${fto.fullName}` : "An FTO will be assigned." }, null, req).catch(() => {});
   await N.safe(N.notify(u._id, { kind: "training", title: "Your field training has started", body: fto ? `Your FTO is ${fto.fullName}.` : "An FTO will be assigned.", link: "/ems/training/" + t._id }));
   if (fto) await N.safe(N.notify(fto._id, { kind: "training", title: `New trainee: ${u.fullName}`, link: "/ems/training/" + t._id }));
   res.status(201).json({ success: true, file: view(t, req) });
@@ -156,7 +158,7 @@ router.post("/training/:id/evaluations", wrap(async (req, res) => {
   const t = await load(req, req.params.id), b = req.body || {}, me = req.ems.user;
   need(String(t.trainee._id) !== String(me._id), "You can't evaluate yourself.", 403);
   need(ACTIVE.includes(t.status), "This training file is closed.", 409);
-  need(A.has(req, "training.fto") && me.ftoCertified, "Evaluations are written by FTO-certified members (SOP Appendix B).", 403);
+  need(A.has(req, "training.fto") && me.ftoCertified, "Evaluations are written by FTO-certified members (SOP §19).", 403);
   const { criteria } = await lists(), given = Array.isArray(b.criteria) ? b.criteria : [];
   const rows = criteria.map((label) => { const g = given.find((x) => x && x.key === keyOf(label)) || {}; return { key: keyOf(label), label, meets: g.meets === true, note: str(g.note, 300) }; });
   need(given.length && rows.every((r) => given.some((x) => x && x.key === r.key && typeof x.meets === "boolean")), "Mark every criterion Yes or No.");
@@ -180,6 +182,7 @@ router.post("/training/:id/decide", A.can("training.approve"), wrap(async (req, 
   t.status = { pass: "Passed", fail: "Not Passed", withdraw: "Withdrawn" }[b.decision]; t.decidedBy = me._id; t.decidedAt = new Date(); t.decisionNote = note;
   log(t, req, `Decision: ${t.status}${note ? " (" + note + ")" : ""}`);
   await t.save();
+  DC.notifyKind("train.fto", { title: `🎓 Field training ${t.status.toLowerCase()}: ${t.trainee.fullName}`, body: t.status === "Passed" ? "Congratulations!" : "", color: t.status === "Passed" ? 0x22c55e : 0x64748b }, null, req).catch(() => {});
   await N.safe(N.notify(t.trainee._id, { kind: "training", title: `Field training: ${t.status}`, body: note, link: "/ems/training/" + t._id }));
   await A.audit(req, "training.decide", { type: "user", id: t.trainee._id, label: t.trainee.fullName }, { status: "In Training" }, { status: t.status }, note);
   res.json({ success: true, file: view(t, req), message: t.status === "Passed" ? `${t.trainee.fullName} passed field training. Their rank isn't changed automatically: change it from their profile when command agrees.` : `Training marked ${t.status}.` });
@@ -192,7 +195,7 @@ router.post("/training/certify/:id", A.can("training.certify"), wrap(async (req,
   need(String(u._id) !== String(req.ems.user._id), "You can't certify yourself.", 403);
   need(await A.outranks(req, u), "You can only certify members below your rank.", 403);
   const on = (req.body || {}).certified !== false, note = str((req.body || {}).note, 300);
-  if (on) { const r = await Rank.findById(u.rank).lean(); need(r && r.ftoEligible, `An FTO must hold at least Paramedic or Senior Doctor rank (SOP §34). ${u.fullName} is ${r ? r.name : "unranked"}.`); }
+  if (on) { const r = await Rank.findById(u.rank).lean(); need(r && r.ftoEligible, `An FTO must hold at least Paramedic or Senior Doctor rank (SOP §19). ${u.fullName} is ${r ? r.name : "unranked"}.`); }
   else need(note.length >= 3, "Give a reason for removing the certification.");
   u.ftoCertified = on; await u.save();
   let moved = 0;

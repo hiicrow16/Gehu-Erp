@@ -171,7 +171,7 @@
   /* ---------- roster extras: on-duty column, department filter, export, import, positions ---------- */
   var onDutyIds = null;
   E.memberColumns.push({ head: "Duty", cell: function (m) { return onDutyIds && onDutyIds[m.id] ? E.badge("On duty", "good") : ""; } });
-  E.rosterActions = [function () { return E.can("personnel.edit") || E.can("reports.export") ? '<a class="btn" download href="/ems/api/v1/members/export.csv">Export CSV</a>' : ""; }, function () { return E.can("personnel.create") && E.can("personnel.edit") ? '<a class="btn" href="/ems/roster/import">Import</a>' : ""; }, function () { return '<a class="btn" href="/ems/roster/positions">Positions</a>'; }];
+  E.rosterActions = [function () { return E.can("personnel.edit") || E.can("reports.export") ? '<a class="btn" download href="/ems/api/v1/members/export.csv">Export CSV</a>' : ""; }, function () { return E.can("personnel.create") && E.can("personnel.edit") ? '<a class="btn" href="/ems/roster/import">Import</a>' : ""; }, function () { return '<a class="btn" href="/ems/roster/positions">Positions</a>'; }, function () { return '<a class="btn" href="/ems/roster/sheet">Sheet view</a>'; }];
   var origRoster = E.pages.filter(function (p) { return String(p.re) === String(/^\/ems\/roster$/); })[0];
   if (origRoster) { var v = origRoster.view; origRoster.view = function () { return (E.can("duty.view") ? E.api("GET", "/duty/on") : Promise.resolve({})).then(function (d) { onDutyIds = {}; (d.items || []).forEach(function (s) { onDutyIds[s.member.id] = 1; }); return v(); }); }; }
 

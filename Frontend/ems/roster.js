@@ -40,6 +40,31 @@
     (E.rosterWire || []).forEach(function (fn) { fn(); });
   } });
 
+  /* ---------- the roster as a sheet: rank blocks of call-sign positions, like the department's Google Sheet ---------- */
+  E.page(/^\/ems\/roster\/sheet$/, function () {
+    return E.api("GET", "/roster/sheet").then(function (d) {
+      if (!d.success) return E.errorBox(d);
+      var c = d.counts, canX = E.can("personnel.edit") || E.can("reports.export");
+      var st = function (s) { return E.badge(s, s === "Active" ? "good" : s === "Vacant" ? "plain" : s === "LOA" ? "warn" : "bad"); };
+      var heads = ["Rank", "Call sign", "Name", "Status", "Joined", "Last promotion"].map(esc).concat(d.specs.map(esc)).concat(d.showDiscord ? ["Discord ID"] : []);
+      var cols = heads.length;
+      var body = d.sections.map(function (sec) {
+        return '<tr class="sheet-sec"><td colspan="' + cols + '">' + esc(sec.title) + ' <span class="muted small">' + sec.rows.filter(function (r) { return r.member; }).length + " / " + sec.rows.length + "</span></td></tr>" +
+          sec.rows.map(function (r) {
+            var m = r.member;
+            return "<tr" + (m ? ' data-href="/ems/roster/' + m.id + '"' : ' class="vacant"') + "><td>" + esc(r.rank) + '</td><td class="mono">' + esc(r.callSign || "–") + "</td><td>" +
+              (m ? "<b>" + esc(m.fullName) + "</b>" + (r.other.length ? '<div class="muted small">' + esc(r.other.join(", ")) + "</div>" : "") : '<span class="muted">Vacant</span>') +
+              "</td><td>" + st(r.status) + "</td><td>" + esc(m ? m.joined : "") + "</td><td>" + esc(m ? m.lastPromotion : "") + "</td>" +
+              r.specs.map(function (t) { return '<td class="tick">' + (t ? "✓" : "") + "</td>"; }).join("") + (d.showDiscord ? '<td class="mono small">' + esc(m ? m.discordId : "") + "</td>" : "") + "</tr>";
+          }).join("");
+      }).join("");
+      return '<div class="page-head"><div><h1>Roster sheet</h1><p class="sub">' + c.active + " active · " + c.vacant + " vacant · " + c.leave + " on leave · " + c.positions + ' positions</p></div><div class="row"><a class="btn" href="/ems/roster">List view</a>' +
+        (canX ? '<a class="btn pri" download href="/ems/api/v1/roster/sheet.xlsx">Download Excel</a>' : "") + '<a class="btn" href="/ems/roster/positions">Positions</a></div></div>' +
+        (d.sections.length ? '<div class="tbl-wrap"><table class="tbl sheet"><thead><tr>' + heads.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "</tr></thead><tbody>" + body + "</tbody></table></div>" :
+          E.empty("No positions yet", "Add call-sign positions (Roster → Positions) or import your roster sheet, and they'll show here in rank blocks.", '<a class="btn pri" href="/ems/roster/positions">Positions</a>'));
+    });
+  }, { title: "Roster sheet", perm: "personnel.view" });
+
   function addMember() {
     E.ranks().then(function (ranks) {
       var mine = E.ranksBelowMe(ranks);

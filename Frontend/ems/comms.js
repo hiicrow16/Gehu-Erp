@@ -151,11 +151,110 @@
       '<label class="check"><input type="checkbox" name="gateway"' + (s.gateway ? " checked" : "") + (s.enabled ? "" : " disabled") + '> <span><b>Bot connection on</b>' + (s.enabled ? "" : ' <span class="muted small">(turn Discord on first)</span>') + "</span></label>" +
       '<label class="check"><input type="checkbox" name="commands"' + (s.commands ? " checked" : "") + '> <span>Slash commands' + (s.commandsAt ? ' <span class="muted small">registered ' + F.ago(s.commandsAt) + "</span>" : "") + "</span></label>" +
       '<label class="check"><input type="checkbox" name="rankFromDiscord"' + (s.rankFromDiscord ? " checked" : "") + '> <span><b>Accept rank changes made in Discord</b> <span class="muted small">Applied only when the person who changed the role is a linked PHMC member allowed to make that change; anyone else\'s change is held for approval or put back.</span></span></label>' +
-      '<label class="f"><span>Discord admin roles allowed to change ranks (optional, role IDs separated by commas)</span><input class="in mono" name="adminRoles" value="' + esc((s.adminRoles || []).join(", ")) + '" placeholder="Leave empty: website permissions decide"></label>' +
       '<div><button class="btn">Save bot settings</button></div></form>' +
       '<details style="margin-top:10px"><summary>What the bot needs in Discord</summary><ol class="steps"><li>Developer Portal → your app → <b>Bot</b> → turn on <b>Server Members Intent</b> (needed to see rank role changes). Message Content Intent is not needed.</li>' +
-      '<li>Invite it with scopes <b>bot</b> and <b>applications.commands</b>, and the permissions <b>View Channels, Send Messages, Embed Links, Manage Roles, View Audit Log</b>.</li>' +
+      '<li>Invite it with scopes <b>bot</b> and <b>applications.commands</b>, and the permissions <b>View Channels, Send Messages, Embed Links, Manage Roles, View Audit Log</b> (permissions number <code>268455040</code>), in every server you add.</li>' +
       "<li>Server Settings → <b>Roles</b>: drag the bot's own role <b>above</b> every rank role, or Discord won't let it change them.</li></ol></details></div>";
+  }
+  /* ----- Discord servers: each with its channels (what goes where, who can see it) and its rank roles ----- */
+  var DL = {}; // per server: channels and roles loaded from Discord, for pickers
+  var flex = 'style="display:flex;flex-wrap:wrap;gap:4px 16px"';
+  function ids(v) { return String(v || "").split(/[\s,]+/).filter(Boolean); }
+  function chk(attr, on, text) { return '<label class="check small"><input type="checkbox" ' + attr + (on ? " checked" : "") + "> <span>" + text + "</span></label>"; }
+  function roleName(sv, id) { var L = DL[sv.id]; var r = L && L.roles && L.roles.filter(function (x) { return x.id === id; })[0]; return r ? r.name : id; }
+  function channelHtml(sv, ch, i, d) {
+    var L = DL[sv.id] || {}, cid = ch.channelId, picker;
+    if (L.channels) {
+      var known = L.channels.some(function (x) { return x.id === cid; });
+      picker = '<select class="in" data-cf="channelId"><option value="">(pick a channel)</option>' + E.opts(L.channels.map(function (x) { return [x.id, (x.category ? x.category + " / " : "") + "#" + x.name]; }), cid) + (cid && !known ? '<option value="' + esc(cid) + '" selected>' + esc(cid) + " (not found)</option>" : "") + "</select>";
+    } else picker = '<input class="in mono" data-cf="channelId" inputmode="numeric" placeholder="Channel ID" value="' + esc(cid) + '">';
+    var extra = L.roles ? '<select class="in" data-cf="roles" multiple size="4">' + L.roles.filter(function (x) { return !x.managed; }).map(function (x) { return '<option value="' + x.id + '"' + (ch.access.roles.indexOf(x.id) >= 0 ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join("") + "</select>"
+      : '<input class="in mono" data-cf="roles" placeholder="Role IDs, separated by commas" value="' + esc(ch.access.roles.join(", ")) + '">';
+    return '<fieldset class="card" data-ch="' + i + '" data-chid="' + esc(ch.id) + '" style="margin:10px 0;padding:12px;background:var(--bg2,transparent)">' +
+      '<div class="spread" style="gap:8px"><b>' + esc(ch.name || (cid ? "Channel " + (i + 1) : "New channel")) + '</b><button type="button" class="btn sm" data-act="delch" data-i="' + i + '">Remove</button></div>' +
+      '<div class="two"><label class="f"><span>Discord channel</span>' + picker + '</label><label class="f"><span>Label (for you)</span><input class="in" data-cf="name" maxlength="60" value="' + esc(ch.name) + '" placeholder="e.g. Command announcements"></label></div>' +
+      '<div class="f"><span>What gets posted here</span><div ' + flex + ">" + d.discord.kinds.map(function (k) { return chk('data-kind="' + k.id + '"', ch.kinds.indexOf(k.id) >= 0, esc(k.name)); }).join("") + "</div></div>" +
+      '<div class="two" style="align-items:start"><div class="f"><span>Department channel? <span class="muted small">(none ticked = for everyone)</span></span><div ' + flex + ">" + (d.departments.length ? d.departments.map(function (x) { return chk('data-dep="' + x.id + '"', ch.departments.indexOf(x.id) >= 0, esc(x.name)); }).join("") : '<span class="muted small">No departments yet.</span>') + "</div></div>" +
+      '<div class="f"><span>Who can see it in Discord</span>' + chk('data-cf="manage"', ch.access.manage, "<b>Bot sets who can see it</b> <span class=\"muted small\">(hides it from everyone else)</span>") +
+      '<div data-acc ' + (ch.access.manage ? "" : "hidden") + '><div ' + flex + ">" + d.ranks.map(function (r) { return chk('data-rank="' + r.id + '"', ch.access.ranks.indexOf(r.id) >= 0, esc(r.name) + (sv.rankRoles[r.id] ? "" : ' <span class="muted small">(no role)</span>')); }).join("") + '</div><label class="f" style="margin-top:6px"><span>Extra Discord roles that can see it (optional)</span>' + extra + "</label></div></div></div>" +
+      chk('data-cf="mention"', ch.mentionEveryone, "Ping @everyone on emergency announcements") + "</fieldset>";
+  }
+  function serverHtml(sv, d) {
+    var lc = sv.lastCheck, L = DL[sv.id] || {}, on = d.discord.enabled;
+    var state = !sv.guildId ? E.badge("No server ID", "warn") : !sv.enabled ? E.badge("Switched off", "plain") : lc ? (lc.ok ? E.badge("Checked", "good") : E.badge("Check failed", "bad")) : E.badge("Not checked yet", "info");
+    var rr = d.ranks.map(function (k) {
+      var v = sv.rankRoles[k.id] || "";
+      var input = L.roles ? '<select class="in" data-rr="' + k.id + '"><option value="">(no role)</option>' + E.opts(L.roles.filter(function (x) { return !x.managed; }).map(function (x) { return [x.id, x.name]; }), v) + (v && !L.roles.some(function (x) { return x.id === v; }) ? '<option value="' + esc(v) + '" selected>' + esc(v) + " (not found)</option>" : "") + "</select>" : '<input class="in mono" data-rr="' + k.id + '" inputmode="numeric" value="' + esc(v) + '">';
+      return '<label class="f"><span>' + esc(k.name) + "</span>" + input + "</label>";
+    }).join("");
+    var acc = sv.access && sv.access.results && sv.access.results.length ? '<div class="small" style="margin-top:8px"><b>Channel access</b> <span class="muted">set ' + F.ago(sv.access.at) + "</span><ul style=\"margin:4px 0 0 18px;padding:0\">" + sv.access.results.map(function (r) { return "<li>" + (r.ok ? "✅ " : "❌ ") + esc(r.name || r.channel) + (r.ok ? (r.note ? ' <span class="muted">· ' + esc(r.note) + "</span>" : "") : ' <span style="color:var(--bad)">' + esc(r.error) + "</span>") + "</li>"; }).join("") + "</ul></div>" : "";
+    return '<div class="card" style="margin-top:14px" data-sv="' + esc(sv.id) + '"><div class="spread" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">' + esc(sv.name || (lc && lc.guild) || "Discord server") + "</h2>" + state + "</div>" +
+      (lc && !lc.ok ? '<div class="msg bad">' + esc(lc.error) + "</div>" : lc && lc.guild ? '<p class="muted small">Discord calls it <b>' + esc(lc.guild) + "</b>.</p>" : "") +
+      '<div class="two"><label class="f"><span>Name (for you)</span><input class="in" data-sf="name" maxlength="60" value="' + esc(sv.name) + '"></label><label class="f"><span>Server (guild) ID</span><input class="in mono" data-sf="guildId" inputmode="numeric" value="' + esc(sv.guildId) + '"></label></div>' +
+      '<div ' + flex + ">" + chk('data-sf="enabled"', sv.enabled, "Use this server") + chk('data-sf="commands"', sv.commands, "Slash commands here") + "</div>" +
+      '<label class="f"><span>Discord admin roles allowed to change ranks here (optional, role IDs separated by commas)</span><input class="in mono" data-sf="adminRoles" value="' + esc(sv.adminRoles.join(", ")) + '" placeholder="Leave empty: website permissions decide"></label>' +
+      '<div class="row" style="flex-wrap:wrap;margin:6px 0">' + (sv.guildId && d.discord.tokenSet ? '<button type="button" class="btn sm" data-act="load">' + (L.channels ? "Reload channels & roles" : "Pick channels & roles from Discord") + "</button>" : "") + "</div>" +
+      "<h3>Channels</h3>" + (sv.channels.length ? "" : '<p class="muted small">No channels yet. Add one for each kind of message: several kinds can share a channel.</p>') +
+      sv.channels.map(function (ch, i) { return channelHtml(sv, ch, i, d); }).join("") +
+      '<button type="button" class="btn sm" data-act="addch">+ Add a channel</button>' +
+      '<details style="margin-top:12px"><summary>Rank → Discord role in this server</summary><p class="muted small">When a member\'s rank changes, the bot gives them the new rank\'s role and removes the old one, in every server. These roles also decide who can see channels where "Bot sets who can see it" is on.</p><div class="grid g2">' + rr + "</div>" +
+      (sv.guildId && on ? '<div class="row" style="margin:8px 0"><button type="button" class="btn sm" data-act="makeroles">Create missing rank roles</button></div>' : "") + "</details>" + acc +
+      '<div class="row" style="margin-top:12px;flex-wrap:wrap"><button type="button" class="btn pri" data-act="save">Save this server</button>' + (on && sv.channels.some(function (c) { return c.access.manage; }) ? '<button type="button" class="btn" data-act="access">Apply channel access now</button>' : "") + '<button type="button" class="btn" data-act="del" style="margin-left:auto">Remove server</button></div></div>';
+  }
+  function serversHtml(d) {
+    var list = d.discord.servers || [];
+    return '<div class="card" style="margin-top:14px"><div class="spread" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">Discord servers</h2>' + (d.discord.enabled && list.length ? '<button type="button" class="btn sm" data-act="syncall">Give every member their rank role (all servers)</button>' : "") + "</div>" +
+      '<p class="muted small">Add each Discord server the bot is in. For every channel, tick what gets posted there. A <b>department channel</b> gets announcements and events for those departments only. With <b>Bot sets who can see it</b>, the bot changes that channel\'s permissions so only the ticked ranks\' roles (and extra roles) can view it, so giving someone a rank role in Discord opens those channels to them. Announcements and events meant for some ranks only go to channels only those ranks can see.</p>' +
+      '<form class="row" id="dsAdd" style="flex-wrap:wrap;gap:8px;align-items:end"><label class="f" style="margin:0"><span>Server ID</span><input class="in mono" name="guildId" inputmode="numeric" required></label><label class="f" style="margin:0"><span>Name (optional)</span><input class="in" name="name" maxlength="60"></label><button class="btn">Add server</button></form></div>' +
+      list.map(function (sv) { return serverHtml(sv, d); }).join("");
+  }
+  function readServer(card) {
+    var sid = card.dataset.sv, sv = JSON.parse(JSON.stringify(E._dc.discord.servers.filter(function (x) { return x.id === sid; })[0]));
+    var f = function (n) { return $('[data-sf="' + n + '"]', card); };
+    sv.name = f("name").value.trim(); sv.guildId = f("guildId").value.trim(); sv.enabled = f("enabled").checked; sv.commands = f("commands").checked; sv.adminRoles = ids(f("adminRoles").value);
+    sv.rankRoles = {}; $$("[data-rr]", card).forEach(function (i) { if (i.value.trim()) sv.rankRoles[i.dataset.rr] = i.value.trim(); });
+    sv.channels = $$("[data-ch]", card).map(function (fs) {
+      var g = function (n) { return $('[data-cf="' + n + '"]', fs); }, roles = g("roles");
+      return { id: fs.dataset.chid, channelId: g("channelId").value.trim(), name: g("name").value.trim(),
+        kinds: $$("[data-kind]", fs).filter(function (x) { return x.checked; }).map(function (x) { return x.dataset.kind; }),
+        departments: $$("[data-dep]", fs).filter(function (x) { return x.checked; }).map(function (x) { return x.dataset.dep; }),
+        access: { manage: g("manage").checked, ranks: $$("[data-rank]", fs).filter(function (x) { return x.checked; }).map(function (x) { return x.dataset.rank; }), roles: roles.multiple ? Array.prototype.filter.call(roles.options, function (o) { return o.selected; }).map(function (o) { return o.value; }) : ids(roles.value) },
+        mentionEveryone: g("mention").checked };
+    });
+    return sv;
+  }
+  function redraw(card, sv) { var tmp = document.createElement("div"); tmp.innerHTML = serverHtml(sv, E._dc); card.replaceWith(tmp.firstChild); }
+  function wireServers() {
+    var box = $("#dsv"); if (!box) return;
+    var add = $("#dsAdd"); if (add) add.onsubmit = function (e) { e.preventDefault(); E.api("POST", "/integrations/discord/servers", E.formData(add)).then(function (r) { E.toast(r.success ? "Server added. Now add its channels, save, and run a check." : r.message, !r.success); if (r.success) E.route(); }); };
+    box.onchange = function (e) { if (e.target.matches('[data-cf="manage"]')) { var a = $("[data-acc]", e.target.closest("[data-ch]")); if (a) a.hidden = !e.target.checked; } };
+    box.onclick = function (e) {
+      var b = e.target.closest("[data-act]"); if (!b) return;
+      var act = b.dataset.act, card = b.closest("[data-sv]"), sid = card && card.dataset.sv;
+      if (act === "syncall") return E.confirm("Give every member their rank role?", "In every server, each member with a Discord ID gets the role of their rank on this site, and other rank roles are removed. The website's rank wins.", "Update roles").then(function (ok) { if (!ok) return; E.busy(b, true); E.api("POST", "/integrations/discord/rank-roles/sync-all", {}).then(function (r) { E.busy(b, false); E.toast(r.success ? r.ok + " updated, " + r.skipped + " skipped, " + r.failed + " failed." : r.message, !(r.success && !r.failed)); E.route(); }); });
+      if (!card) return;
+      if (act === "addch") { var sv = readServer(card); sv.channels.push({ id: "", channelId: "", name: "", kinds: [], departments: [], access: { manage: false, ranks: [], roles: [] }, mentionEveryone: false }); return redraw(card, sv); }
+      if (act === "delch") { var sv2 = readServer(card); sv2.channels.splice(Number(b.dataset.i), 1); return redraw(card, sv2); }
+      if (act === "load") {
+        var cur = readServer(card); E.busy(b, true);
+        return Promise.all([E.api("GET", "/integrations/discord/servers/" + sid + "/channels"), E.api("GET", "/integrations/discord/servers/" + sid + "/roles")]).then(function (r) {
+          E.busy(b, false); if (!r[0].success) return E.toast(r[0].message, true); if (!r[1].success) return E.toast(r[1].message, true);
+          DL[sid] = { channels: r[0].channels, roles: r[1].roles }; redraw(card, cur); E.toast("Loaded. Pick channels and roles, then Save this server.");
+        });
+      }
+      if (act === "save") {
+        var body = readServer(card); delete body.lastCheck; delete body.access; delete body.id; E.busy(b, true);
+        return E.api("PUT", "/integrations/discord/servers/" + sid, body).then(function (r) {
+          E.busy(b, false); if (!r.success) return E.toast(r.message, true);
+          var bad = (r.access || []).filter(function (x) { return !x.ok; });
+          E.toast(r.check && !r.check.ok ? "Saved, but the check failed: " + r.check.error : r.needsCheck ? "Saved. Run Check connection to confirm the new IDs." : bad.length ? "Saved, but channel access failed: " + bad[0].error : r.access ? "Saved, and channel access updated in Discord." : "Saved.", !!bad.length || !!(r.check && !r.check.ok));
+          E.route();
+        });
+      }
+      if (act === "access") { E.busy(b, true); return E.api("POST", "/integrations/discord/servers/" + sid + "/access", {}).then(function (r) { E.busy(b, false); var bad = r.success ? r.results.filter(function (x) { return !x.ok; }) : []; E.toast(!r.success ? r.message : bad.length ? bad.length + " channel(s) failed: " + bad[0].error : "Channel access updated in Discord.", !r.success || !!bad.length); E.route(); }); }
+      if (act === "makeroles") return E.confirm("Create the missing rank roles in this server?", "The bot makes one role per rank that has none (reusing a role with the same name), in rank order, and saves them here. It needs Manage Roles, and its own role must be above them.", "Create roles").then(function (ok) { if (!ok) return; E.busy(b, true); E.api("POST", "/integrations/discord/rank-roles/create", { server: sid }).then(function (r) { E.busy(b, false); var n = r.success ? r.made.filter(function (m) { return !m.reused; }).length : 0; E.toast(r.success ? (r.made.length ? n + " role(s) created, " + (r.made.length - n) + " matched by name." : "Every rank already has a role.") : r.message, !r.success); if (r.success) { delete DL[sid]; E.route(); } }); });
+      if (act === "del") return E.confirm("Remove this Discord server?", "EMS Command stops posting there and removes its slash commands. The bot stays in the server, and roles and channel permissions in Discord are left as they are.", "Remove", true).then(function (ok) { if (!ok) return; E.api("DELETE", "/integrations/discord/servers/" + sid).then(function (r) { E.toast(r.success ? "Removed." : r.message, !r.success); if (r.success) E.route(); }); });
+    };
   }
   E.page(/^\/ems\/admin\/discord$/, function () {
     return Promise.all([E.api("GET", "/integrations/discord"), E.api("GET", "/integrations/logs?service=discord")]).then(function (r) {
@@ -170,38 +269,18 @@
         '<dl class="facts"><dt>Bot token on the server</dt><dd>' + (s.tokenSet ? E.badge("Set (hidden)", "good") : E.badge("Missing: DISCORD_BOT_TOKEN", "warn")) + "</dd><dt>Sending</dt><dd>" + (s.enabled ? E.badge("On", "good") : E.badge("Off", "plain")) + "</dd>" + (s.lastCheck ? "<dt>Last check</dt><dd>" + F.dt(s.lastCheck.at) + " · " + (s.lastCheck.ok ? "bot " + esc(s.lastCheck.bot) + (s.lastCheck.guild ? " in " + esc(s.lastCheck.guild) : "") : '<span style="color:var(--bad)">' + esc(s.lastCheck.error) + "</span>") + "</dd>" : "") + "</dl>" +
         '<div class="row" style="margin-top:10px"><button class="btn" data-dcheck' + (s.tokenSet ? "" : " disabled") + '>Check connection</button>' + (s.state === "connected" ? '<button class="btn ' + (s.enabled ? "" : "pri") + '" data-dtoggle>' + (s.enabled ? "Turn off" : "Turn on") + "</button>" : "") + "</div>" + (s.tokenSet ? "" : "<h3>What's needed</h3>" + steps) + "</div>" +
         botCard(s) +
-        '<div class="card" style="margin-top:14px"><h2>Server, channels and roles</h2><form class="form" id="dcF"><div class="two"><label class="f"><span>Server (guild) ID</span><input class="in mono" name="guildId" inputmode="numeric" value="' + esc(s.guildId) + '"></label><label class="f"><span>Announcements channel ID</span><input class="in mono" name="announceChannel" inputmode="numeric" value="' + esc(s.channels.announce) + '"></label></div>' +
-        '<div class="two"><label class="f"><span>Emergency channel ID (optional)</span><input class="in mono" name="emergencyChannel" inputmode="numeric" value="' + esc(s.channels.emergency) + '"></label><label class="f"><span>Log channel ID (optional)</span><input class="in mono" name="logChannel" inputmode="numeric" value="' + esc(s.channels.log) + '"></label></div>' +
-        '<label class="check"><input type="checkbox" name="mentionOnEmergency"' + (s.mentionOnEmergency ? " checked" : "") + '> <span>Ping @everyone for emergency notices</span></label>' +
-        '<details><summary>Rank → Discord role (optional)</summary><p class="muted small">When a member\'s rank changes here, the bot gives them the new rank\'s role and removes the old one. Members need their Discord ID on their profile.</p><div class="grid g2">' + d.ranks.map(function (k) { return '<label class="f"><span>' + esc(k.name) + '</span><input class="in mono" data-role="' + k.id + '" inputmode="numeric" value="' + esc(s.rankRoles[k.id] || "") + '"></label>'; }).join("") + "</div>" + (s.guildId && s.tokenSet ? '<div class="row" style="margin:8px 0;flex-wrap:wrap"><button type="button" class="btn sm" data-dloadroles>Pick from Discord\'s roles</button>' + (s.enabled ? '<button type="button" class="btn sm" data-dmakeroles>Create missing rank roles</button><button type="button" class="btn sm" data-dsyncall>Give every member their rank role</button>' : "") + "</div>" : "") + "</details>" +
-        '<div><button class="btn pri">Save</button></div></form></div>' +
+        '<div id="dsv">' + serversHtml(d) + "</div>" +
         '<div class="card" style="margin-top:14px"><h2>Sync log</h2>' + ((logs.items || []).length ? E.table(["When", "What", "Result"], logs.items.map(function (l) { return [F.dt(l.at), esc(l.action) + ' <span class="muted small">' + esc(l.byName) + "</span>", (l.ok ? E.badge("OK", "good") : E.badge("Failed", "bad")) + " " + esc(l.detail)]; })) : '<p class="muted">Nothing has been sent to Discord.</p>') + "</div>";
     });
   }, { title: "Discord", perm: "int.discord", crumbs: [["/ems/admin/settings", "Administration"]], after: function () {
-    var f = $("#dcF"); if (!f) return;
-    f.onsubmit = function (e) { e.preventDefault(); var d = E.formData(f), roles = {}; $$("[data-role]", f).forEach(function (i) { if (i.value.trim()) roles[i.dataset.role] = i.value.trim(); }); delete d.mentionOnEmergency; d.mentionOnEmergency = f.mentionOnEmergency.checked; d.rankRoles = roles; Object.keys(d).forEach(function (k) { if (/^undefined$/.test(k)) delete d[k]; }); E.api("PUT", "/integrations/discord", d).then(function (r) { E.toast(r.success ? "Saved." + (E._dc.discord.tokenSet ? " Run a check to confirm the IDs." : "") : r.message, !r.success); if (r.success) E.route(); }); };
+    wireServers();
     var b = $("[data-dcheck]"); if (b) b.onclick = function () { E.busy(b, true); E.api("POST", "/integrations/discord/check", {}).then(function (r) { E.busy(b, false); E.toast(r.success ? (r.check.ok ? "Discord answered: connected." : "Check failed: " + r.check.error) : r.message, !(r.success && r.check.ok)); E.route(); }); };
     var t = $("[data-dtoggle]"); if (t) t.onclick = function () { E.api("PUT", "/integrations/discord", { enabled: !E._dc.discord.enabled }).then(function (r) { E.toast(r.success ? "Saved." : r.message, !r.success); E.route(); }); };
     var bf = $("#dbF"); if (bf) bf.onsubmit = function (e) {
-      e.preventDefault(); var s = E._dc.discord, body = { commands: bf.commands.checked, rankFromDiscord: bf.rankFromDiscord.checked, adminRoles: bf.adminRoles.value.split(/[\s,]+/).filter(Boolean) };
+      e.preventDefault(); var s = E._dc.discord, body = { commands: bf.commands.checked, rankFromDiscord: bf.rankFromDiscord.checked };
       if (bf.gateway.checked !== !!s.gateway) body.gateway = bf.gateway.checked;
       E.api("PUT", "/integrations/discord", body).then(function (r) { E.toast(r.success ? "Saved." + (body.gateway ? " The bot connects within a few seconds." : "") : r.message, !r.success); if (r.success) setTimeout(E.route, body.gateway ? 3000 : 0); });
     };
-    var lr = $("[data-dloadroles]"); if (lr) lr.onclick = function () {
-      E.busy(lr, true);
-      E.api("GET", "/integrations/discord/roles").then(function (r) {
-        E.busy(lr, false); if (!r.success) return E.toast(r.message, true);
-        $$("input[data-role]").forEach(function (i) {
-          var sel = document.createElement("select"); sel.className = "in"; sel.dataset.role = i.dataset.role;
-          sel.innerHTML = '<option value="">(no role)</option>' + E.opts(r.roles.filter(function (x) { return !x.managed; }).map(function (x) { return [x.id, x.name]; }), i.value);
-          if (i.value && !r.roles.some(function (x) { return x.id === i.value; })) sel.insertAdjacentHTML("beforeend", '<option value="' + esc(i.value) + '" selected>' + esc(i.value) + " (not found in Discord)</option>");
-          i.replaceWith(sel);
-        });
-        E.toast("Pick a role for each rank, then Save.");
-      });
-    };
-    var mr = $("[data-dmakeroles]"); if (mr) mr.onclick = function () { E.confirm("Create the missing rank roles in Discord?", "The bot makes one role per rank that has none (reusing a role with the same name), in rank order, and saves them here. It needs Manage Roles, and its own role must be above them.", "Create roles").then(function (ok) { if (!ok) return; E.busy(mr, true); E.api("POST", "/integrations/discord/rank-roles/create", {}).then(function (r) { E.busy(mr, false); E.toast(r.success ? (r.made ? r.made + " role(s) created." : "Every rank already has a role.") : r.message, !r.success); if (r.success) E.route(); }); }); };
-    var sa = $("[data-dsyncall]"); if (sa) sa.onclick = function () { E.confirm("Give every member their rank role?", "For each member with a Discord ID, the bot gives the role of their rank on this site and removes other rank roles. The website's rank wins.", "Update roles").then(function (ok) { if (!ok) return; E.busy(sa, true); E.api("POST", "/integrations/discord/rank-roles/sync-all", {}).then(function (r) { E.busy(sa, false); E.toast(r.success ? r.ok + " updated, " + r.skipped + " skipped, " + r.failed + " failed." : r.message, !(r.success && !r.failed)); E.route(); }); }); };
   } });
 
   /* ---------- Google Sheets & Drive ---------- */

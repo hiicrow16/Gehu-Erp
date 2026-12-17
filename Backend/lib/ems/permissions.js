@@ -105,7 +105,7 @@ const COMMAND = [
   "cal.manage", "reports.view", "reports.approve", "reports.export", "assets.manage",
   "fivem.monitor", "fivem.link", "sync.approve",
 ];
-// SOP §34: "An FTO must hold at least Paramedic or Senior Doctor rank"
+// SOP §19: "An FTO must hold at least Paramedic or Senior Doctor rank"
 const FTO_RANKS = ["Director", "Chief", "Deputy Chief", "Assistant Director", "Chief Medical Officer (CMO)", "Medical Officer", "Senior Doctor", "Lead Paramedic", "Combat Medic", "Paramedic"];
 const DIVISIONS = ["Executive Command", "Medical Command", "Field Operations"];
 const RANKS = [

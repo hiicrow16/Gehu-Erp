@@ -92,7 +92,9 @@ Every suite ran against a **throwaway copy** of the portal: its own database (`g
 
 | FiveM bridge (`fivemapi`), the real `phmc_ems_bridge` Lua in Lua 5.4 on simulated QBCore and Qbox servers: framework detection, signing (unsigned, wrong key, unknown server, old time, replay, changed body, wrong endpoint, browser session), link codes, duty conditions, MODE A/B, disconnect/reconnect, logout and character switch, job change, in-game commands, monitor, missed heartbeats closed at last seen, resource restart, grade sync, require FiveM | not run on a real FiveM server | 120/120 pass |
 | Discord bot (`emsbot`), against a stand-in Discord gateway: connect, intents, 12 slash commands, rank changes from Discord (off, authorised, echo, unauthorised, bot's own, unknown → approve, no audit → reject, two roles, admin roles), website → Discord echo, Members Intent off | not run against the real gateway | 61/61 pass |
-| FiveM / sync / Discord pages (`emsui8`), headless Chrome on desktop and phone with the real Lua bridge running | | 36/36 pass |
+| FiveM / sync / Discord pages (`emsui8`), headless Chrome on desktop and phone with the real Lua bridge running; now also picks channels from Discord and saves a Chief-only channel | | 42/42 pass |
+| Discord with several servers (`emsdisc`, 18 Dec): channels by kind, department channels, rank-only channels with permissions set by the bot, rank roles in every server, slash commands and rank changes in a second server, removing a server. Stand-in Discord | | 45/45 pass |
+| SOP v2.0 + roster sheet (`emssheet`, 18 Dec): the new SOP .docx imports as 29 sections in 5 parts and publishes; the Google Sheet roster (rebuilt as .xlsx with its tabs and layout) maps Chief of EMS → Chief, Deputy Chief of EMS → Deputy Chief, warns on ranks the site lacks, reads Discord IDs and ticks; sheet view, Excel download and access rules | 37/37 pass |
 | Lua SHA-256 / HMAC against Node (`luacrypto`) | | 250/250 pass |
 | **Full re-run, 18 Dec 2026**: emsapi1 136, emsapi2 96, emsapi3 94, emsapi4 102, emsapi5 55, emssec 23, emsapi7 74, emsapi5d 19, emsapi6 39, emsui1 36, emsui2 26, emsui3 30, emsui4 27, emsui5 24, emsui7 26; college asgapi 71, authapi 41; todapi10 198; fitapi 107 | test stack now blanks real Discord/Google keys from `.env.local` | all pass |
 
@@ -117,6 +119,8 @@ Every suite ran against a **throwaway copy** of the portal: its own database (`g
 - Library (earlier): a lost book was charged nothing because the price wasn't sent with the loan.
 - Library (earlier): an empty setting in `.env` was read as 0 instead of the default.
 
+- EMS Discord (18 Dec): an announcement or event meant for some ranks or one department was posted to the open announcements channel, where everyone could read it. It now goes only to channels only those people can see (or nowhere).
+
 ## Not tested
 
 - Real phones (only phone-sized Chrome windows), Safari and Firefox.
@@ -124,3 +128,4 @@ Every suite ran against a **throwaway copy** of the portal: its own database (`g
 - Installing the portal to a phone's home screen.
 - Anything needing outside accounts: SMS or e-mail, online payment, outside uptime history. None of these are built.
 - The live site: nothing has been deployed.
+- Discord channel permissions and several servers on real Discord (only the stand-in). Check a private channel with a non-command account after setting it up.

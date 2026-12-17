@@ -159,6 +159,7 @@ const settingSchema = new Schema({
     adminRoles: { type: [String], default: [] }, // if set, a Discord rank change also needs one of these roles on the person making it
     commands: { type: Boolean, default: true }, // slash commands answer (when the bot connection is on)
     appId: { type: String, default: "" }, commandsAt: { type: Date, default: null },
+    servers: { type: Schema.Types.Mixed, default: null }, // [{ id, name, guildId, rankRoles, adminRoles, channels: [{ channelId, kinds, departments, access }] }] (lib/ems/discord.js); null = the old single-server fields above
   },
   fivem: { // the FiveM bridge (each game server's key lives in emsFiveMServers, hashed)
     requireFiveM: { type: Boolean, default: false }, // off: hours come from PHMC duty as before. On: only verified in-game duty counts

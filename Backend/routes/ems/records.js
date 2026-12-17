@@ -24,7 +24,7 @@ const assetView = (a, extra) => ({
   assignedTo: a.assignedTo && a.assignedTo.fullName ? { id: String(a.assignedTo._id), fullName: a.assignedTo.fullName, emsId: a.assignedTo.emsId } : null,
   lastInspection: a.lastInspection && a.lastInspection.at ? { at: iso(a.lastInspection.at), ok: a.lastInspection.ok, byName: a.lastInspection.byName, report: String(a.lastInspection.report || "") } : null,
   lastAudit: a.lastAudit && a.lastAudit.at ? { at: iso(a.lastAudit.at), result: a.lastAudit.result, byName: a.lastAudit.byName, report: String(a.lastAudit.report || "") } : null,
-  auditDue: a.status !== "Retired" && (!a.lastAudit || !a.lastAudit.at || Date.now() - a.lastAudit.at > 7 * 864e5), // SOP §38: at least weekly
+  auditDue: a.status !== "Retired" && (!a.lastAudit || !a.lastAudit.at || Date.now() - a.lastAudit.at > 7 * 864e5), // SOP §16: at least weekly
   ...extra,
 });
 async function assetFields(b, partial) {

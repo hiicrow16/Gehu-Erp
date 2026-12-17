@@ -93,9 +93,13 @@ limited to 240 requests a minute. Switching off "Accept reports from game server
 
 The bot is one Discord application with one token (`DISCORD_BOT_TOKEN` on Render):
 
-- **REST** (always, once Discord is on): announcements, giving and removing rank roles when a rank changes on the
-  website, creating missing rank roles, the duty log channel.
-- **Gateway** (when *Bot connection* is on): slash commands and noticing rank roles changed in Discord.
+- **REST** (always, once Discord is on): posts to each channel by kind (announcements, duty, promotions, leave, SOP,
+  training, events...), giving and removing rank roles in every server when a rank changes on the website, creating
+  missing rank roles, and setting who can see channels whose access the bot manages. Several servers: see
+  [ems.md](ems.md) → Discord.
+- **Gateway** (when *Bot connection* is on): slash commands and noticing rank roles changed in Discord, in every
+  server that is set up and switched on (each server can turn its slash commands off). A rank change accepted in one
+  server is copied to the other servers.
 
 Slash commands, all answered privately: `/clockin /clockout /duty /myhours /roster /staff /announcements /sop
 /training /leave /emsstatus /dutyreport`. They work for members whose Discord ID is on their profile.

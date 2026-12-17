@@ -107,6 +107,66 @@ router.delete("/slots/:id", A.can("personnel.departments"), wrap(async (req, res
   res.json({ success: true });
 }));
 
+/* ---------- the roster as a sheet: rank blocks of call-sign positions, like the department's Google Sheet ---------- */
+const SHEET_SPECS = [["FTP", ["FTP"]], ["Food Safety", ["Food Safety"]], ["MODD", ["MODD"]], ["Forensic", ["Forensic"]], ["Surgeon", ["Surgeon"]], ["Therapist", ["Therapist"]],
+  ["Ground", ["Find & Save: Ground"]], ["Water", ["Find & Save: Water"]], ["Bike", ["Find & Save: Bike"]], ["Air", ["Find & Save: Air"]], ["CID", ["CID"]]];
+const sheetStatus = (u) => (!u ? "Vacant" : u.status === "On Leave" ? "LOA" : u.status);
+async function rosterSheet(req) {
+  const [slots, ranks, users] = await Promise.all([Slot.find().lean(), Rank.find().lean(), User.find({ archived: false }).lean()]);
+  const byRank = Object.fromEntries(ranks.map((r) => [String(r._id), r])), byUser = Object.fromEntries(users.map((u) => [String(u._id), u]));
+  const tz = (await A.settings()).timezone, day = (d) => (d ? new Date(d).toLocaleDateString("en-GB", { timeZone: tz, day: "2-digit", month: "short", year: "numeric" }) : "");
+  const showDiscord = A.has(req, "personnel.edit");
+  const known = new Set(SHEET_SPECS.flatMap((x) => x[1]));
+  const row = (callSign, rank, u) => ({
+    callSign, rank: rank ? rank.name : "", rankOrder: rank ? rank.order : 999, status: sheetStatus(u),
+    member: u ? { id: String(u._id), fullName: u.fullName, emsId: u.emsId, joined: day(u.joinedAt), lastPromotion: day(u.lastPromotedAt), discordId: showDiscord ? u.discordId || "" : undefined } : null,
+    specs: SHEET_SPECS.map((x) => !!u && x[1].some((n) => (u.specialisations || []).includes(n))),
+    other: u ? (u.specialisations || []).filter((n) => !known.has(n)) : [],
+  });
+  slots.sort((a, b) => ((byRank[a.rank] || {}).order || 99) - ((byRank[b.rank] || {}).order || 99) || a.order - b.order || a.callSign.localeCompare(b.callSign, "en", { numeric: true }));
+  const sections = [], find = (t) => sections.find((x) => x.title === t) || (sections.push({ title: t, rows: [] }), sections[sections.length - 1]);
+  const placed = new Set();
+  for (const sl of slots) {
+    const rank = byRank[String(sl.rank)], u = sl.member ? byUser[String(sl.member)] : null;
+    if (sl.member && !u) continue; // archived holder: the position shows as vacant once it's freed
+    if (u) placed.add(String(u._id));
+    find((sl.section || (rank ? rank.division || rank.name : "Other")).toUpperCase()).rows.push(row(sl.callSign, rank, u));
+  }
+  const rest = users.filter((u) => !placed.has(String(u._id))).sort((a, b) => ((byRank[a.rank] || {}).order || 99) - ((byRank[b.rank] || {}).order || 99) || a.fullName.localeCompare(b.fullName));
+  if (rest.length) find("NOT IN A POSITION").rows.push(...rest.map((u) => row(u.callSign || "", byRank[String(u.rank)], u)));
+  const all = sections.flatMap((x) => x.rows);
+  const count = (st) => all.filter((r) => r.status === st).length;
+  return { sections, specs: SHEET_SPECS.map((x) => x[0]), showDiscord, counts: { positions: slots.length, active: count("Active"), vacant: count("Vacant"), leave: count("LOA"), members: users.length } };
+}
+router.get("/roster/sheet", A.can("personnel.view"), wrap(async (req, res) => res.json({ success: true, ...(await rosterSheet(req)) })));
+router.get("/roster/sheet.xlsx", A.can("personnel.view"), wrap(async (req, res) => {
+  need(A.has(req, "personnel.edit") || A.has(req, "reports.export"), "You don't have permission to export the roster.", 403);
+  const { writeXlsx, S, col } = require("../../lib/ems/xlsxWrite");
+  const sh = await rosterSheet(req), set = await A.settings();
+  const tz = set.timezone, today = new Date().toLocaleDateString("en-CA", { timeZone: tz });
+  const head = ["Rank", "Call sign", "Name", "Status", "Joining date", "Last promotion", ...sh.specs, "Other", ...(sh.showDiscord ? ["Discord ID"] : [])];
+  const width = head.length, rows = [], merges = [];
+  rows.push([{ v: `${(set.hospital && set.hospital.short) || "EMS"} ${(set.hospital && set.hospital.department) || "EMS"} roster`, s: S.title }]);
+  rows.push([{ v: `${sh.counts.active} active · ${sh.counts.vacant} vacant · ${sh.counts.leave} on leave · ${sh.counts.positions} positions · made ${today}`, s: S.muted }]);
+  rows.push([]);
+  rows.push(head.map((v) => ({ v, s: S.head })));
+  const stStyle = (st) => (st === "Active" ? S.active : st === "Vacant" ? S.vacant : st === "LOA" ? S.leave : S.bad);
+  for (const sec of sh.sections) {
+    rows.push([{ v: sec.title, s: S.section }, ...Array(width - 1).fill({ s: S.section })]); merges.push(`A${rows.length}:${col(width - 1)}${rows.length}`);
+    for (const r of sec.rows) {
+      const m = r.member;
+      rows.push([r.rank, r.callSign, m ? m.fullName : "Vacant", { v: r.status, s: stStyle(r.status) }, m ? m.joined : "", m ? m.lastPromotion : "",
+        ...r.specs.map((t) => (t ? { v: "✓", s: S.tick } : "")), r.other.join(", "), ...(sh.showDiscord ? [m ? m.discordId : ""] : [])].map((c) => (c && typeof c === "object" ? c : { v: c, s: m ? S.normal : S.vacant })));
+    }
+  }
+  const sheet = { name: "EMS Roster", widths: [24, 11, 26, 11, 14, 14, ...sh.specs.map(() => 8), 18, ...(sh.showDiscord ? [22] : [])], freeze: 4, rows, merges };
+  await A.audit(req, "roster.export", { type: "roster", id: "xlsx", label: `${sh.counts.members} members` });
+  res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  res.setHeader("Content-Disposition", `attachment; filename="roster-${today}.xlsx"`);
+  res.setHeader("Cache-Control", "no-store");
+  res.send(writeXlsx([sheet]));
+}));
+
 /* ---------- roster export ---------- */
 router.get("/members/export.csv", A.can("personnel.view"), wrap(async (req, res) => {
   need(A.has(req, "personnel.edit") || A.has(req, "reports.export"), "You don't have permission to export the roster.", 403);
@@ -122,12 +182,22 @@ router.get("/members/export.csv", A.can("personnel.view"), wrap(async (req, res)
 
 /* ---------- roster import ---------- */
 const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z]/g, "");
-const SPEC = { mfc: "MFC", forensic: "Forensic", surgeon: "Surgeon", therapist: "Therapist", ground: "Find & Save: Ground", water: "Find & Save: Water", air: "Find & Save: Air", cid: "CID" };
+const SPEC = { mfc: "MFC", ftp: "FTP", foodsafety: "Food Safety", modd: "MODD", forensic: "Forensic", surgeon: "Surgeon", therapist: "Therapist", ground: "Find & Save: Ground", water: "Find & Save: Water", bike: "Find & Save: Bike", air: "Find & Save: Air", cid: "CID" };
+// other names the same columns go by in roster sheets
+const HEAD_ALIAS = { deptjoiningdate: "joiningdate", joindate: "joiningdate", joined: "joiningdate", lastpromotiondate: "lastpromodate", lastpromotion: "lastpromodate", strikeissue: "strikestatus", strike: "strikestatus", strikes: "strikestatus", callsigns: "callsign", membername: "name" };
+const headKey = (h) => (/discord/.test(h) ? "discordid" : HEAD_ALIAS[h] || h);
+// "" = a sheet rank that has no match here: listed as a warning rather than guessed
+const RANK_ALIAS = { medicaltrainee: "trainee", residentdoctor: "resident", residentparamedic: "", seniorparamedic: "", medicaldirector: "", deputymedicaldirector: "" };
 const TICK = /^(☑|✔|✓|x|yes|y|true|1)$/i;
 const STATUS = { active: "Active", inactive: "Inactive", loa: "On Leave", onleave: "On Leave", leave: "On Leave", suspended: "Suspended", terminated: "Terminated" };
+// exact name or short name first; then a rank whose name begins with the text ("Chief Medical Officer" → "Chief Medical
+// Officer (CMO)"); then the longest rank name the text begins with ("Chief of EMS" → "Chief", never "Chief" for a CMO)
 function matchRank(text, ranks) {
-  const t = norm(String(text).replace(/^\s*\d+\s*[•.\-–:]?\s*/, "")); if (!t) return null;
-  return ranks.find((r) => norm(r.name) === t || norm(r.short) === t) || ranks.find((r) => norm(r.name).startsWith(t) || t.startsWith(norm(r.name))) || null;
+  let t = norm(String(text).replace(/^\s*\d+\s*[•.\-–:]?\s*/, "")); if (!t) return null;
+  if (RANK_ALIAS[t] === "") return null;
+  t = RANK_ALIAS[t] || t;
+  const longest = (list) => list.sort((a, b) => norm(b.name).length - norm(a.name).length)[0] || null;
+  return ranks.find((r) => norm(r.name) === t || norm(r.short) === t) || longest(ranks.filter((r) => norm(r.name).startsWith(t))) || longest(ranks.filter((r) => t.startsWith(norm(r.name)))) || null;
 }
 function parseRoster(rows, ranks) {
   const out = { slots: [], people: [], warnings: [], overview: null };
@@ -136,12 +206,18 @@ function parseRoster(rows, ranks) {
     const row = rows[i] || [], n = i + 1, filled = row.map((c, j) => [j, String(c || "").trim()]).filter(([, c]) => c);
     if (!filled.length) continue;
     const heads = row.map((c) => norm(c));
-    if (heads.includes("rank") && heads.includes("callsign")) { cols = {}; heads.forEach((h, j) => { if (h) cols[h] = j; }); continue; }
+    if (heads.includes("rank") && heads.map(headKey).includes("callsign")) {
+      cols = {}; heads.forEach((h, j) => { if (h && cols[headKey(h)] === undefined) cols[headKey(h)] = j; });
+      // specialisation ticks may sit in a second header row under a merged "Sub. Department" heading
+      const sub = (rows[i + 1] || []).map((c) => norm(c));
+      if (sub.some((h) => SPEC[h]) && !String((rows[i + 1] || [])[cols.callsign] || "").trim()) { sub.forEach((h, j) => { if (SPEC[h] && cols[h] === undefined) cols[h] = j; }); i++; }
+      continue;
+    }
     if (heads[0] === "total" && heads.includes("vacant")) { const nx = rows[i + 1] || []; const get = (k) => Number(nx[heads.indexOf(k)]) || 0; out.overview = { total: get("total"), active: get("active"), suspended: get("suspended"), vacant: get("vacant"), loa: get("loa"), inactive: get("inactive") }; i++; continue; }
     if (!cols) continue;
     const at = (k) => (cols[k] !== undefined ? String(row[cols[k]] || "").trim() : "");
     const call = at("callsign").toUpperCase();
-    if (!call) { if (filled.length === 1 && filled[0][0] === 0 && /[A-Z]/.test(filled[0][1]) && filled[0][1] === filled[0][1].toUpperCase()) section = filled[0][1].replace(/\s+/g, " "); continue; }
+    if (!call) { const st0 = filled.length === 1 ? filled[0][1].replace(/^[▌▍▎▏|•\-–\s]+/, "") : ""; if (st0 && filled[0][0] <= (cols.rank || 0) && /[A-Z]/.test(st0) && st0 === st0.toUpperCase()) section = st0.replace(/\s+/g, " "); continue; }
     if (at("rank")) { rankText = at("rank"); rank = matchRank(rankText, ranks); if (!rank) out.warnings.push({ row: n, text: `"${rankText}" doesn't match a rank here, so its rows were skipped. Add the rank first or rename it.` }); }
     if (!rank) continue;
     if (!/^[A-Z0-9][A-Z0-9-]{1,15}$/.test(call)) { out.warnings.push({ row: n, text: `"${call}" isn't a call sign we can use.` }); continue; }
@@ -154,7 +230,7 @@ function parseRoster(rows, ranks) {
     const specs = Object.entries(SPEC).filter(([k]) => cols[k] !== undefined && TICK.test(String(row[cols[k]] || "").trim())).map(([, v]) => v);
     const disc = at("discordid").replace(/\D/g, "");
     const strike = at("strikestatus");
-    if (strike && !/^none$/i.test(strike)) out.warnings.push({ row: n, text: `${call} ${name}: strike status "${strike}" wasn't imported. Record strikes in discipline (coming in the HR module).` });
+    if (strike && !/^none$/i.test(strike)) out.warnings.push({ row: n, text: `${call} ${name}: strike status "${strike}" wasn't imported. Record it in Discipline on their profile if it still applies.` });
     out.people.push({ row: n, fullName: name.slice(0, 80), callSign: call, rankId: String(rank._id), rankName: rank.name, status: st || (statusText && !/^vacant$/i.test(statusText) ? null : "Active"), statusText,
       joinedAt: excelDate(at("joiningdate")), lastPromotedAt: excelDate(at("lastpromodate")), specialisations: specs, discordId: /^\d{15,22}$/.test(disc) ? disc : "", remarks: at("remarks").slice(0, 300) });
     if (!st && statusText && !/^vacant$/i.test(statusText)) out.warnings.push({ row: n, text: `${call} ${name}: status "${statusText}" isn't one we know; it will be Active unless you change it.` });
@@ -166,7 +242,9 @@ function rowsOf(file) {
   if (/\.xlsx$/.test(name) || file.buffer.slice(0, 2).toString() === "PK") {
     let sheets; try { sheets = readXlsx(file.buffer); } catch { throw new A.Nope("That file couldn't be read as an Excel (.xlsx) file.", 400); }
     need(sheets.length, "That workbook has no sheets.");
-    return (sheets.find((s) => /roster/i.test(s.name)) || sheets[0]).rows;
+    // the tab with the RANK / CALL SIGN header, else one named roster (or "rooster"), else the first
+    const hasHead = (s) => s.rows.slice(0, 40).some((r) => { const h = r.map((c) => norm(c)); return h.includes("rank") && h.map(headKey).includes("callsign"); });
+    return (sheets.find(hasHead) || sheets.find((s) => /ro+ster/i.test(s.name)) || sheets[0]).rows;
   }
   need(/\.csv$/.test(name), "Upload the roster as .xlsx or .csv.");
   return parseCsv(file.buffer.toString("utf8"));

@@ -13,7 +13,7 @@ function reportPdf({ report, form, hospital, tz, assetLabel }) {
 
   doc.fillColor(muted).font("Helvetica").fontSize(9).text(t([hospital.name, hospital.department].filter(Boolean).join(" · ")), { width: W });
   doc.moveDown(0.3).fillColor(ink).font("Helvetica-Bold").fontSize(17).text(t(form.title), { width: W });
-  doc.font("Helvetica").fontSize(9).fillColor(muted).text(t(`SOP v5.0 Appendix ${form.appendix} · ${form.section}`), { width: W });
+  doc.font("Helvetica").fontSize(9).fillColor(muted).text(t(`SOP ${form.section}`), { width: W });
   doc.moveDown(0.8);
   const meta = [["Reference", report.ref], ["Status", report.status], ["Written by", report.authorName], ["Incident time", form.when ? dt(report.incidentAt) : null], ["Submitted", report.submittedAt ? dt(report.submittedAt) : "not yet"],
     [report.status === "Approved" ? "Approved by" : report.status === "Returned" ? "Returned by" : null, report.reviewedByName ? `${report.reviewedByName}, ${dt(report.reviewedAt)}` : null]].filter((m) => m[0] && m[1]);

@@ -211,11 +211,13 @@ router.post("/sync/events/:id/:act(approve|reject)", A.can("sync.approve"), wrap
     const rank = await Rank.findById(e.after && e.after.rank).lean(); need(rank, "That rank no longer exists.", 409);
     need(String(user.rank) === String(e.before && e.before.rank), "Their rank changed since. Reject this one.", 409);
     const why = await R.mayChange(req.ems.user, user, rank); need(!why, "You can't approve this: " + why + ".", 403);
-    await R.applyFromDiscord(user, rank, req.ems.user, "approved on EMS Command" + (note ? ": " + note : ""), e.syncId);
-    if (e.after.oldRole && user.discordId && D.token() && c.guildId) await bot.removeRole(user, e.after.oldRole, c, e.syncId);
+    const sv = D.serverByGuild(c, e.after.guild || "") || D.live(c)[0];
+    await R.applyFromDiscord(user, rank, req.ems.user, "approved on EMS Command" + (note ? ": " + note : ""), e.syncId, sv ? sv.guildId : "");
+    if (sv && e.after.oldRole && user.discordId && D.token()) await bot.removeRole(user, e.after.oldRole, sv, e.syncId);
   } else {
     need(note.length >= 3, "Give a reason.");
-    if (user.discordId && D.token() && c.guildId && e.after && e.after.role) await bot.putBack(user, e.after.role, (c.rankRoles || {})[String(user.rank)], c);
+    const sv = D.serverByGuild(c, (e.after && e.after.guild) || "") || D.live(c)[0];
+    if (sv && user.discordId && D.token() && e.after && e.after.role) await bot.putBack(user, e.after.role, sv.rankRoles[String(user.rank)], sv);
   }
   e.status = req.params.act === "approve" ? "approved" : "rejected"; e.decidedBy = req.ems.user._id; e.decidedByName = req.ems.user.fullName; e.decidedAt = new Date(); if (note) e.detail = (e.detail + " · " + note).slice(0, 500);
   await e.save();
@@ -236,19 +238,19 @@ router.post("/fivem/commands/:id/retry", A.can("int.fivem"), wrap(async (req, re
 
 /* ======================= Discord rank roles ======================= */
 router.get("/integrations/discord/roles", A.can("int.discord"), wrap(async (req, res) => {
-  try { res.json({ success: true, roles: await D.roles() }); } catch (e) { if (e instanceof D.DiscordError) throw new A.Nope(e.message, e.status >= 400 && e.status < 500 ? 409 : 502); throw e; }
+  try { res.json({ success: true, roles: await D.roles(req.query.server) }); } catch (e) { if (e instanceof D.DiscordError) throw new A.Nope(e.message, e.status >= 400 && e.status < 500 ? 409 : 502); throw e; }
 }));
 router.post("/integrations/discord/rank-roles/create", A.can("int.discord"), wrap(async (req, res) => {
   const ranks = await Rank.find().sort({ order: 1 }).lean();
   try {
-    const r = await D.createRankRoles(ranks, req);
+    const r = await D.createRankRoles(ranks, req, (req.body || {}).server || req.query.server);
     await A.audit(req, "integration.discord.roles", { type: "settings", id: "discord", label: "Discord rank roles" }, undefined, { made: r.made });
     res.json({ success: true, made: r.made, rankRoles: r.rankRoles });
   } catch (e) { if (e instanceof D.DiscordError) throw new A.Nope(e.status === 403 ? "The bot needs the Manage Roles permission, and its own role must be above where the rank roles go (Server Settings → Roles: drag the bot's role up)." : e.message, 409); throw e; }
 }));
 // bring every linked member's Discord rank role in line with their website rank (website is authoritative)
 router.post("/integrations/discord/rank-roles/sync-all", A.can("int.discord"), wrap(async (req, res) => {
-  const c = await D.cfg(); need(c.enabled && c.guildId, "Turn Discord on first.", 409);
+  const c = await D.cfg(); need(c.enabled && D.live(c).length, "Turn Discord on first.", 409);
   const users = await User.find({ archived: false, discordId: { $type: "string" }, status: { $nin: ["Terminated"] } });
   let ok = 0, failed = 0, skipped = 0;
   for (const u of users) { const r = await D.alignMember(u, req); if (r.ok) ok++; else if (r.skipped) skipped++; else failed++; }

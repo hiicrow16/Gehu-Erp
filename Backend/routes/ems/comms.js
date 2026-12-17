@@ -130,39 +130,136 @@ router.post("/notifications/read", wrap(async (req, res) => {
 
 /* ---------- Discord settings ---------- */
 router.get("/integrations/discord", A.can("int.discord"), wrap(async (req, res) => {
-  const ranks = await Rank.find().sort({ order: 1 }).select("name").lean();
-  res.json({ success: true, discord: await discord.status(), ranks: ranks.map((r) => ({ id: String(r._id), name: r.name })), env: { DISCORD_BOT_TOKEN: !!process.env.DISCORD_BOT_TOKEN } });
+  const [ranks, deps] = await Promise.all([Rank.find().sort({ order: 1 }).select("name").lean(), Department.find().sort({ name: 1 }).select("name").lean()]);
+  res.json({ success: true, discord: await discord.status(), ranks: ranks.map((r) => ({ id: String(r._id), name: r.name })), departments: deps.map((d) => ({ id: String(d._id), name: d.name })), env: { DISCORD_BOT_TOKEN: !!process.env.DISCORD_BOT_TOKEN } });
 }));
+const snow = (v, label) => { const s = str(v, 22); need(!s || discord.SNOW.test(s), `${label}: a Discord ID is 15 to 22 digits (Developer Mode on, then right-click → Copy ID).`); return s; };
+const audited = async (req, before, label = "Discord") => {
+  const after = await discord.status();
+  await A.audit(req, "integration.discord", { type: "settings", id: "discord", label }, { ...before, lastCheck: undefined, bot: undefined, kinds: undefined }, { ...after, lastCheck: undefined, bot: undefined, kinds: undefined });
+  return after;
+};
+async function rankMap(input) {
+  const out = {}, valid = new Set((await Rank.find().select("_id").lean()).map((r) => String(r._id)));
+  for (const [k, v] of Object.entries(input || {})) { if (!valid.has(k)) continue; const r = snow(v, "Role"); if (r) out[k] = r; }
+  return out;
+}
+async function refresh(req, idsChanged) { // after a change: re-register slash commands, connect/disconnect the bot
+  const bot = require("../../lib/ems/discordBot"), c = await discord.cfg();
+  if (idsChanged !== false && c.appId && bot.status().status === "ready") await bot.registerCommands(c.appId).catch((e) => discord.log("commands", false, e.message));
+  bot.tick();
+}
 router.put("/integrations/discord", A.can("int.discord"), wrap(async (req, res) => {
-  const b = req.body || {}, set = {}, before = await discord.status();
-  const id = (v, label) => { const s = str(v, 22); need(!s || discord.SNOW.test(s), `${label}: a Discord ID is 15 to 22 digits (Developer Mode on, then right-click → Copy ID).`); return s; };
-  if (b.guildId !== undefined) set["discord.guildId"] = id(b.guildId, "Server ID");
-  if (b.announceChannel !== undefined) set["discord.announceChannel"] = id(b.announceChannel, "Announcements channel");
-  if (b.emergencyChannel !== undefined) set["discord.emergencyChannel"] = id(b.emergencyChannel, "Emergency channel");
-  if (b.logChannel !== undefined) set["discord.logChannel"] = id(b.logChannel, "Log channel");
-  if (b.mentionOnEmergency !== undefined) set["discord.mentionOnEmergency"] = !!b.mentionOnEmergency;
+  const b = req.body || {}, set = {}, before = await discord.status(), c = await discord.cfg();
+  // the single-server fields of the first version edit the first server (made if there is none)
+  const LEG = ["guildId", "announceChannel", "emergencyChannel", "logChannel", "mentionOnEmergency", "rankRoles", "adminRoles"];
+  let ids = false;
+  if (LEG.some((k) => b[k] !== undefined)) {
+    const list = c.servers; if (!list.length) list.push(discord.normServer({ id: "main" }));
+    const sv = list[0], cur = before.servers.length ? { a: before.channels.announce, e: before.channels.emergency, l: before.channels.log, m: before.mentionOnEmergency } : { a: "", e: "", l: "", m: false };
+    if (b.guildId !== undefined) { sv.guildId = snow(b.guildId, "Server ID"); ids = true; }
+    if (b.announceChannel !== undefined) { cur.a = snow(b.announceChannel, "Announcements channel"); ids = true; }
+    if (b.emergencyChannel !== undefined) { cur.e = snow(b.emergencyChannel, "Emergency channel"); ids = true; }
+    if (b.logChannel !== undefined) { cur.l = snow(b.logChannel, "Log channel"); ids = true; }
+    if (b.mentionOnEmergency !== undefined) cur.m = !!b.mentionOnEmergency;
+    if (["announceChannel", "emergencyChannel", "logChannel", "mentionOnEmergency"].some((k) => b[k] !== undefined)) sv.channels = [...discord.legacyChannels(cur.a, cur.e, cur.l, cur.m), ...sv.channels.filter((x) => !discord.LEGACY.includes(x.id))];
+    if (b.adminRoles !== undefined) { need(Array.isArray(b.adminRoles) && b.adminRoles.length <= 20, "Pick up to 20 roles."); sv.adminRoles = [...new Set(b.adminRoles.map((v) => snow(v, "Admin role")).filter(Boolean))]; }
+    if (b.rankRoles !== undefined) sv.rankRoles = await rankMap(b.rankRoles);
+    set["discord.servers"] = list;
+  }
   if (b.gateway !== undefined) { if (b.gateway) need(before.enabled || b.enabled, "Turn Discord on first (it needs a passing check).", 409); set["discord.gateway"] = !!b.gateway; }
   if (b.rankFromDiscord !== undefined) set["discord.rankFromDiscord"] = !!b.rankFromDiscord;
   if (b.commands !== undefined) { set["discord.commands"] = !!b.commands; set["discord.commandsAt"] = null; }
-  if (b.adminRoles !== undefined) { need(Array.isArray(b.adminRoles) && b.adminRoles.length <= 20, "Pick up to 20 roles."); set["discord.adminRoles"] = [...new Set(b.adminRoles.map((v) => id(v, "Admin role")).filter(Boolean))]; }
-  if (b.rankRoles !== undefined) {
-    const out = {}, valid = new Set((await Rank.find().select("_id").lean()).map((r) => String(r._id)));
-    for (const [k, v] of Object.entries(b.rankRoles || {})) { if (!valid.has(k)) continue; const r = id(v, "Role"); if (r) out[k] = r; }
-    set["discord.rankRoles"] = out;
-  }
   if (b.enabled !== undefined) {
     if (b.enabled) { need(process.env.DISCORD_BOT_TOKEN, "Add DISCORD_BOT_TOKEN on the server first. Until then Discord stays off.", 409); const s = await discord.status(); need(s.state === "connected", "Run a successful check first, so we know Discord answers.", 409); }
     set["discord.enabled"] = !!b.enabled;
   }
   need(Object.keys(set).length, "Nothing to change.");
-  if (Object.keys(set).some((k) => /guildId|Channel/.test(k))) set["discord.lastCheck"] = null; // IDs changed: check again before trusting them
+  if (ids) set["discord.lastCheck"] = null; // IDs changed: check again before trusting them
+  if (set["discord.servers"]) set["discord.servers"] = set["discord.servers"].map(discord.normServer);
   await Setting.updateOne({ _id: "main" }, { $set: set }); A.settings.clear();
-  const after = await discord.status();
-  await A.audit(req, "integration.discord", { type: "settings", id: "discord", label: "Discord" }, { ...before, lastCheck: undefined, bot: undefined }, { ...after, lastCheck: undefined, bot: undefined });
-  const bot = require("../../lib/ems/discordBot");
-  if (set["discord.commands"] !== undefined) { const c = await discord.cfg(); if (c.appId && bot.status().status === "ready") await bot.registerCommands(c.appId).catch((e) => discord.log("commands", false, e.message)); }
-  bot.tick(); // connect or disconnect the bot to match
+  const after = await audited(req, before);
+  await refresh(req, set["discord.commands"] !== undefined || ids);
   res.json({ success: true, discord: after });
+}));
+
+/* ----- several Discord servers, each with its own channels and rank roles ----- */
+const findServer = (c, id) => { const sv = c.servers.find((x) => x.id === String(id)); need(sv, "No such Discord server.", 404); return sv; };
+async function cleanChannels(list) {
+  need(Array.isArray(list) && list.length <= 40, "Up to 40 channels per server.");
+  const ranks = new Set((await Rank.find().select("_id").lean()).map((r) => String(r._id))), deps = new Set((await Department.find().select("_id").lean()).map((d) => String(d._id)));
+  const seen = new Set();
+  return list.map((ch, i) => {
+    ch = ch || {}; const n = `Channel ${i + 1}`;
+    const channelId = snow(ch.channelId, n); need(channelId, `${n}: paste the channel ID.`);
+    need(!seen.has(channelId), `${n}: that channel is listed twice. Tick several kinds on one entry instead.`); seen.add(channelId);
+    const kinds = (Array.isArray(ch.kinds) ? ch.kinds : []).map(String).filter((k) => discord.KIND_IDS.has(k));
+    const a = ch.access || {}, roles = (Array.isArray(a.roles) ? a.roles : []).slice(0, 20).map((v) => snow(v, `${n} extra role`)).filter(Boolean);
+    const out = discord.normChannel({ id: str(ch.id, 20) || undefined, channelId, name: str(ch.name, 60), kinds, departments: (ch.departments || []).map(String).filter((d) => deps.has(d)),
+      access: { manage: !!a.manage, ranks: (a.ranks || []).map(String).filter((r) => ranks.has(r)), roles }, mentionEveryone: !!ch.mentionEveryone });
+    if (out.access.manage) need(out.access.ranks.length || out.access.roles.length, `${n}: pick at least one rank or role that can see it, or untick "Bot sets who can see it".`);
+    return out;
+  });
+}
+router.post("/integrations/discord/servers", A.can("int.discord"), wrap(async (req, res) => {
+  const b = req.body || {}, before = await discord.status(), c = await discord.cfg();
+  need(c.servers.length < 10, "Up to 10 Discord servers.");
+  const guildId = snow(b.guildId, "Server ID"); need(guildId, "Paste the server ID.");
+  need(!c.servers.some((x) => x.guildId === guildId), "That server is already added.", 409);
+  const sv = discord.normServer({ name: str(b.name, 60), guildId });
+  await discord.saveServers([...c.servers, sv], { "discord.lastCheck": null });
+  await audited(req, before);
+  res.status(201).json({ success: true, server: sv, discord: await discord.status() });
+}));
+router.put("/integrations/discord/servers/:sid", A.can("int.discord"), wrap(async (req, res) => {
+  const b = req.body || {}, before = await discord.status(), c = await discord.cfg(), sv = findServer(c, req.params.sid);
+  let ids = false, accessChanged = false;
+  if (b.name !== undefined) sv.name = str(b.name, 60);
+  if (b.guildId !== undefined) { const g = snow(b.guildId, "Server ID"); need(g, "Paste the server ID."); need(!c.servers.some((x) => x !== sv && x.guildId === g), "That server is already added.", 409); if (g !== sv.guildId) ids = true; sv.guildId = g; }
+  if (b.enabled !== undefined) { sv.enabled = !!b.enabled; ids = true; }
+  if (b.commands !== undefined) sv.commands = !!b.commands;
+  if (b.adminRoles !== undefined) { need(Array.isArray(b.adminRoles) && b.adminRoles.length <= 20, "Pick up to 20 roles."); sv.adminRoles = [...new Set(b.adminRoles.map((v) => snow(v, "Admin role")).filter(Boolean))]; }
+  if (b.rankRoles !== undefined) { sv.rankRoles = await rankMap(b.rankRoles); accessChanged = true; }
+  if (b.channels !== undefined) {
+    const next = await cleanChannels(b.channels), old = new Set(sv.channels.map((x) => x.channelId));
+    if (next.some((x) => !old.has(x.channelId))) ids = true;
+    sv.channels = next; accessChanged = true;
+  }
+  if (ids) sv.lastCheck = null;
+  await discord.saveServers(c.servers, ids ? { "discord.lastCheck": null } : {});
+  await audited(req, before, "Discord server " + discord.label(sv));
+  await refresh(req, b.commands !== undefined || ids);
+  // new IDs while Discord is on: check them straight away (sending carries on for what already worked)
+  let check = null, access = null;
+  if (ids && c.enabled && discord.token()) check = await discord.check(req);
+  // channels whose access the bot manages: apply right away once the IDs have passed a check
+  if (accessChanged && c.enabled && (!ids || (check && check.ok)) && sv.enabled && sv.channels.some((x) => x.access.manage)) access = await discord.syncAccess(sv.id, req).catch((e) => [{ ok: false, error: e.message }]);
+  res.json({ success: true, check, access, needsCheck: ids && !(check && check.ok), discord: await discord.status() });
+}));
+router.delete("/integrations/discord/servers/:sid", A.can("int.discord"), wrap(async (req, res) => {
+  const before = await discord.status(), c = await discord.cfg(), sv = findServer(c, req.params.sid);
+  if (c.appId && sv.guildId && discord.token()) await discord.call("PUT", `/applications/${c.appId}/guilds/${sv.guildId}/commands`, []).catch(() => {}); // its slash commands go too
+  const rest = c.servers.filter((x) => x !== sv);
+  await discord.saveServers(rest, rest.some((x) => x.enabled && x.guildId) ? {} : { "discord.lastCheck": null });
+  await audited(req, before, "Discord server " + discord.label(sv));
+  await refresh(req, false);
+  res.json({ success: true, discord: await discord.status() });
+}));
+const dErr = (e) => { if (e instanceof discord.DiscordError) throw new A.Nope(e.message, e.status >= 400 && e.status < 500 ? 409 : 502); throw e; };
+router.get("/integrations/discord/servers/:sid/channels", A.can("int.discord"), wrap(async (req, res) => {
+  try { res.json({ success: true, channels: await discord.channels(req.params.sid) }); } catch (e) { dErr(e); }
+}));
+router.get("/integrations/discord/servers/:sid/roles", A.can("int.discord"), wrap(async (req, res) => {
+  try { res.json({ success: true, roles: await discord.roles(req.params.sid) }); } catch (e) { dErr(e); }
+}));
+router.post("/integrations/discord/servers/:sid/access", A.can("int.discord"), wrap(async (req, res) => {
+  const c = await discord.cfg(); findServer(c, req.params.sid);
+  need(c.enabled, "Turn Discord on first.", 409);
+  try {
+    const results = await discord.syncAccess(req.params.sid, req);
+    await A.audit(req, "integration.discord.access", { type: "settings", id: "discord", label: "Discord channel access" }, undefined, { results });
+    res.json({ success: true, results });
+  } catch (e) { dErr(e); }
 }));
 router.post("/integrations/discord/check", A.can("int.discord"), wrap(async (req, res) => {
   need(process.env.DISCORD_BOT_TOKEN, "There's no bot token on the server yet (DISCORD_BOT_TOKEN), so there's nothing to check.", 409);

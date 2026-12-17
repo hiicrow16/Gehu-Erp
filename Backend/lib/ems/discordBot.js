@@ -19,7 +19,7 @@ const st = { status: "off", error: "", since: null, botId: "", botName: "", inte
 let intentNote = "";
 let ws = null, hb = null, seq = null, session = null, resumeUrl = null, acked = true, stopping = false, backoff = 2000, intents = INTENTS_FULL, timer = null, retryT = null;
 
-const want = async () => { const c = await D.cfg(); return !!(D.token() && c.enabled && c.gateway && c.guildId); };
+const want = async () => { const c = await D.cfg(); return !!(D.token() && c.enabled && c.gateway && D.live(c).length); };
 function send(op, d) { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ op, d })); }
 function setStatus(s, err) { st.status = s; st.error = err || ""; st.since = new Date(); try { require("./live").toAll("discordBot", { status: s }); } catch (e) {} }
 
@@ -79,12 +79,15 @@ const COMMANDS = [
 ];
 async function registerCommands(appId) {
   const c = await D.cfg();
-  if (!appId || !c.guildId) return;
+  if (!appId) return;
   const { Setting } = require("../../models/ems/core");
-  const body = c.commands === false ? [] : COMMANDS.map(([name, description, options]) => ({ name, description, type: 1, options: options || [], dm_permission: false }));
-  await D.call("PUT", `/applications/${appId}/guilds/${c.guildId}/commands`, body);
+  const all = COMMANDS.map(([name, description, options]) => ({ name, description, type: 1, options: options || [], dm_permission: false }));
+  for (const sv of D.live(c)) {
+    const body = c.commands === false || !sv.commands ? [] : all;
+    try { await D.call("PUT", `/applications/${appId}/guilds/${sv.guildId}/commands`, body); await D.log("commands", true, `${D.label(sv)}: ` + (body.length ? `${body.length} slash commands registered` : "slash commands removed")); }
+    catch (e) { await D.log("commands", false, `${D.label(sv)}: ${e.message}`); }
+  }
   await Setting.updateOne({ _id: "main" }, { $set: { "discord.appId": appId, "discord.commandsAt": new Date() } }); A.settings.clear();
-  await D.log("commands", true, body.length ? `${body.length} slash commands registered` : "slash commands removed");
 }
 async function interaction(i) {
   if (i.type !== 2) return;
@@ -92,7 +95,8 @@ async function interaction(i) {
   await D.call("POST", `/interactions/${i.id}/${i.token}/callback`, { type: 5, data: { flags: 64 } }); // "thinking…", visible only to them
   let out;
   try {
-    if (String(i.guild_id) !== String(c.guildId) || c.commands === false) out = { content: "This bot only answers in the PHMC server." };
+    const sv = D.serverByGuild(c, i.guild_id);
+    if (!sv || !sv.commands || c.commands === false) out = { content: "This bot only answers in the PHMC servers set up on EMS Command." };
     else out = await require("./discordCommands").run(i.data.name, i.data.options || [], (i.member && i.member.user) || i.user || {});
   } catch (e) { out = { content: "Something went wrong. Try again, or use the website." }; console.error("[ems] slash command:", e.message); }
   out.allowed_mentions = { parse: [] };
@@ -102,31 +106,32 @@ async function interaction(i) {
 /* ---------- rank roles changed in Discord ---------- */
 const snowTime = (id) => Number((BigInt(id) >> 22n) + 1420070400000n);
 async function memberUpdate(d) {
-  const c = await D.cfg();
-  if (String(d.guild_id) !== String(c.guildId) || !d.user || d.user.bot) return;
+  const c = await D.cfg(), sv = D.serverByGuild(c, d.guild_id);
+  if (!sv || !d.user || d.user.bot) return;
   const { User, Rank } = require("../../models/ems/core");
   const { SyncEvent } = require("../../models/ems/fivem");
   const R = require("./ranks");
   const user = await User.findOne({ discordId: d.user.id });
   if (!user) return; // not a linked PHMC member
-  const map = c.rankRoles || {}, roleToRank = Object.fromEntries(Object.entries(map).filter(([, r]) => r).map(([k, r]) => [r, k]));
+  const map = sv.rankRoles, roleToRank = Object.fromEntries(Object.entries(map).filter(([, r]) => r).map(([k, r]) => [r, k]));
   const held = (d.roles || []).filter((r) => roleToRank[r]), mine = map[String(user.rank)];
   const others = held.filter((r) => r !== mine);
   if (!others.length) return; // nothing new (consistent, or a rank role only removed: never demote to nothing)
   // our own change coming back (website → Discord): ignore
   const echo = await SyncEvent.findOne({ kind: "rank", "expect.discordId": d.user.id, "expect.until": { $gt: new Date() }, status: { $in: ["applied", "echo"] } }).sort({ at: -1 }).lean();
   // (only a role the bot itself added; a role it removed showing up again is a person adding it back)
-  if (echo && echo.expect.add && others.every((r) => r === echo.expect.add)) return;
+  const echoAdd = echo ? ((echo.expect.guilds && echo.expect.guilds[sv.guildId]) || (echo.expect.guilds ? {} : echo.expect)).add : "";
+  if (echoAdd && others.every((r) => r === echoAdd)) return;
   const base = { _id: crypto.randomUUID(), syncId: crypto.randomUUID(), kind: "rank", source: "discord", target: user._id, targetName: user.fullName, before: { rank: String(user.rank) } };
   if (others.length > 1) return SyncEvent.create({ ...base, status: "ignored", detail: "more than one rank role added at once; fix the roles in Discord" });
   const newRank = await Rank.findById(roleToRank[others[0]]).lean();
   if (!newRank) return;
-  base.after = { rank: String(newRank._id), rankName: newRank.name, role: others[0], oldRole: mine || "" };
+  base.after = { rank: String(newRank._id), rankName: newRank.name, role: others[0], oldRole: mine || "", guild: sv.guildId, server: D.label(sv) };
   if (!c.rankFromDiscord) return SyncEvent.create({ ...base, status: "ignored", detail: "Discord → website rank sync is off" });
   // who did it: Discord's audit log (needs the bot's View Audit Log permission)
   let actorDiscord = "";
   try {
-    const log = await D.call("GET", `/guilds/${c.guildId}/audit-logs?action_type=25&limit=15`);
+    const log = await D.call("GET", `/guilds/${sv.guildId}/audit-logs?action_type=25&limit=15`);
     const e = (log.audit_log_entries || []).find((x) => x.target_id === d.user.id && Date.now() - snowTime(x.id) < 90e3 && (x.changes || []).some((ch) => ch.key === "$add" && (ch.new_value || []).some((r) => r.id === others[0])));
     actorDiscord = e ? e.user_id : "";
   } catch (e) { /* no audit-log access: held for approval below */ }
@@ -139,30 +144,31 @@ async function memberUpdate(d) {
     return N.safe(N.holders("sync.approve").then((ids) => N.notify(ids, { kind: "sync", title: `Approve a rank change from Discord: ${user.fullName} → ${newRank.name}`, body: "Someone gave this rank role in Discord. It isn't applied until it's approved.", link: "/ems/admin/sync", urgent: false })));
   }
   let why = await R.mayChange(actor, user, newRank);
-  if (!why && (c.adminRoles || []).length) {
-    const m = await D.call("GET", `/guilds/${c.guildId}/members/${actorDiscord}`).catch(() => null);
-    if (!m || !(m.roles || []).some((r) => c.adminRoles.includes(r))) why = `${actor.fullName} doesn't have an authorised Discord admin role`;
+  if (!why && sv.adminRoles.length) {
+    const m = await D.call("GET", `/guilds/${sv.guildId}/members/${actorDiscord}`).catch(() => null);
+    if (!m || !(m.roles || []).some((r) => sv.adminRoles.includes(r))) why = `${actor.fullName} doesn't have an authorised Discord admin role`;
   }
   if (why) {
     await SyncEvent.create({ ...base, status: "rejected", detail: why + "; the role was put back" });
-    await putBack(user, others[0], mine, c);
+    await putBack(user, others[0], mine, sv);
     await D.log("rank", false, `${user.fullName}: Discord rank change by ${actor.fullName} refused (${why})`);
     return;
   }
-  await R.applyFromDiscord(user, newRank, actor, "", base.syncId);
+  await R.applyFromDiscord(user, newRank, actor, "", base.syncId, sv.guildId);
   await SyncEvent.create({ ...base, status: "applied", detail: "Discord → website" });
-  if (mine) await removeRole(user, mine, c, base.syncId); // the old rank role goes, so one rank role remains
+  if (mine) await removeRole(user, mine, sv, base.syncId); // the old rank role goes, so one rank role remains
   await D.log("rank", true, `${user.fullName} is now ${newRank.name} (changed in Discord by ${actor.fullName})`);
 }
-async function expectChange(user, add, remove, syncId) {
+async function expectChange(user, add, remove, syncId, guild) {
   const { SyncEvent } = require("../../models/ems/fivem");
-  await SyncEvent.create({ _id: crypto.randomUUID(), syncId: syncId || crypto.randomUUID(), kind: "rank", source: "system", target: user._id, targetName: user.fullName, status: "echo", detail: "the bot fixing roles (its own change, ignored when Discord reports it back)", expect: { discordId: user.discordId, add: add || "", remove: remove || "", until: new Date(Date.now() + 120e3) } });
+  await SyncEvent.create({ _id: crypto.randomUUID(), syncId: syncId || crypto.randomUUID(), kind: "rank", source: "system", target: user._id, targetName: user.fullName, status: "echo", detail: "the bot fixing roles (its own change, ignored when Discord reports it back)", expect: { discordId: user.discordId, add: add || "", remove: remove || "", guilds: guild ? { [guild]: { add: add || "", remove: remove || "" } } : undefined, until: new Date(Date.now() + 120e3) } });
 }
-async function removeRole(user, role, c, syncId) { await expectChange(user, "", role, syncId); await D.call("DELETE", `/guilds/${c.guildId}/members/${user.discordId}/roles/${role}`).catch((e) => D.log("rank", false, e.message)); }
-async function putBack(user, wrongRole, rightRole, c) {
-  await expectChange(user, rightRole, wrongRole);
-  await D.call("DELETE", `/guilds/${c.guildId}/members/${user.discordId}/roles/${wrongRole}`).catch((e) => D.log("rank", false, e.message));
-  if (rightRole) await D.call("PUT", `/guilds/${c.guildId}/members/${user.discordId}/roles/${rightRole}`).catch((e) => D.log("rank", false, e.message));
+// sv: the Discord server (from D.cfg().servers) the role is in
+async function removeRole(user, role, sv, syncId) { await expectChange(user, "", role, syncId, sv.guildId); await D.call("DELETE", `/guilds/${sv.guildId}/members/${user.discordId}/roles/${role}`).catch((e) => D.log("rank", false, e.message)); }
+async function putBack(user, wrongRole, rightRole, sv) {
+  await expectChange(user, rightRole, wrongRole, null, sv.guildId);
+  await D.call("DELETE", `/guilds/${sv.guildId}/members/${user.discordId}/roles/${wrongRole}`).catch((e) => D.log("rank", false, e.message));
+  if (rightRole) await D.call("PUT", `/guilds/${sv.guildId}/members/${user.discordId}/roles/${rightRole}`).catch((e) => D.log("rank", false, e.message));
 }
 
 // settings can change at any time: connect or disconnect to match

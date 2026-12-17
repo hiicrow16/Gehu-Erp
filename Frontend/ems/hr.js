@@ -1,5 +1,5 @@
-// HIICROW EMS Command, Phase 4: the public application form, recruitment, leave (SOP §20), promotions (§41),
-// private discipline and appeals (§11, §37), and the calendar.
+// HIICROW EMS Command, Phase 4: the public application form, recruitment, leave (SOP §22), promotions (§20),
+// private discipline and appeals (§23, §24), and the calendar.
 (function () {
   "use strict";
   var E = window.EMS, $ = E.$, $$ = E.$$, esc = E.esc, F = E.fmt;
@@ -108,7 +108,7 @@
     return E.api("GET", "/leave" + (st ? "?status=" + st : "")).then(function (d) {
       if (!d.success) return E.errorBox(d);
       E._leave = d;
-      var mine = '<div class="card"><div class="spread"><h2 style="margin:0">My leave</h2><button class="btn pri" data-askleave>Request leave</button></div><p class="muted small">SOP §20: ask as early as you can. Over two weeks needs an Assistant Director or higher. Missing duty without approved leave may count as resigning.</p>' +
+      var mine = '<div class="card"><div class="spread"><h2 style="margin:0">My leave</h2><button class="btn pri" data-askleave>Request leave</button></div><p class="muted small">SOP §22: ask as early as you can. Over two weeks needs an Assistant Director or higher. Missing duty without approved leave may count as resigning.</p>' +
         (d.mine.length ? d.mine.map(function (l) { return '<div class="spread" style="border-top:1px solid var(--line);padding:8px 0;gap:10px"><span><b>' + range(l.from, l.to) + "</b> " + B(l.status) + ' <span class="muted small">' + l.days + " day" + (l.days === 1 ? "" : "s") + " · " + esc(l.reason) + (l.decisionNote ? " · " + esc(l.decisionNote) : "") + "</span></span>" + (["Pending", "Approved"].indexOf(l.status) >= 0 ? '<button class="btn sm" data-cancel="' + l.id + '">Cancel</button>' : "") + "</div>"; }).join("") : '<p class="muted">No leave yet.</p>') + "</div>";
       if (!d.staff) return '<div class="page-head"><div><h1>Leave</h1></div></div>' + mine;
       return '<div class="page-head"><div><h1>Leave</h1><p class="sub">' + d.away + " away today</p></div></div>" + mine + '<h2 style="margin:20px 0 10px">Everyone</h2>' + tabs("/ems/leave", st, [["", "Pending and approved"], ["past", "Past"], ["all", "All"]]) +
@@ -131,7 +131,7 @@
     return Promise.all([E.api("GET", "/promotions" + (st ? "?status=" + st : "")), E.ranks()]).then(function (r) {
       var d = r[0]; if (!d.success) return E.errorBox(d);
       E._promo = { d: d, ranks: r[1] };
-      return '<div class="page-head"><div><h1>Promotions</h1><p class="sub">SOP §41: time in rank, certification, performance with no unresolved strikes, and sign-off from someone at least one rank above the position. Nothing is automatic.</p></div>' + (E.can("hr.promotions.recommend") ? '<button class="btn pri" data-rec>Recommend someone</button>' : "") + "</div>" +
+      return '<div class="page-head"><div><h1>Promotions</h1><p class="sub">SOP §20: time in rank, certification, performance with no unresolved strikes, and sign-off from someone at least one rank above the position. Nothing is automatic.</p></div>' + (E.can("hr.promotions.recommend") ? '<button class="btn pri" data-rec>Recommend someone</button>' : "") + "</div>" +
         tabs("/ems/promotions", st, [["", "Waiting"], ["closed", "Decided"], ["all", "All"]]) +
         (d.items.length ? d.items.map(function (p) {
           var mineRec = p.recommendedById === E.me.id, ck = p.checks || {};
@@ -165,8 +165,8 @@
     return E.api("GET", "/discipline" + (st === "appeals" ? "?appeals=1" : "")).then(function (d) {
       if (!d.success) return E.errorBox(d);
       E._disc = d;
-      return '<div class="page-head"><div><h1>Discipline</h1><p class="sub">Private: only the member, discipline staff and the Director see these. SOP §11 strike points: 1 — suspension of position, 2 — suspension or demotion, 3 — removal. Actions on status or rank are separate decisions.</p></div><button class="btn pri" data-issue>' + (d.full ? "New record" : "Give a verbal warning") + "</button></div>" +
-        (d.full ? tabs("/ems/discipline", st, [["", "All records"], ["appeals", "Appeals waiting"]]) : '<p class="muted small">You can give verbal warnings and see the ones you gave. Report anything more serious up the chain of command (SOP §37).</p>') +
+      return '<div class="page-head"><div><h1>Discipline</h1><p class="sub">Private: only the member, discipline staff and the Director see these. SOP §23 strike points: 1 — suspension of position, 2 — suspension or demotion, 3 — removal. Actions on status or rank are separate decisions.</p></div><button class="btn pri" data-issue>' + (d.full ? "New record" : "Give a verbal warning") + "</button></div>" +
+        (d.full ? tabs("/ems/discipline", st, [["", "All records"], ["appeals", "Appeals waiting"]]) : '<p class="muted small">You can give verbal warnings and see the ones you gave. Report anything more serious up the chain of command (SOP §24).</p>') +
         '<div class="card">' + (d.items.length ? d.items.map(function (x) { return discRow(x, true); }).join("") : E.empty("No records")) + "</div>";
     });
   }, { title: "Discipline", perms: ["hr.discipline", "hr.discipline.limited"], after: function () { wireDisc(); } });
@@ -181,7 +181,7 @@
           .then(function (r) { if (r) { if (r.guidance) E.dialog({ title: "Strike points now: " + r.points, body: "<p style='margin:0'>" + esc(r.guidance) + "</p>", ok: false, cancel: "OK" }); E.route(); } });
       });
     };
-    $$("[data-appeal]").forEach(function (b) { b.onclick = function () { E.dialog({ title: "Appeal this record", body: '<div class="form"><p style="margin:0" class="muted small">SOP §37: appeals go in writing to the Director and are reviewed by command not involved in the decision where possible. The result is final, and you can appeal once.</p><label class="f"><span>Your appeal</span><textarea class="in" name="text" rows="6"></textarea></label></div>', ok: "Send appeal", submit: function (f) { return E.send("POST", "/discipline/" + b.dataset.appeal + "/appeal", { text: f.text.value }); } }).then(function (r) { if (r) { E.toast(r.message); E.route(); } }); }; });
+    $$("[data-appeal]").forEach(function (b) { b.onclick = function () { E.dialog({ title: "Appeal this record", body: '<div class="form"><p style="margin:0" class="muted small">SOP §24: appeals go in writing to the Director and are reviewed by command not involved in the decision where possible. The result is final, and you can appeal once.</p><label class="f"><span>Your appeal</span><textarea class="in" name="text" rows="6"></textarea></label></div>', ok: "Send appeal", submit: function (f) { return E.send("POST", "/discipline/" + b.dataset.appeal + "/appeal", { text: f.text.value }); } }).then(function (r) { if (r) { E.toast(r.message); E.route(); } }); }; });
     $$("[data-adec]").forEach(function (b) { b.onclick = function () { E.dialog({ title: "Decide the appeal", body: '<div class="form"><label class="f"><span>Decision</span><select class="in" name="decision"><option value="uphold">Uphold the record</option><option value="overturn">Overturn the record</option></select></label><label class="f"><span>Explanation (the member sees it)</span><textarea class="in" name="note"></textarea></label><p class="muted small" style="margin:0">This decision is final.</p></div>', submit: function (f) { return E.send("POST", "/discipline/" + b.dataset.adec + "/appeal/decide", E.formData(f)); } }).then(function (r) { if (r) E.route(); }); }; });
     $$("[data-dst]").forEach(function (b) { b.onclick = function () { E.dialog({ title: "Close this record", body: '<div class="form"><label class="f"><span>Change</span><select class="in" name="status"><option>Expired</option><option>Overturned</option></select></label><label class="f"><span>Reason</span><input class="in" name="note"></label></div>', submit: function (f) { return E.send("POST", "/discipline/" + b.dataset.dst + "/status", E.formData(f)); } }).then(function (r) { if (r) E.route(); }); }; });
   }

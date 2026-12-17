@@ -214,3 +214,8 @@ dl.facts.rep dt.ck{font-weight:700;text-align:right}dl.facts.rep dt.ck.y{color:v
 .grid>.card,.grid>.stat{margin-top:0}
 .page-head .row select.in{width:auto}
 .chart-empty{height:140px;display:grid;place-items:center;margin:12px 0 0;border:1px dashed var(--line);border-radius:8px}
+
+/* roster sheet view */
+.tbl.sheet td,.tbl.sheet th{padding:7px 10px}.tbl.sheet th{white-space:normal;text-align:center}.tbl.sheet th:nth-child(-n+6){text-align:left}
+.tbl.sheet tr.sheet-sec td{background:color-mix(in srgb,#b91c1c 22%,var(--card));color:var(--ink);font-weight:700;letter-spacing:.06em;font-size:12px}
+.tbl.sheet tr.vacant td{color:var(--ink3)}.tbl.sheet td.tick{text-align:center;color:#86efac;font-weight:700}

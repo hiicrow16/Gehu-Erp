@@ -78,7 +78,7 @@ Sign-in attempts are kept for a year.
 | `/ems/admin/settings` | `sys.settings` / `sys.branding` / `duty.config` | hospital identity, colours, timezone, ID prefix, duty limit, Director access |
 | `/ems/duty`, `/ems/shifts` | members | own duty log; shifts |
 | `/ems/command`, `/ems/duty/admin` | `duty.view` (command also `personnel.view`) | command dashboard; duty records |
-| `/ems/admin/departments`, `/ems/roster/positions`, `/ems/roster/import` | see above | departments, call-sign positions, roster import |
+| `/ems/admin/departments`, `/ems/roster/positions`, `/ems/roster/import`, `/ems/roster/sheet` | see above | departments, call-sign positions, roster import, sheet view + Excel |
 | `/ems/announcements`, `/ems/notifications` | members (posting: `ann.*`) | announcements; own notifications (Phase 5) |
 | `/ems/admin/discord`, `/ems/admin/google` | `int.discord`; `int.google` / `int.drive` | integrations, sync log (Phases 5–6) |
 | `/ems/admin/backup` | the Director | backup download and restore steps (Phase 6) |
@@ -118,6 +118,15 @@ Times are stored in UTC and shown in the hospital's timezone (Asia/Kolkata by de
   call-sign prefixes, and lists the three rows marked Active/Suspended without a name for you to add by hand.
   Contact numbers and strike status are never imported (strikes belong in discipline). New accounts get welcome links,
   shown once.
+  It also reads the department's Google Sheet layout (download it as .xlsx): the tab with the RANK / CALL SIGN header
+  is used whatever it's called, ▌ section titles, a second header row of sub-department ticks (FTP, Food Safety, MODD,
+  Forensic, Surgeon, Therapist, Find & Save Ground/Water/Bike/Air, CID) and "Mail ID / Discord ID". Sheet ranks are
+  matched to the website's ranks ("Chief of EMS" → Chief, "Resident Doctor" → Resident, "Medical Trainee" → Trainee);
+  ranks the website doesn't have (Medical Director, Senior Paramedic, Resident Paramedic) are listed, never guessed.
+- **Roster sheet** (`/ems/roster/sheet`, `personnel.view`): the roster laid out like the Google Sheet: rank blocks of
+  call-sign positions with holder, Active / Vacant / LOA, joining and promotion dates and sub-department ticks;
+  Discord IDs only for `personnel.edit`. **Download Excel** (`personnel.edit` or `reports.export`, audited) gives the
+  same sheet as a styled `.xlsx`.
 
 ## SOP library and field training (Phase 3)
 
@@ -202,7 +211,14 @@ Times are stored in UTC and shown in the hospital's timezone (Asia/Kolkata by de
 - **Emergency notices** show as a red banner at the top of every page for the members they're for, until each person presses "I've read it".
 - **Notifications** (the bell, and `/ems/notifications`, kept 90 days): new announcements; leave requests (to `hr.leave` holders) and decisions; promotions to decide and their results; discipline records (the notification never repeats the reason), appeals and appeal results; field training start, FTO changes and the result; a new SOP version; new and cancelled events; new applications (to `hr.applications` holders).
 - **Live updates**: Socket.IO at `/ems/api/v1/live`, long-polling only (Netlify's proxy doesn't carry websockets, and the session cookie belongs to the site). The connection is refused without a valid EMS session cookie or from another site's origin; signed-out sessions are dropped within a minute. If the backend is asleep the page keeps retrying quietly; everything is still loaded from the API, so nothing is lost.
-- **Discord** (`/ems/admin/discord`, `int.discord`): posts announcements as embeds to an announcements channel (emergencies to an emergency channel if set), never pinging anyone unless "Ping @everyone for emergency notices" is ticked, and gives/removes a Discord role when a member's rank changes (members need their Discord ID on their profile). With **Bot connection** on, the same bot also answers slash commands and notices rank roles changed in Discord (see [ems-fivem.md](ems-fivem.md)). Until the server has `DISCORD_BOT_TOKEN` the page shows **Pending: credentials needed** with the exact steps, the check button is disabled and nothing is sent. With a token it stays off until a check passes (bot, server, and that each channel belongs to that server) and someone turns it on. Discord being down never blocks anything here: the announcement or rank change is saved, and the sync log (`int.synclogs`) records the failure. The token is never returned, logged or audited.
+- **Discord** (`/ems/admin/discord`, `int.discord`): works with **several Discord servers** (up to 10). Each server has its own rank → role map, its own optional "admin roles" for rank changes made there, slash commands on or off, and its own list of **channels** (up to 40). For each channel you tick what gets posted there: announcements (normal, important, emergency, each separately), calendar events, duty clock-in/out, promotions and demotions, new members, leave approved, new job applications, discipline issued (meant for a private command channel; never the reason, only who and what kind), new SOP versions, field training started/finished. Several kinds can share a channel.
+  - **Department channels**: tick departments on a channel and it gets announcements and events for those departments only; a channel with no department ticked gets the ones meant for everyone.
+  - **Who can see it**: with *Bot sets who can see it*, the bot edits that channel's Discord permissions so the chosen ranks' roles (plus any extra roles) may view it, `@everyone` may not, and the bot keeps its own access. Other roles' overwrites are left alone; a rank role that is no longer chosen loses only its "view". It is applied when the server is saved (new IDs are checked first) or with *Apply channel access now*, and needs **Manage Roles**. Giving someone a rank role in Discord (or promoting them on the website, which gives the role) therefore opens those channels to them.
+  - An announcement or event **meant for some ranks only** is posted only to channels whose access the bot manages and that only those ranks can see; if there is none, it isn't posted to Discord (it is still on the website). Nothing private is posted to an open channel.
+  - Rank roles follow a rank change in **every** server; a rank change made in one server (by an authorised member, see below) is applied on the website and then copied to the other servers.
+  - Embeds never ping anyone, except `@everyone` on emergency announcements in a channel where that is ticked. Members need their Discord ID on their profile for roles and slash commands.
+  - The first version's single server and three fixed channels (announcements, emergency, log) carry over as the first server's channels; the old API fields still edit that first server.
+  With **Bot connection** on, the same bot also answers slash commands and notices rank roles changed in Discord (see [ems-fivem.md](ems-fivem.md)). Until the server has `DISCORD_BOT_TOKEN` the page shows **Pending: credentials needed** with the exact steps, the check button is disabled and nothing is sent. With a token it stays off until a check passes (the bot, every server that is switched on, and that each channel belongs to its server; the message names the server and channel that failed) and someone turns it on. Discord being down never blocks anything here: the announcement or rank change is saved, and the sync log (`int.synclogs`) records the failure. The token is never returned, logged or audited.
 
 ## Google Sheets, Google Drive and backups (Phase 6)
 

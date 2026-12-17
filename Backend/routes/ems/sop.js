@@ -7,6 +7,7 @@ const crypto = require("crypto");
 const multer = require("multer");
 const { User } = require("../../models/ems/core");
 const { Sop, SopAck } = require("../../models/ems/knowledge");
+const DC = require("../../lib/ems/discord");
 const A = require("../../lib/ems/auth");
 const { readSop } = require("../../lib/ems/docx");
 const N = require("../../lib/ems/notify");
@@ -242,6 +243,7 @@ router.post("/sop/:id/publish", A.can("sop.publish"), wrap(async (req, res) => {
   s.status = "published"; s.publishedAt = new Date(); s.publishedBy = req.ems.user._id;
   try { await s.save(); } catch (e) { if (old) { old.status = "published"; await old.save(); } throw e; }
   await A.audit(req, "sop.publish", { type: "sop", id: s._id, label: "SOP " + s.version }, old ? { live: old.version } : undefined, { live: s.version, requiresAck: s.requiresAck }, s.changes.slice(0, 300));
+  DC.notifyKind("train.sop", { title: `📘 SOP ${s.version} is now in force`, body: (s.requiresAck ? "Read it and confirm on EMS Command. " : "") + (s.changes ? "What's new: " + s.changes.slice(0, 1500) : ""), link: "/ems/sop" }, null, req).catch(() => {});
   await N.safe(N.audience().then((ids) => N.notify(ids, { kind: "sop", title: `SOP ${s.version} is now in force`, body: s.requiresAck ? "Read it and confirm." + (s.changes ? " What's new: " + s.changes.slice(0, 200) : "") : s.changes.slice(0, 200), link: "/ems/sop" })));
   res.json({ success: true, sop: meta(s), message: `SOP ${s.version} is now the live version.` + (s.requiresAck ? " Members will be asked to confirm they've read it." : "") });
 }));

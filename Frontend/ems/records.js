@@ -22,12 +22,12 @@
     return Promise.all([loadForms(), E.api("GET", "/reports?scope=" + scope + (p.get("form") ? "&form=" + p.get("form") : ""))]).then(function (r) {
       var d = r[1]; if (!d.success) return E.errorBox(d);
       var tabs = '<div class="tabs"><a href="/ems/reports" class="' + (scope === "mine" ? "on" : "") + '">Mine</a>' + (d.can.approve ? '<a href="/ems/reports?scope=review" class="' + (scope === "review" ? "on" : "") + '">To review</a>' : "") + (d.can.all ? '<a href="/ems/reports?scope=all" class="' + (scope === "all" ? "on" : "") + '">All</a>' : "") + "</div>";
-      return '<div class="page-head"><div><h1>Reports</h1><p class="sub">The SOP v5.0 forms (Part III). A submitted report is never edited: corrections are dated addenda.</p></div><div class="row"><button class="btn pri" data-newrep>New report</button>' + (d.can.export ? '<button class="btn" data-export>Export CSV</button>' : "") + "</div></div>" + tabs +
+      return '<div class="page-head"><div><h1>Reports</h1><p class="sub">The report forms from the SOP (§17, forms in §28). A submitted report is never edited: corrections are dated addenda.</p></div><div class="row"><button class="btn pri" data-newrep>New report</button>' + (d.can.export ? '<button class="btn" data-export>Export CSV</button>' : "") + "</div></div>" + tabs +
         (d.items.length ? '<div class="card">' + E.table(["Reference", "Form", "Written by", "When", "Status"], d.items.map(function (x) { return ['<a href="/ems/reports/' + x.id + '" class="mono">' + esc(x.ref) + "</a>", esc(x.formTitle) + (x.assetCode ? ' <span class="muted small">' + esc(x.assetCode) + "</span>" : "") + (x.title ? '<div class="muted small">' + esc(x.title) + "</div>" : ""), esc(x.author.name), F.dt(x.incidentAt || x.createdAt), E.badge(x.status, RSTAT[x.status]) + (x.late ? " " + E.badge("Late", "warn") : "")]; })) + "</div>" : '<div class="card">' + E.empty(scope === "review" ? "Nothing to review" : "No reports yet", scope === "mine" ? "Start one with New report." : "") + "</div>");
     });
   }, { title: "Reports", after: function () {
     $("[data-newrep]").onclick = function () {
-      E.dialog({ title: "New report", body: '<div class="pick-list">' + forms.map(function (f) { return '<a class="hit" href="/ems/reports/new/' + f.key + '"><b>' + esc(f.title) + '</b><span class="muted small">Appendix ' + esc(f.appendix) + " · " + esc(f.section) + "</span></a>"; }).join("") + "</div>", ok: false, cancel: "Close" });
+      E.dialog({ title: "New report", body: '<div class="pick-list">' + forms.map(function (f) { return '<a class="hit" href="/ems/reports/new/' + f.key + '"><b>' + esc(f.title) + '</b><span class="muted small">SOP ' + esc(f.section) + "</span></a>"; }).join("") + "</div>", ok: false, cancel: "Close" });
       $$("#modal .pick-list a").forEach(function (a) { a.addEventListener("click", function () { var x = $("#modal [data-x]"); if (x) x.click(); }); });
     };
     var x = $("[data-export]"); if (x) x.onclick = function () {
@@ -85,7 +85,7 @@
     return loadForms().then(function () {
       var form = formOf(key); if (!form) return E.errorBox({ message: "No such form." });
       E._form = form;
-      return editor(form).then(function (h) { return '<div class="page-head"><div><h1>' + esc(form.title) + '</h1><p class="sub">SOP v5.0 Appendix ' + esc(form.appendix) + " · " + esc(form.section) + "</p></div></div>" + h; });
+      return editor(form).then(function (h) { return '<div class="page-head"><div><h1>' + esc(form.title) + '</h1><p class="sub">SOP ' + esc(form.section) + "</p></div></div>" + h; });
     });
   }, { title: "New report", crumbs: [["/ems/reports", "Reports"]], after: function () { wireEditor(E._form); } });
 
@@ -127,7 +127,7 @@
     return E.api("GET", "/assets" + (st ? "?status=" + encodeURIComponent(st) : "")).then(function (d) {
       if (!d.success) return E.errorBox(d); E._fleet = d;
       var due = d.items.filter(function (a) { return a.auditDue; }).length;
-      return '<div class="page-head"><div><h1>Fleet &amp; equipment</h1><p class="sub">SOP §38: vehicles and equipment are audited at least weekly (Appendix J); ambulances are inspected before each shift (Appendix C).</p></div><div class="row"><a class="btn" href="/ems/reports/new/inspection">Inspect a vehicle</a><a class="btn" href="/ems/reports/new/audit">Log an audit</a>' + (d.canManage ? '<button class="btn pri" data-addasset>Add</button>' : "") + "</div></div>" +
+      return '<div class="page-head"><div><h1>Fleet &amp; equipment</h1><p class="sub">SOP §16: vehicles and equipment are audited at least weekly (Appendix J); ambulances are inspected before each shift (Appendix C).</p></div><div class="row"><a class="btn" href="/ems/reports/new/inspection">Inspect a vehicle</a><a class="btn" href="/ems/reports/new/audit">Log an audit</a>' + (d.canManage ? '<button class="btn pri" data-addasset>Add</button>' : "") + "</div></div>" +
         '<div class="tabs"><a href="/ems/fleet" class="' + (st ? "" : "on") + '">Current</a>' + ["Out of Service", "Maintenance", "Retired"].map(function (s) { return '<a href="/ems/fleet?status=' + encodeURIComponent(s) + '" class="' + (st === s ? "on" : "") + '">' + s + "</a>"; }).join("") + "</div>" +
         (due && !st ? '<div class="msg warn">' + due + " " + (due === 1 ? "item hasn't" : "items haven't") + " been audited in the last 7 days.</div>" : "") +
         (d.items.length ? '<div class="card">' + E.table(["ID", "What", "Status", "Last inspection", "Last audit"], d.items.map(function (a) { return ['<a class="mono" href="/ems/fleet/' + a.id + '">' + esc(a.code) + "</a>", esc(a.type || a.kind) + (a.name ? ' <span class="muted small">' + esc(a.name) + "</span>" : "") + (a.plate ? ' <span class="mono small">' + esc(a.plate) + "</span>" : ""), E.badge(a.status, ASTAT[a.status]), a.kind === "Vehicle" ? (a.lastInspection ? F.ago(a.lastInspection.at) + " " + (a.lastInspection.ok ? E.badge("OK", "good") : E.badge("Issues", "bad")) : '<span class="muted">never</span>') : '<span class="muted">–</span>', a.lastAudit ? F.ago(a.lastAudit.at) + " " + E.badge(a.lastAudit.result, a.lastAudit.result === "Pass" ? "good" : "bad") + (a.auditDue ? " " + E.badge("Due", "warn") : "") : E.badge("Never audited", "warn")]; })) + "</div>" : '<div class="card">' + E.empty("Nothing here", d.canManage ? "Add the department's vehicles and equipment." : "") + "</div>");

@@ -5,7 +5,7 @@
 const C = (key, label) => ({ key, label, type: "check" });
 const FORMS = {
   inspection: {
-    short: "INS", appendix: "C", title: "Ambulance inspection checklist", section: "§38 Fleet & Equipment Audit System", when: true,
+    short: "INS", appendix: "C", title: "Ambulance inspection checklist", section: "§16 Vehicles and equipment", when: true,
     fields: [
       { key: "vehicle", label: "Vehicle", type: "asset", kind: "Vehicle", required: true },
       C("fuel", "Fuel level full"), C("supplies", "Medical supplies fully stocked per standard inventory"), C("lights", "Lights and sirens functional"),
@@ -14,7 +14,7 @@ const FORMS = {
     ],
   },
   mci: {
-    short: "MCI", appendix: "D", title: "MCI checklist", section: "§31 Advanced MCI & Triage Procedures", when: true,
+    short: "MCI", appendix: "D", title: "MCI checklist", section: "§14 Mass casualty incidents (MCI)", when: true,
     fields: [
       { key: "location", label: "Location", type: "text", required: true },
       { key: "patients", label: "Number of patients", type: "number" },
@@ -25,7 +25,7 @@ const FORMS = {
     ],
   },
   pcr: {
-    short: "PCR", appendix: "E", title: "Patient care report (PCR)", section: "§29 Patient Care Report (PCR) Standards", when: true, addendaNote: "Corrections after submission are added as a dated, signed addendum, never edited into the original entry.",
+    short: "PCR", appendix: "E", title: "Patient care report (PCR)", section: "§17 Reports and records", when: true, addendaNote: "Corrections after submission are added as a dated, signed addendum, never edited into the original entry.",
     fields: [
       { key: "patient", label: "Patient name / ID", type: "text", required: true }, { key: "age", label: "Age / approx. age", type: "text" },
       { key: "complaint", label: "Chief complaint", type: "textarea", required: true }, { key: "mechanism", label: "Mechanism of injury / illness", type: "textarea" },
@@ -35,7 +35,7 @@ const FORMS = {
     ],
   },
   bedstatus: {
-    short: "BED", appendix: "G", title: "Hospital bed status / diversion report", section: "§28 Hospital Operations, Bed Management, Transfer & Diversion", when: true, note: "Filed with dispatch immediately on any status change.",
+    short: "BED", appendix: "G", title: "Hospital bed status / diversion report", section: "§3 Our hospitals", when: true, note: "Filed with dispatch immediately on any status change.",
     fields: [
       { key: "facility", label: "Facility", type: "text", required: true }, { key: "status", label: "Current status", type: "select", options: ["Green", "Yellow", "Red", "Diversion"], required: true },
       { key: "reason", label: "Reason for status", type: "textarea", required: true }, { key: "eta", label: "Estimated time to downgrade", type: "text" },
@@ -43,7 +43,7 @@ const FORMS = {
     ],
   },
   qa: {
-    short: "QA", appendix: "H", title: "Monthly QA/QI report", section: "§36 Quality Assurance / Quality Improvement", perm: "reports.approve",
+    short: "QA", appendix: "H", title: "Monthly QA/QI report", section: "§26 Quality reviews", perm: "reports.approve",
     fields: [
       { key: "month", label: "Reporting month", type: "month", required: true },
       { key: "routine", label: "Routine reviews completed", type: "number" }, { key: "focused", label: "Focused reviews completed", type: "number" }, { key: "critical", label: "Critical reviews completed", type: "number" },
@@ -52,7 +52,7 @@ const FORMS = {
     ],
   },
   aar: {
-    short: "AAR", appendix: "I", title: "Incident after-action report (AAR)", section: "§42 Incident After-Action Report System", when: true, dueHours: 48, note: "Submitted within 48 hours of the incident.",
+    short: "AAR", appendix: "I", title: "Incident after-action report (AAR)", section: "§17 Reports and records", when: true, dueHours: 48, note: "Submitted within 48 hours of the incident.",
     fields: [
       { key: "incident", label: "Incident type / location", type: "text", required: true }, { key: "commander", label: "Incident commander", type: "text" },
       { key: "units", label: "Units / agencies involved", type: "textarea" }, { key: "timeline", label: "Timeline summary", type: "textarea", required: true },
@@ -61,7 +61,7 @@ const FORMS = {
     ],
   },
   audit: {
-    short: "AUD", appendix: "J", title: "Fleet & equipment audit log", section: "§38 Fleet & Equipment Audit System", when: true,
+    short: "AUD", appendix: "J", title: "Fleet & equipment audit log", section: "§16 Vehicles and equipment", when: true,
     fields: [
       { key: "asset", label: "Vehicle / equipment", type: "asset", kind: "any", required: true },
       { key: "auditType", label: "Audit type", type: "select", options: ["Pre-shift", "Weekly", "Monthly"], required: true },

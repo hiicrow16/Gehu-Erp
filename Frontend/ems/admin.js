@@ -38,7 +38,7 @@
           return [x.order, E.rankChip(x) + (x.short ? ' <span class="muted small">' + esc(x.short) + "</span>" : ""), esc(x.division || "–"), esc(x.callsignPrefix || "–"), x.minWeeklyHours || "–", x.perms.length, x.members,
             '<div class="row" style="justify-content:flex-end">' + (E.me.isDirector ? '<button class="btn sm ghost" data-up="' + i + '" aria-label="Move up"' + (i ? "" : " disabled") + '>↑</button><button class="btn sm ghost" data-down="' + i + '" aria-label="Move down"' + (i < d.items.length - 1 ? "" : " disabled") + ">↓</button>" : "") +
             '<button class="btn sm" data-editrank="' + x.id + '">Edit</button>' + (x.members ? "" : '<button class="btn sm bad" data-delrank="' + x.id + '">Remove</button>') + "</div>"];
-        })) + '<p class="muted small">Starting ranks and divisions come from your SOP v5.0 (Hierarchy and Chain of Command); default permissions follow its Rank Authority Matrix (section 33). Only the Director can reorder ranks or edit ranks at or above their own.</p>';
+        })) + '<p class="muted small">Starting ranks and divisions come from the SOP (§4 Ranks and chain of command); default permissions follow its scope table (§5) and Rank Authority Matrix (section 33). Only the Director can reorder ranks or edit ranks at or above their own.</p>';
     });
   }, { title: "Ranks", perm: "sys.ranks", crumbs: [["/ems/dashboard", "Admin"]], after: function () {
     var ranks = E._ranks || [];
@@ -48,7 +48,7 @@
       return '<div class="form"><div class="two"><label class="f"><span>Name</span><input class="in" name="name" value="' + esc(x.name || "") + '" required></label><label class="f"><span>Short name</span><input class="in" name="short" value="' + esc(x.short || "") + '" maxlength="10"></label></div>' +
         '<div class="two"><label class="f"><span>Division</span><input class="in" name="division" list="divList" value="' + esc(x.division || "") + '"><datalist id="divList">' + divs.map(function (v) { return '<option value="' + esc(v) + '">'; }).join("") + '</datalist></label><label class="f"><span>Call-sign prefix</span><input class="in" name="callsignPrefix" value="' + esc(x.callsignPrefix || "") + '" maxlength="10"></label></div>' +
         '<div class="two"><label class="f"><span>Colour</span><input class="in" type="color" name="color" value="' + esc(x.color) + '"></label><label class="f"><span>Minimum duty hours a week</span><input class="in" type="number" step="0.5" min="0" max="168" name="minWeeklyHours" value="' + (x.minWeeklyHours || 0) + '"></label></div>' +
-        '<label class="check"><input type="checkbox" name="ftoEligible"' + (x.ftoEligible ? " checked" : "") + '> <span>Members of this rank can be FTOs (SOP §34: Paramedic / Senior Doctor and above)</span></label>' +
+        '<label class="check"><input type="checkbox" name="ftoEligible"' + (x.ftoEligible ? " checked" : "") + '> <span>Members of this rank can be FTOs (SOP §19: Paramedic / Senior Doctor and above)</span></label>' +
         '<label class="f"><span>Promotion requirements</span><textarea class="in" name="promotionRequirements">' + esc(x.promotionRequirements || "") + '</textarea></label><label class="f"><span>Training requirements</span><textarea class="in" name="trainingRequirements">' + esc(x.trainingRequirements || "") + "</textarea></label>" +
         "<h3>Default permissions</h3>" + E.permBoxes(catalogue, x.perms) + "</div>";
     };

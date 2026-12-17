@@ -67,6 +67,11 @@ Details: [ems-fivem.md](ems-fivem.md) and `fivem/phmc_ems_bridge/README.md`. No 
    **Bot connection on**; it shows **Online** within a few seconds. Slash commands appear in the server.
 6. Rank roles: **Pick from Discord's roles**, or **Create missing rank roles**, then **Give every member their rank
    role**. Tick **Accept rank changes made in Discord** only if command staff will change ranks in Discord.
+7. More servers and channels: **Discord servers → Add server** for each server (invite the bot there too, same
+   permissions, and put its role above that server's rank roles). On each server press **Pick channels & roles from
+   Discord**, add a channel per purpose, tick what goes there, optionally departments and **Bot sets who can see it**
+   with the ranks, then **Save this server**. Check each private channel in Discord afterwards (a non-command account
+   should not see it).
 
 ## 6. Google Sheets / Drive (when you want it)
 

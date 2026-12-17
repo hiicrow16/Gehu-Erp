@@ -5,6 +5,7 @@ const express = require("express");
 const router = express.Router();
 const { User, Rank, Session, ResetToken, LoginEvent, STATUSES } = require("../../models/ems/core");
 const { Department, Slot } = require("../../models/ems/ops");
+const DC = require("../../lib/ems/discord");
 const A = require("../../lib/ems/auth");
 const V = require("./views");
 const { need, wrap, str, OID } = A;
@@ -58,6 +59,7 @@ router.post("/members", A.can("personnel.create"), wrap(async (req, res) => {
   const u = await User.create({ ...f, username, emsId: await auth.newId(), rank: rank._id, division: f.division || rank.division, hospital: f.hospital || s.hospital.name, status: "Active" });
   const link = await linkFor(req, u, "welcome");
   await A.audit(req, "member.create", { type: "user", id: u._id, label: u.fullName }, undefined, { emsId: u.emsId, username, rank: rank.name });
+  DC.notifyKind("hr.join", { title: `👋 Welcome ${u.fullName}`, body: `Joined PHMC EMS as ${rank.name}.`, color: 0x22c55e }, null, req).catch(() => {});
   res.status(201).json({ success: true, member: V.member(u, rank, true), link, message: "Account made. Send them the welcome link: it works once, for 24 hours." });
 }));
 router.get("/members/:id", wrap(async (req, res) => {

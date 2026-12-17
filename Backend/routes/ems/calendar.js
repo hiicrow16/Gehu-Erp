@@ -5,6 +5,7 @@ const router = express.Router();
 const { User, Rank } = require("../../models/ems/core");
 const { Shift, Department } = require("../../models/ems/ops");
 const { Event, Leave } = require("../../models/ems/hr");
+const DC = require("../../lib/ems/discord");
 const A = require("../../lib/ems/auth");
 const N = require("../../lib/ems/notify");
 const { need, wrap, str, OID } = A;
@@ -89,6 +90,7 @@ router.post("/events", A.can("cal.manage"), wrap(async (req, res) => {
   if (f.department) need(await Department.exists({ _id: f.department }), "Pick a department.");
   const e = await Event.create({ ...f, createdBy: req.ems.user._id });
   await A.audit(req, "event.create", { type: "event", id: e._id, label: e.title }, undefined, { startsAt: iso(e.startsAt), kind: e.kind });
+  if (e.endsAt > new Date()) DC.notifyKind("event", { title: `📅 ${e.kind}: ${e.title}`, body: `<t:${Math.floor(new Date(e.startsAt).getTime() / 1000)}:F>` + (e.location ? ` · ${e.location}` : ""), link: "/ems/calendar" }, { ranks: e.ranks, department: e.department }, req).catch(() => {});
   if (e.endsAt > new Date()) await N.safe(N.audience({ ranks: e.ranks, department: e.department }).then((ids) => N.notify(ids.filter((x) => String(x) !== String(req.ems.user._id)), { kind: "event", title: `${e.kind}: ${e.title}` + (e.required ? " (required)" : ""), body: e.location, link: "/ems/calendar/" + e._id })));
   res.status(201).json({ success: true, event: view(e, req.ems.user._id) });
 }));

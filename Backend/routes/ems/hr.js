@@ -1,6 +1,6 @@
-// EMS HR: recruitment (public form → review → account only on acceptance), leave (SOP §20), promotions (§41,
+// EMS HR: recruitment (public form → review → account only on acceptance), leave (SOP §22), promotions (§20,
 // Appendix F: recommend → approve; the system never promotes anyone by itself), private discipline with appeals
-// (§11, §37). Everything is audited.
+// (§23, §24). Everything is audited.
 const express = require("express");
 const router = express.Router();
 const pub = express.Router();
@@ -8,6 +8,7 @@ const { User, Rank, Setting, Session, next: counter } = require("../../models/em
 const { Slot, Duty } = require("../../models/ems/ops");
 const { Training } = require("../../models/ems/knowledge");
 const { Application, Leave, Promotion, Discipline, KINDS } = require("../../models/ems/hr");
+const DC = require("../../lib/ems/discord");
 const A = require("../../lib/ems/auth");
 const T = require("../../lib/ems/time");
 const V = require("./views");
@@ -61,6 +62,7 @@ pub.post("/apply", rateLimit({ windowMs: 60 * 60e3, max: 10, message: "Too many 
   const a = await Application.create({ ...f, ref, ipHash: A.sha(String(req.ip || "")).slice(0, 16) });
   await A.audit(req, "application.new", { type: "application", id: a._id, label: `${ref} ${a.fullName}`, actorName: "Public form" });
   await N.safe(N.holders("hr.applications").then((ids) => N.notify(ids, { kind: "recruitment", title: `New application ${ref}`, body: a.fullName, link: "/ems/recruitment/" + a._id })));
+  DC.notifyKind("hr.recruit", { title: `📝 New application ${ref}`, body: `${a.fullName} (Discord: ${a.discordName})`, link: "/ems/recruitment/" + a._id }).catch(() => {});
   res.status(201).json({ success: true, ref, message: `Application ${ref} received. Command will contact you on Discord (${f.discordName}). No account is made until you're accepted.` });
 }));
 
@@ -123,7 +125,7 @@ router.post("/recruitment/:id/accept", A.can("hr.applications"), A.can("personne
   res.json({ success: true, application: appView(a, true), member: V.member(u, rank, true), link, message: `Accepted. ${a.fullName} is ${u.emsId}. Send them the welcome link on Discord: it works once, for 24 hours.` });
 }));
 
-/* ======================= leave (SOP §20) ======================= */
+/* ======================= leave (SOP §22) ======================= */
 let lastSync = 0;
 async function syncLeave(force) { // sets members On Leave while an approved leave runs, and back to Active after
   if (!force && Date.now() - lastSync < 60e3) return; lastSync = Date.now();
@@ -170,7 +172,7 @@ router.post("/leave", wrap(async (req, res) => {
   await A.audit(req, "leave.request", { type: "leave", id: l._id, label: `${u.fullName} ${from}–${to}` }, undefined, { days });
   await l.populate("user", "fullName emsId callSign");
   await N.safe(N.holders("hr.leave").then((ids) => N.notify(ids.filter((x) => String(x) !== String(u._id)), { kind: "leave", title: `Leave request: ${u.fullName}`, body: `${from} to ${to} (${days} day${days === 1 ? "" : "s"})`, link: "/ems/leave" })));
-  res.status(201).json({ success: true, leave: leaveView(l), message: days > 14 ? "Requested. Leave over two weeks needs an Assistant Director or higher to approve (SOP §20)." : "Requested. Command will approve or deny it." });
+  res.status(201).json({ success: true, leave: leaveView(l), message: days > 14 ? "Requested. Leave over two weeks needs an Assistant Director or higher to approve (SOP §22)." : "Requested. Command will approve or deny it." });
 }));
 const loadLeave = async (id) => { need(OID.test(String(id)), "No such leave.", 404); const l = await Leave.findById(id).populate("user", "fullName emsId callSign rank isDirector status"); need(l, "No such leave.", 404); return l; };
 router.post("/leave/:id/decide", A.can("hr.leave"), wrap(async (req, res) => {
@@ -180,12 +182,13 @@ router.post("/leave/:id/decide", A.can("hr.leave"), wrap(async (req, res) => {
   need(await A.outranks(req, l.user), "You can only decide leave for members below your rank.", 403);
   need(["approve", "deny"].includes(b.decision), "Approve or deny?");
   const note = str(b.note, 600);
-  if (b.decision === "approve") need(l.days <= 14 || await canApproveLong(req), "Leave over two weeks needs an Assistant Director or higher (SOP §20).", 403);
+  if (b.decision === "approve") need(l.days <= 14 || await canApproveLong(req), "Leave over two weeks needs an Assistant Director or higher (SOP §22).", 403);
   else need(note.length >= 3, "Give a reason.");
   l.status = b.decision === "approve" ? "Approved" : "Denied"; l.decidedBy = req.ems.user._id; l.decidedAt = new Date(); l.decisionNote = note;
   await l.save(); await syncLeave(true);
   await A.audit(req, "leave." + b.decision, { type: "leave", id: l._id, label: `${l.user.fullName} ${l.from}–${l.to}` }, { status: "Pending" }, { status: l.status }, note);
   await l.populate("decidedBy", "fullName emsId callSign");
+  if (l.status === "Approved") DC.notifyKind("hr.leave", { title: `🏖️ ${l.user.fullName} is on leave`, body: `${l.from} to ${l.to}`, color: 0x64748b }, null, req).catch(() => {});
   await N.safe(N.notify(l.user._id, { kind: "leave", title: `Your leave was ${l.status.toLowerCase()}`, body: `${l.from} to ${l.to}` + (note ? ` · ${note}` : ""), link: "/ems/leave" }));
   res.json({ success: true, leave: leaveView(l) });
 }));
@@ -199,7 +202,7 @@ router.post("/leave/:id/cancel", wrap(async (req, res) => {
   res.json({ success: true, leave: leaveView(l) });
 }));
 
-/* ======================= promotions (§41, Appendix F) ======================= */
+/* ======================= promotions (§20, Appendix F) ======================= */
 const SCORECARD = ["Clinical competence within current scope of practice", "Radio and CAD discipline", "Documentation quality (PCR standards)", "Professionalism with patients and colleagues", "Leadership: running a scene and assigning roles (supervisory ranks)"];
 const keyOf = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
 async function checksFor(u) {
@@ -252,7 +255,7 @@ router.post("/promotions", A.can("hr.promotions.recommend"), wrap(async (req, re
   await A.audit(req, "promotion.recommend", { type: "user", id: u._id, label: u.fullName }, { rank: from.name }, { rank: to.name }, reason.slice(0, 200));
   await p.populate("member", "fullName emsId callSign");
   await N.safe(N.holders("hr.promotions").then((ids) => N.notify(ids.filter((x) => String(x) !== String(req.ems.user._id) && String(x) !== String(u._id)), { kind: "promotion", title: `Promotion to decide: ${u.fullName}`, body: `${from.name} → ${to.name}, recommended by ${req.ems.user.fullName}`, link: "/ems/promotions" })));
-  res.status(201).json({ success: true, promotion: promoView(p, await rankMap()), warnings: checks.activeStrikes ? ["They have unresolved strikes, which SOP §41 says block promotion."] : [] });
+  res.status(201).json({ success: true, promotion: promoView(p, await rankMap()), warnings: checks.activeStrikes ? ["They have unresolved strikes, which SOP §20 says block promotion."] : [] });
 }));
 router.post("/promotions/:id/decide", A.can("hr.promotions"), wrap(async (req, res) => {
   need(OID.test(req.params.id), "No such promotion.", 404);
@@ -265,9 +268,9 @@ router.post("/promotions/:id/decide", A.can("hr.promotions"), wrap(async (req, r
   need(["approve", "deny"].includes(b.decision), "Approve or deny?");
   const note = str(b.note, 600);
   if (b.decision === "approve") {
-    need(req.ems.user.isDirector || (req.ems.rank && req.ems.rank.order < to.order), "SOP §41: the sign-off comes from someone at least one rank above the position sought.", 403);
+    need(req.ems.user.isDirector || (req.ems.rank && req.ems.rank.order < to.order), "SOP §20: the sign-off comes from someone at least one rank above the position sought.", 403);
     need(String(u.rank) === String(p.fromRank), "Their rank changed since this was recommended. Deny it and recommend again.", 409);
-    const checks = await checksFor(u); need(!checks.activeStrikes, "They have unresolved strikes (SOP §41: no unresolved strikes). Resolve those first.", 409);
+    const checks = await checksFor(u); need(!checks.activeStrikes, "They have unresolved strikes (SOP §20: no unresolved strikes). Resolve those first.", 409);
     const before = V.member(u, null, true), oldRank = u.rank;
     u.rank = to._id; u.lastPromotedAt = new Date(); if (!u.division || u.division !== to.division) u.division = to.division; await u.save();
     const held = await Slot.find({ member: u._id, rank: { $ne: to._id } });
@@ -292,7 +295,7 @@ router.post("/promotions/:id/withdraw", wrap(async (req, res) => {
   res.json({ success: true, promotion: promoView(p, await rankMap()) });
 }));
 
-/* ======================= discipline (§11, §37), private ======================= */
+/* ======================= discipline (§23, §24), private ======================= */
 const APPEAL_DAYS = 14;
 const effective = (d) => (d.status === "Active" && d.expiresAt && d.expiresAt <= new Date() ? "Expired" : d.status);
 const discView = (d, me) => ({
@@ -301,7 +304,7 @@ const discView = (d, me) => ({
   canAppeal: !!me && String(d.member._id || d.member) === String(me) && effective(d) === "Active" && !(d.appeal && d.appeal.status) && Date.now() - d.createdAt < APPEAL_DAYS * 864e5,
 });
 const strikePoints = async (memberId) => (await Discipline.find({ member: memberId, status: "Active", points: { $gt: 0 } }).lean()).filter((d) => !d.expiresAt || d.expiresAt > new Date()).reduce((n, d) => n + d.points, 0);
-const GUIDE = { 1: "SOP §11: 1 strike — suspension of current position.", 2: "SOP §11: 2 strikes — suspension or demotion.", 3: "SOP §11: 3 strikes — removal from the department." };
+const GUIDE = { 1: "SOP §23: 1 strike — suspension of current position.", 2: "SOP §23: 2 strikes — suspension or demotion.", 3: "SOP §23: 3 strikes — removal from the department." };
 router.get("/discipline/me", wrap(async (req, res) => {
   const list = await Discipline.find({ member: req.ems.user._id }).sort({ createdAt: -1 }).populate("member", "fullName emsId callSign");
   res.json({ success: true, items: list.map((d) => discView(d, req.ems.user._id)), points: await strikePoints(req.ems.user._id), appealDays: APPEAL_DAYS });
@@ -322,7 +325,7 @@ router.post("/discipline", wrap(async (req, res) => {
   const b = req.body || {}, full = A.has(req, "hr.discipline");
   need(full || A.has(req, "hr.discipline.limited"), "You don't have permission to issue discipline.", 403);
   need(KINDS.includes(b.kind), "Pick what this is.");
-  need(full || b.kind === "Verbal warning", "You can only give verbal warnings. Report anything more serious up the chain of command (SOP §37).", 403);
+  need(full || b.kind === "Verbal warning", "You can only give verbal warnings. Report anything more serious up the chain of command (SOP §24).", 403);
   need(OID.test(String(b.member || "")), "Pick the member.");
   const u = await User.findById(b.member); need(u && !u.archived, "No such member.", 404);
   need(await A.outranks(req, u), "You can only discipline members below your rank.", 403);
@@ -335,6 +338,7 @@ router.post("/discipline", wrap(async (req, res) => {
   await A.audit(req, "discipline.issue", { type: "user", id: u._id, label: u.fullName }, undefined, { kind: d.kind, points }, "Private record");
   const total = await strikePoints(u._id);
   await d.populate("member", "fullName emsId callSign");
+  DC.notifyKind("hr.discipline", { title: `⚠️ ${d.kind} issued to ${u.fullName}`, body: `${points ? points + " point(s) · " : ""}by ${req.ems.user.fullName}. Details are on EMS Command.`, color: 0xf59e0b, link: "/ems/members/" + u._id }, null, req).catch(() => {});
   await N.safe(N.notify(u._id, { kind: "discipline", title: `A ${d.kind.toLowerCase()} was added to your record`, body: `You can read it, and appeal within ${APPEAL_DAYS} days.`, link: "/ems/my-record" }));
   res.status(201).json({ success: true, record: discView(d), points: total, guidance: total ? GUIDE[Math.min(3, total)] + " Any suspension, demotion or removal is a separate decision: change their status or rank from their profile." : "" });
 }));
@@ -343,7 +347,7 @@ router.post("/discipline/:id/appeal", wrap(async (req, res) => {
   const d = await loadDisc(req.params.id), text = str((req.body || {}).text, 3000);
   need(String(d.member._id) === String(req.ems.user._id), "You can only appeal your own records.", 403);
   need(effective(d) === "Active", "Only active records can be appealed.", 409);
-  need(!(d.appeal && d.appeal.status), "You've already appealed this. Appeal decisions are final (SOP §37).", 409);
+  need(!(d.appeal && d.appeal.status), "You've already appealed this. Appeal decisions are final (SOP §24).", 409);
   need(Date.now() - d.createdAt < APPEAL_DAYS * 864e5, `Appeals are made within ${APPEAL_DAYS} days.`, 409);
   need(text.length >= 20, "Write your appeal (at least 20 characters).");
   d.appeal = { text, at: new Date(), status: "Pending" }; await d.save();
@@ -355,7 +359,7 @@ router.post("/discipline/:id/appeal/decide", A.can("hr.discipline"), wrap(async 
   const d = await loadDisc(req.params.id), b = req.body || {};
   need(d.appeal && d.appeal.status === "Pending", "There's no appeal waiting on this record.", 409);
   need(String(d.member._id) !== String(req.ems.user._id), "You can't decide your own appeal.", 403);
-  need(String(d.issuedBy) !== String(req.ems.user._id) || req.ems.user.isDirector, "You issued this record, so someone else reviews the appeal (SOP §37).", 403);
+  need(String(d.issuedBy) !== String(req.ems.user._id) || req.ems.user.isDirector, "You issued this record, so someone else reviews the appeal (SOP §24).", 403);
   need(await A.outranks(req, d.member), "You can only decide for members below your rank.", 403);
   need(["uphold", "overturn"].includes(b.decision), "Uphold or overturn?");
   const note = str(b.note, 1000); need(note.length >= 3, "Explain the decision.");

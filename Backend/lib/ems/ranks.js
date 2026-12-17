@@ -29,12 +29,18 @@ async function gradeSync(user, rankId, actorName, syncId) {
 
 async function afterRankChange(user, newRankId, oldRankId, req, opts = {}) {
   const syncId = opts.syncId || crypto.randomUUID();
-  if (opts.source !== "discord") await require("./discord").syncRank(user, newRankId, oldRankId, req, { syncId, source: opts.source || "web" });
+  const D = require("./discord");
+  if (opts.source !== "discord") await D.syncRank(user, newRankId, oldRankId, req, { syncId, source: opts.source || "web" });
+  else if (opts.fromGuild) await D.syncRank(user, newRankId, oldRankId, req, { syncId, source: "discord", skipGuild: opts.fromGuild }); // the other Discord servers follow
+  if (String(newRankId) !== String(oldRankId || "")) {
+    const [nr, or] = await Promise.all([Rank.findById(newRankId).select("name order").lean(), oldRankId ? Rank.findById(oldRankId).select("name order").lean() : null]);
+    if (nr) D.notifyKind("hr.rank", { title: `${or && or.order < nr.order ? "⬇️" : "⭐"} ${user.fullName}: ${or ? or.name + " → " : ""}${nr.name}`, body: or ? (or.order > nr.order ? "Promoted." : or.order < nr.order ? "Rank changed." : "") : "", color: 0x22c55e }, null, req).catch(() => {});
+  }
   await gradeSync(user, newRankId, req && req.ems ? req.ems.user.fullName : opts.actorName, syncId);
 }
 
 // a rank change that an authorised member made in Discord (or that command staff approved on the website)
-async function applyFromDiscord(user, newRank, actor, note, syncId) {
+async function applyFromDiscord(user, newRank, actor, note, syncId, fromGuild) {
   const actorCtx = await A.load(actor);
   const req = { ems: { user: actor, rank: actorCtx.rank, roles: actorCtx.roles, perms: actorCtx.perms }, ip: "discord", headers: { "user-agent": "Discord" } };
   const before = V.member(user, null, true), oldRank = user.rank;
@@ -43,7 +49,7 @@ async function applyFromDiscord(user, newRank, actor, note, syncId) {
   const held = await Slot.find({ member: user._id, rank: { $ne: newRank._id } });
   for (const sl of held) { sl.member = null; await sl.save(); if (user.callSign === sl.callSign) { user.callSign = ""; await user.save(); } }
   await A.audit(req, "member.rank", { type: "user", id: user._id, label: user.fullName }, before, V.member(user, newRank, true), "Changed in Discord" + (note ? ": " + note : ""));
-  await afterRankChange(user, newRank._id, oldRank, req, { source: "discord", syncId });
+  await afterRankChange(user, newRank._id, oldRank, req, { source: "discord", syncId, fromGuild });
   const N = require("./notify");
   await N.safe(N.notify(user._id, { kind: "promotion", title: `Your rank is now ${newRank.name}`, body: `Changed in Discord by ${actor.fullName}.`, link: "/ems/profile" }));
   require("./live").toAll("roster", { member: String(user._id) });
