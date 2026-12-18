@@ -176,6 +176,13 @@ connectDB().then(async () => {
   require("./lib/ems/dutyEngine").start(); // EMS: pauses duty hours on game servers that stopped reporting
   require("./lib/ems/discordBot").start(); // EMS: the Discord bot connection, only if switched on and a token is set
   require("./routes/ems/academy").start();
+  // Render's free plan sleeps after 15 quiet minutes, so the first visit then waits ~50 s. While the server runs on
+  // Render (RENDER_EXTERNAL_URL is set by Render itself), it calls its own public health check every 13 minutes so it
+  // stays awake. One always-on free service fits Render's 750 free hours a month. KEEP_AWAKE=off turns this off.
+  if (process.env.RENDER_EXTERNAL_URL && process.env.KEEP_AWAKE !== "off") {
+    const ping = () => fetch(process.env.RENDER_EXTERNAL_URL.replace(/\/$/, "") + "/api/health", { signal: AbortSignal.timeout(15000) }).catch(() => {});
+    setInterval(ping, 13 * 60e3).unref();
+  }
   require("./routes/ems/website").start(); // archive expired notices, announce scheduled news // EMS: reminders for certificates that run out
   require("./lib/ems/permRollout").rollout().then((p) => p.length && console.log("EMS: new permissions given to their default ranks:", p.join(", "))).catch((e) => console.error("EMS permission rollout:", e.message));
 });

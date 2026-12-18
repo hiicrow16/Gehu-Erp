@@ -1,0 +1,20 @@
+{
+  "name": "EMS Command",
+  "short_name": "EMS",
+  "description": "PHMC EMS Command: duty, dispatch, HR and records.",
+  "id": "/ems/",
+  "start_url": "/ems/dashboard",
+  "scope": "/ems/",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "icons": [
+    { "src": "/ems/img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/ems/img/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/ems/img/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Dashboard", "url": "/ems/dashboard" },
+    { "name": "Dispatch", "url": "/ems/dispatch" }
+  ]
+}

@@ -2,7 +2,7 @@
 // the ranks whose starting defaults include it (by rank name). After that the Director's own edits stand: a
 // permission rolled out once is never added again, even if the Director takes it away.
 const P = require("./permissions");
-const ROLLOUT = ["web.news", "web.publish", "web.bulletin", "patients.view", "patients.edit", "certs.issue", "hr.awards", "hr.reviews", "dispatch.view", "dispatch.create", "dispatch.manage", "academy.view", "academy.manage", "shifts.swap", "inventory.view", "inventory.manage", "analytics.view", "forms.manage", "automation.manage", "docs.view", "docs.manage"];
+const ROLLOUT = ["med.requests", "hr.pay", "web.news", "web.publish", "web.bulletin", "patients.view", "patients.edit", "certs.issue", "hr.awards", "hr.reviews", "dispatch.view", "dispatch.create", "dispatch.manage", "academy.view", "academy.manage", "shifts.swap", "inventory.view", "inventory.manage", "analytics.view", "forms.manage", "automation.manage", "docs.view", "docs.manage"];
 async function rollout() {
   const { Setting, Rank } = require("../../models/ems/core");
   const s = await Setting.findById("main").lean(); if (!s) return [];

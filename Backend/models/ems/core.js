@@ -18,6 +18,10 @@ const rankSchema = new Schema({
   callsignPrefix: { type: String, trim: true, maxlength: 10, default: "" },
   color: { type: String, match: /^#[0-9a-f]{6}$/i, default: "#3b82f6" },
   minWeeklyHours: { type: Number, min: 0, max: 168, default: 0 },
+  // promotion suggestions (a member of this rank is flagged as ready for the next rank up; never promoted by itself)
+  promoteDays: { type: Number, min: 0, max: 3650, default: 0 }, promoteHours28: { type: Number, min: 0, max: 700, default: 0 },
+  promoteCerts: [{ type: String, trim: true, maxlength: 100 }], // certificate titles they must hold (valid, not expired)
+  payRate: { type: Number, min: 0, max: 1e7, default: 0 }, // in-game pay per verified duty hour
   promotionRequirements: { type: String, maxlength: 2000, default: "" },
   trainingRequirements: { type: String, maxlength: 2000, default: "" },
   perms: [{ type: String }], // default permissions for members of this rank
@@ -186,7 +190,11 @@ const settingSchema = new Schema({
     spreadsheetId: { type: String, default: "" }, sheetsEnabled: { type: Boolean, default: false }, sheetsDaily: { type: Boolean, default: false }, sheetCheck: { type: Schema.Types.Mixed, default: null }, sheetsLastSync: { type: Schema.Types.Mixed, default: null },
     folderId: { type: String, default: "" }, driveEnabled: { type: Boolean, default: false }, driveWeekly: { type: Boolean, default: false }, driveCheck: { type: Schema.Types.Mixed, default: null }, driveLastSync: { type: Schema.Types.Mixed, default: null },
   },
-  recruitment: { open: { type: Boolean, default: false }, intro: { type: String, default: "", maxlength: 1500 } },
+  recruitment: { open: { type: Boolean, default: false }, intro: { type: String, default: "", maxlength: 1500 },
+    discordLogin: { type: String, enum: ["off", "optional", "required"], default: "off" }, // sign in with Discord on the apply form (needs DISCORD_CLIENT_ID/SECRET)
+    guildId: { type: String, default: "" }, roleId: { type: String, default: "" }, roleName: { type: String, default: "", maxlength: 60 }, // optional: applicants must hold this role (e.g. whitelisted)
+    passMark: { type: Number, min: 0, max: 100, default: 0 }, // % of the scored test questions; 0 = no pass mark
+    autoInterview: { type: Boolean, default: false } }, // a pass moves the application to Interview by itself
   training: {
     checklist: { type: [String], default: undefined }, // FTP checklist items (default: the 11 from the FTP sheet)
     criteria: { type: [String], default: undefined }, // FTO evaluation criteria (default: SOP Appendix B)

@@ -110,7 +110,7 @@ const MODULES = [
   { key: "analytics", label: "Analytics", about: "Charts of duty, calls, training, HR and the roster.", api: /^\/analytics\b/, pages: ["/ems/analytics"], needs: ["reports"] },
   { key: "dispatch", label: "Dispatch", about: "Emergency calls from the website or the game server, units and call timelines.", api: /^\/dispatch\b/, pages: ["/ems/dispatch"] },
   { key: "academy", label: "Academy", about: "Courses, lessons, question banks, exams and certifications with expiry.", api: /^\/academy\b/, pages: ["/ems/academy"] },
-  { key: "patients", label: "Patient records", about: "Patient records (MDT) with encounters linked to reports and calls.", api: /^\/patients\b/, pages: ["/ems/patients"] },
+  { key: "patients", label: "Patient records", about: "Patient records (MDT) with encounters linked to reports and calls.", api: /^\/patients\b|^\/medical-request/, pages: ["/ems/patients", "/ems/medical-requests", "/ems/medical"] },
   { key: "inventory", label: "Inventory", about: "Medical stock with low-stock alerts, and fleet maintenance.", api: /^\/inventory\b/, pages: ["/ems/inventory"], needs: ["fleet"] },
   { key: "forms", label: "Forms", about: "Forms built by command staff, with approval.", api: /^\/forms\b/, pages: ["/ems/forms"] },
   { key: "automation", label: "Automation", about: "Rules that notify or assign courses when something happens.", api: /^\/automation\b/, pages: ["/ems/admin/automation"] },

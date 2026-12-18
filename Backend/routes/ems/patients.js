@@ -95,7 +95,7 @@ async function issue({ member, title, kind = "Certification", details = "", expi
 }
 
 router.get("/certificates", wrap(async (req, res) => {
-  const all = A.has(req, "certs.issue") || A.has(req, "personnel.view"), f = {};
+  const all = A.has(req, "certs.issue") || A.has(req, "personnel.view"), f = { citizen: { $ne: true } }; // citizens' medical certificates live under Medical certificates
   if (req.query.member && all) { need(OID.test(String(req.query.member)), "No such member."); f.member = req.query.member; }
   else if (!all || req.query.mine === "1") f.member = req.ems.user._id;
   const items = await Certificate.find(f).sort({ issuedAt: -1 }).limit(300).lean();

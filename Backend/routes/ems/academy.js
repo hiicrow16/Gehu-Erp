@@ -186,7 +186,7 @@ router.post("/academy/manage/:id/reset/:member", A.can("academy.manage"), wrap(a
 /* ---------- certificates that run out ---------- */
 async function checkExpiry() {
   const soon = new Date(Date.now() + 14 * 864e5);
-  const due = await Certificate.find({ revoked: false, expiryWarned: false, expiresAt: { $ne: null, $lte: soon } }).lean();
+  const due = await Certificate.find({ citizen: { $ne: true }, revoked: false, expiryWarned: false, expiresAt: { $ne: null, $lte: soon } }).lean();
   for (const c of due) {
     const gone = c.expiresAt < new Date();
     await N.safe(N.notify(c.member, { kind: "certificate", title: gone ? `Certificate expired: ${c.title}` : `Certificate expires soon: ${c.title}`, body: `Valid until ${c.expiresAt.toDateString()}. Retake the course or ask command staff.`, link: "/ems/certificates" }));

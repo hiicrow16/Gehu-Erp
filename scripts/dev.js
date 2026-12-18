@@ -36,7 +36,7 @@ function startFrontend() {
     }
     if (rel === "/admin/truth-or-dare") rel = "/admin-truth-or-dare.html"; else if (rel.startsWith("/truth-or-dare/")) rel = "/truth-or-dare.html";
     if (rel === "/fitness" || rel.startsWith("/fitness/")) rel = "/fitness.html";
-    if (rel === "/ems" || (rel.startsWith("/ems/") && !/\.(js|css|png|svg|webp|jpg|ico)$/.test(rel))) rel = "/ems.html";
+    if (rel === "/ems" || (rel.startsWith("/ems/") && !/\.(js|css|png|svg|webp|jpg|ico|webmanifest)$/.test(rel))) rel = "/ems.html";
     if (rel === "/special/manage") rel = "/special-manage.html"; else if (rel.startsWith("/special/")) rel = "/special.html";
     let file = path.normalize(path.join(FRONT, rel));
     if (file !== FRONT && !file.startsWith(FRONT + path.sep)) { res.writeHead(403); return res.end("Forbidden"); } // never leave Frontend/

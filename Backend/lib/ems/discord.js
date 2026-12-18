@@ -24,7 +24,8 @@ const KINDS = [
   ["hr.recruit", "New job applications"], ["hr.discipline", "Discipline issued (private channel!)"],
   ["train.sop", "New SOP version in force"], ["train.fto", "Field training started and finished"],
   ["dispatch", "Dispatch: new emergency calls and assignments"], ["academy", "Academy: courses passed, certifications expiring"],
-  ["inventory", "Inventory: stock running low"], ["automation", "Automation rules (messages you set up)"], ["admin.log", "Admin log: settings and module changes (private channel!)"],
+  ["inventory", "Inventory: stock running low"], ["automation", "Automation rules (messages you set up)"],
+  ["web.news", "Public website: news articles when published"], ["web.notice", "Public website: important and urgent public notices"], ["web.recruit", "Public website: recruitment opened or closed"], ["web.hospital", "Public website: hospital status changes"], ["admin.log", "Admin log: settings and module changes (private channel!)"],
 ];
 const KIND_IDS = new Set(KINDS.map((k) => k[0]));
 const rid = () => require("crypto").randomBytes(5).toString("hex");
@@ -176,7 +177,7 @@ async function postAnnouncement(a, req) {
 async function notifyKind(kind, msg, audience, req) {
   try {
     const s = await A.settings();
-    return await postAll(kind, { content: "", allowed_mentions: { parse: [] }, embeds: [{ title: clip(msg.title, 250), description: msg.body ? clip(msg.body, 3900) : undefined, color: msg.color || 0x3b82f6, url: msg.link && process.env.EMS_SITE_URL ? process.env.EMS_SITE_URL.replace(/\/$/, "") + msg.link : undefined, footer: { text: `${s.hospital.short} EMS Command` }, timestamp: new Date().toISOString() }] }, audience ? audienceFits(audience.ranks, audience.department) : null, `"${clip(msg.title, 80)}"`, req);
+    return await postAll(kind, { content: "", allowed_mentions: { parse: [] }, embeds: [{ title: clip(msg.title, 250), description: msg.body ? clip(msg.body, 3900) : undefined, color: msg.color || 0x3b82f6, url: msg.link ? (process.env.EMS_SITE_URL || "https://hiicrow.site").replace(/\/$/, "") + msg.link : undefined, footer: { text: `${s.hospital.short} EMS Command` }, timestamp: new Date().toISOString() }] }, audience ? audienceFits(audience.ranks, audience.department) : null, `"${clip(msg.title, 80)}"`, req);
   } catch (e) { return { error: e.message, posted: [] }; }
 }
 // give the member the Discord role of their new rank and take away the old one, in every server. Never throws.

@@ -21,7 +21,7 @@ router.get("/permissions/catalogue", wrap(async (req, res) => {
 }));
 
 /* ---------- ranks ---------- */
-const rankOut = (r, counts) => ({ ...V.rankView(r), callsignPrefix: r.callsignPrefix, minWeeklyHours: r.minWeeklyHours, promotionRequirements: r.promotionRequirements, trainingRequirements: r.trainingRequirements, ftoEligible: !!r.ftoEligible, perms: r.perms, members: counts ? counts[String(r._id)] || 0 : undefined });
+const rankOut = (r, counts) => ({ ...V.rankView(r), callsignPrefix: r.callsignPrefix, minWeeklyHours: r.minWeeklyHours, promotionRequirements: r.promotionRequirements, trainingRequirements: r.trainingRequirements, ftoEligible: !!r.ftoEligible, promoteDays: r.promoteDays || 0, promoteHours28: r.promoteHours28 || 0, promoteCerts: r.promoteCerts || [], payRate: r.payRate || 0, perms: r.perms, members: counts ? counts[String(r._id)] || 0 : undefined });
 router.get("/ranks", wrap(async (req, res) => {
   const ranks = await Rank.find().sort({ order: 1 }).lean();
   const counts = Object.fromEntries((await User.aggregate([{ $match: { archived: false } }, { $group: { _id: "$rank", n: { $sum: 1 } } }])).map((x) => [String(x._id), x.n]));
@@ -37,6 +37,10 @@ function rankFields(b, req, old) {
   if (b.ftoEligible !== undefined) out.ftoEligible = !!b.ftoEligible;
   if (b.minWeeklyHours !== undefined) { const n = Number(b.minWeeklyHours); need(Number.isFinite(n) && n >= 0 && n <= 168, "Minimum weekly hours: 0 to 168."); out.minWeeklyHours = Math.round(n * 10) / 10; }
   if (b.promotionRequirements !== undefined) out.promotionRequirements = str(b.promotionRequirements, 2000);
+  if (b.promoteDays !== undefined) { const n = Number(b.promoteDays || 0); need(Number.isInteger(n) && n >= 0 && n <= 3650, "Days in rank before promotion: 0 to 3650."); out.promoteDays = n; }
+  if (b.promoteHours28 !== undefined) { const n = Number(b.promoteHours28 || 0); need(Number.isFinite(n) && n >= 0 && n <= 700, "Duty hours (28 days) before promotion: 0 to 700."); out.promoteHours28 = Math.round(n * 10) / 10; }
+  if (b.promoteCerts !== undefined) out.promoteCerts = (Array.isArray(b.promoteCerts) ? b.promoteCerts : String(b.promoteCerts).split(/\n|,/)).map((x) => str(x, 100)).filter(Boolean).slice(0, 10);
+  if (b.payRate !== undefined) { const n = Number(b.payRate || 0); need(Number.isFinite(n) && n >= 0 && n <= 1e7, "Pay per hour: 0 or more."); out.payRate = Math.round(n * 100) / 100; }
   if (b.trainingRequirements !== undefined) out.trainingRequirements = str(b.trainingRequirements, 2000);
   if (b.perms !== undefined) {
     out.perms = cleanPerms(b.perms);

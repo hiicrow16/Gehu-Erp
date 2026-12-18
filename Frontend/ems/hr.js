@@ -40,6 +40,12 @@
       if (d.hospital) E.hospital = E.hospital || d.hospital;
       if (!d.open) return E.authCard('<h2 style="margin:0 0 8px">Applications are closed</h2><p class="muted">Recruitment isn\'t open right now. Check the department\'s Discord for when it opens.</p>');
       E._cap = d.captcha; E._test = d.test;
+      var dc = d.discord || { mode: "off" }, me = dc.me, q = E.params().get("dc");
+      var dcMsg = { cancelled: "Discord sign-in was cancelled.", failed: "Discord sign-in didn't work. Try again.", norole: "You signed in, but you don't have the " + (dc.role || "required") + " role on our Discord server yet.", unavailable: "Discord sign-in isn't set up yet." }[q];
+      var dcBox = dc.mode === "off" ? "" : '<div class="card" style="margin:0 0 12px;padding:12px">' + (me ? '<div class="spread"><span>Signed in with Discord as <b>' + esc(me.name) + '</b> <span class="muted small">@' + esc(me.username) + "</span>" + (me.hasRole ? "" : " " + E.badge("role missing", "bad")) + '</span><button type="button" class="btn sm ghost" data-dcout>Sign out</button></div>'
+        : '<p class="small" style="margin:0 0 8px">' + (dc.mode === "required" ? "Sign in with Discord to apply. We only see your Discord name and ID." : "Sign in with Discord so command can reach you (optional). We only see your Discord name and ID.") + (dc.role ? " You need the <b>" + esc(dc.role) + "</b> role on our Discord server." : "") + '</p><a class="btn pri" href="/ems/api/v1/apply/discord/start">Sign in with Discord</a>') +
+        (dcMsg ? '<div class="msg ' + (q === "ok" ? "good" : "bad") + ' small" style="margin-top:8px">' + esc(dcMsg) + "</div>" : "") + "</div>";
+      if (dc.mode === "required" && (!me || (dc.role && !me.hasRole))) return E.authCard('<h2 style="margin:0 0 6px">Apply to join</h2>' + (d.intro ? '<p class="muted small" style="white-space:pre-line">' + esc(d.intro) + "</p>" : "") + dcBox);
       var qs = (d.test && d.test.questions) || [], sec = null, n = 0;
       var testHtml = qs.map(function (q) {
         var h = "";
@@ -51,9 +57,9 @@
         return h + '<fieldset class="f" style="border:0;padding:0;margin:0 0 10px"><legend style="padding:0;margin-bottom:6px;font-size:12.5px;font-weight:500">' + lab.replace(/^<span>|<\/span>$/g, "") + "</legend>" +
           opts.map(function (o) { return '<label class="check" style="margin:4px 0"><input type="radio" name="tq_' + q.id + '" data-q="' + q.id + '" value="' + esc(o) + '"> <span>' + esc(o) + "</span></label>"; }).join("") + "</fieldset>";
       }).join("");
-      return E.authCard('<h2 style="margin:0 0 6px">Apply to join</h2>' + (d.intro ? '<p class="muted small" style="white-space:pre-line">' + esc(d.intro) + "</p>" : "") +
+      return E.authCard('<h2 style="margin:0 0 6px">Apply to join</h2>' + (d.intro ? '<p class="muted small" style="white-space:pre-line">' + esc(d.intro) + "</p>" : "") + dcBox +
         '<form class="form" id="applyF" novalidate><label class="f"><span>Character\'s full name</span><input class="in" name="fullName" required maxlength="80"></label>' +
-        '<div class="two"><label class="f"><span>Discord username</span><input class="in" name="discordName" required maxlength="40"></label><label class="f"><span>Discord ID (optional)</span><input class="in" name="discordId" inputmode="numeric" maxlength="22"></label></div>' +
+        (me ? "" : '<div class="two"><label class="f"><span>Discord username</span><input class="in" name="discordName" required maxlength="40"></label><label class="f"><span>Discord ID (optional)</span><input class="in" name="discordId" inputmode="numeric" maxlength="22"></label></div>') +
         '<div class="two"><label class="f"><span>Username you\'d like (optional)</span><input class="in" name="username" autocapitalize="none" maxlength="30"></label><label class="f"><span>Age (optional)</span><input class="in" name="age" type="number" min="13" max="120"></label></div>' +
         '<div class="two"><label class="f"><span>Timezone</span><input class="in" name="timezone" maxlength="60" placeholder="e.g. IST"></label><label class="f"><span>When can you play?</span><input class="in" name="availability" maxlength="300"></label></div>' +
         '<label class="f"><span>RP / EMS experience</span><textarea class="in" name="experience" maxlength="2000"></textarea></label><label class="f"><span>Why do you want to join?</span><textarea class="in" name="motivation" maxlength="2000" required></textarea></label>' +
@@ -63,6 +69,7 @@
         '<div class="msg bad" data-err hidden></div><button class="btn pri" style="justify-content:center">Send application</button><p class="muted small" style="margin:0">No account is made until command accepts you. Never share a password with anyone.</p></form>');
     });
   }, { public: true, title: "Apply", after: function () {
+    var so = $("[data-dcout]"); if (so) so.onclick = function () { E.api("POST", "/apply/discord/signout", {}).then(function () { history.replaceState(null, "", "/ems/apply"); E.route(); }); };
     var f = $("#applyF"); if (!f) return;
     f.onsubmit = function (e) {
       e.preventDefault(); var d = E.formData(f), err = $("[data-err]", f), btn = $("button", f);
@@ -72,11 +79,33 @@
       d.answers = ans; d.testVersion = E._test ? E._test.version : undefined;
       E.api("POST", "/apply", d, { quiet: true }).then(function (r) {
         E.busy(btn, false);
-        if (r.success) { f.outerHTML = '<div class="msg good"><b>' + esc(r.ref) + "</b><br>" + esc(r.message) + "</div>"; return; }
+        if (r.success) { f.outerHTML = '<div class="msg good"><b>' + esc(r.ref) + "</b><br>" + esc(r.message) + (r.interview ? "<br><b>You passed the test: you can book an interview now.</b>" : "") + "</div>" + (r.statusUrl ? '<p class="small">Keep this private link to follow your application' + (r.interview ? " and book your interview" : "") + ':</p><p><a class="btn pri" href="' + esc(r.statusUrl) + '">My application status</a></p><p class="muted small mono" style="word-break:break-all">' + esc(location.origin + r.statusUrl) + "</p>" : ""); return; }
         err.textContent = r.message; err.hidden = false;
         E.api("GET", "/apply", undefined, { quiet: true }).then(function (n) { if (n.captcha) { E._cap = n.captcha; $("#capImg").innerHTML = n.captcha.svg; f.captcha.value = ""; } });
       });
     };
+  } });
+
+  /* ---------- the applicant's own status page (private link, no account) ---------- */
+  E.page(/^\/ems\/apply\/status\/([A-Za-z0-9_-]{20,60})$/, function (key) {
+    return E.api("GET", "/apply/status/" + key, undefined, { quiet: true }).then(function (d) {
+      if (!d.success) return E.authCard('<h2 style="margin:0 0 8px">Link not valid</h2><p class="muted">' + esc(d.message || "") + "</p>");
+      if (d.hospital) E.hospital = E.hospital || d.hospital;
+      var a = d.application; E._ast = { key: key, d: d };
+      var steps = ["New", "Reviewing", "Interview", "Accepted"], at = steps.indexOf(a.status);
+      var when = function (iso) { return new Date(iso).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
+      return E.authCard('<h2 style="margin:0 0 4px">Application ' + esc(a.ref) + '</h2><p class="muted small" style="margin:0 0 12px">' + esc(a.fullName) + " · sent " + F.date(a.createdAt) + "</p>" +
+        (a.status === "Rejected" ? '<div class="msg bad">Not accepted this time.' + (a.decisionNote ? "<br>" + esc(a.decisionNote) : "") + "</div>" : a.status === "Withdrawn" ? '<div class="msg">Withdrawn.</div>' :
+          '<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:12px">' + steps.map(function (s, i) { return E.badge((i < at ? "✓ " : "") + s, i === at ? "good" : i < at ? "plain" : "plain"); }).join(" ") + "</div>") +
+        (a.status === "Accepted" ? '<div class="msg good">Welcome aboard! Command will send you your sign-in link on Discord.</div>' : "") +
+        (d.interview ? '<div class="card" style="padding:12px"><b>Your interview</b><p style="margin:6px 0">' + esc(when(d.interview.startsAt)) + " · " + d.interview.minutes + " min" + (d.interview.location ? " · " + esc(d.interview.location) : "") + '<br><span class="muted small">With ' + esc(d.interview.interviewer) + ". Times are shown in your device's time.</span></p><button class=\"btn sm ghost\" data-ivcancel>Cancel this time</button></div>" :
+          a.status === "Interview" ? '<div class="card" style="padding:12px"><b>Pick an interview time</b>' + (d.slots.length ? '<p class="muted small">Times are shown in your device\'s time.</p>' + d.slots.map(function (s) { return '<div class="spread" style="border-top:1px solid var(--line);padding:8px 0"><span>' + esc(when(s.startsAt)) + ' <span class="muted small">' + s.minutes + " min" + (s.location ? " · " + esc(s.location) : "") + '</span></span><button class="btn sm pri" data-ivbook="' + s.id + '">Book</button></div>'; }).join("") : '<p class="muted small">No free times right now. Command will add more soon; check back later.</p>') + "</div>" :
+          ["New", "Reviewing"].indexOf(a.status) >= 0 ? '<p class="muted">Command is reading your application. You\'ll hear back on Discord.</p>' : ""));
+    });
+  }, { public: true, title: "My application", after: function () {
+    var x = E._ast; if (!x) return;
+    $$("[data-ivbook]").forEach(function (b) { b.onclick = function () { E.busy(b, true); E.api("POST", "/apply/status/" + x.key + "/book", { slot: b.dataset.ivbook }, { quiet: true }).then(function (r) { E.toast(r.success ? "Interview booked." : r.message, !r.success); E.route(); }); }; });
+    var c = $("[data-ivcancel]"); if (c) c.onclick = function () { E.confirm("Cancel your interview?", "You can pick another time afterwards.", "Cancel interview").then(function (ok) { if (ok) E.api("POST", "/apply/status/" + x.key + "/cancel", {}, { quiet: true }).then(function (r) { E.toast(r.success ? "Cancelled. Pick another time." : r.message, !r.success); E.route(); }); }); };
   } });
 
   /* ---------- recruitment ---------- */
@@ -88,12 +117,28 @@
       var c = d.counts || {};
       return '<div class="page-head"><div><h1>Recruitment</h1><p class="sub">Applications are ' + (d.open ? E.badge("open", "good") : E.badge("closed", "plain")) + ' · public form: <a href="/ems/apply" target="_blank">' + esc(location.host) + '/ems/apply</a></p></div><button class="btn" data-recset>' + (d.open ? "Close or edit" : "Open applications") + "</button></div>" +
         '<div class="grid g4" style="margin-bottom:14px">' + [["New", c.New], ["Reviewing", c.Reviewing], ["Interview", c.Interview], ["Accepted", c.Accepted]].map(function (x) { return '<div class="card stat"><span>' + x[0] + "</span><b>" + (x[1] || 0) + "</b></div>"; }).join("") + "</div>" +
-        tabs("/ems/recruitment", st, [["", "Open"], ["closed", "Decided"], ["all", "All"]]) +
+        '<div data-iv></div>' + tabs("/ems/recruitment", st, [["", "Open"], ["closed", "Decided"], ["all", "All"]]) +
         E.table(["Ref", "Name", "Discord", "Test", "Status", "Received"], d.items.map(function (a) { return ['<span class="mono">' + esc(a.ref) + "</span>", "<b>" + esc(a.fullName) + "</b>", esc(a.discordName), a.score ? E.badge(a.score.right + " / " + a.score.total, a.score.right / a.score.total >= 0.7 ? "good" : a.score.right / a.score.total >= 0.5 ? "warn" : "bad") : '<span class="muted">–</span>', B(a.status), F.ago(a.createdAt)]; }), E.empty("No applications here", d.open ? "Share the form link above." : "Open applications to accept new ones."), function (i) { return ' data-href="/ems/recruitment/' + d.items[i].id + '"'; });
     });
   }, { title: "Recruitment", perm: "hr.applications", after: function () {
     var b = $("[data-recset]"), d = E._rec; if (!b || !d) return;
-    b.onclick = function () { E.dialog({ title: "Recruitment", body: '<div class="form"><label class="check"><input type="checkbox" name="open"' + (d.open ? " checked" : "") + '> <span>Applications are open</span></label><label class="f"><span>Text shown on the form</span><textarea class="in" name="intro" rows="5">' + esc(d.intro) + "</textarea></label></div>", submit: function (f) { return E.send("PUT", "/recruitment/settings", { open: f.open.checked, intro: f.intro.value }); } }).then(function (r) { if (r) E.route(); }); };
+    var S = d.settings || {};
+    b.onclick = function () { E.dialog({ title: "Recruitment", wide: true, body: '<div class="form"><label class="check"><input type="checkbox" name="open"' + (d.open ? " checked" : "") + '> <span>Applications are open</span></label><label class="f"><span>Text shown on the form</span><textarea class="in" name="intro" rows="4">' + esc(d.intro) + "</textarea></label>" +
+      "<h3>Application test</h3><div class=\"two\"><label class=\"f\"><span>Pass mark (% of the knowledge questions, 0 = none)</span><input class=\"in\" type=\"number\" min=\"0\" max=\"100\" name=\"passMark\" value=\"" + (S.passMark || 0) + "\"></label><label class=\"check\" style=\"align-self:end\"><input type=\"checkbox\" name=\"autoInterview\"" + (S.autoInterview ? " checked" : "") + "> <span>A pass moves the application to Interview by itself</span></label></div>" +
+      "<h3>Sign in with Discord</h3>" + (S.discordReady ? "" : '<div class="msg small"><b>Pending:</b> Discord sign-in isn\'t connected. On Render, add <code>DISCORD_CLIENT_ID</code> (your bot\'s Application ID) and <code>DISCORD_CLIENT_SECRET</code> (Developer Portal → OAuth2 → Client Secret), and add the redirect <code>' + esc(location.origin) + '/ems/api/v1/apply/discord/callback</code> under OAuth2 → Redirects. Until then applicants type their Discord name.</div>') +
+      '<label class="f"><span>Discord sign-in on the form</span><select class="in" name="discordLogin">' + E.opts([["off", "Off: applicants type their Discord name"], ["optional", "Optional: applicants may sign in"], ["required", "Required: only signed-in applicants can apply"]], S.discordLogin) + "</select></label>" +
+      '<div class="two"><label class="f"><span>Required role: server ID (optional)</span><input class="in" name="guildId" inputmode="numeric" value="' + esc(S.guildId) + '"></label><label class="f"><span>Role ID</span><input class="in" name="roleId" inputmode="numeric" value="' + esc(S.roleId) + '"></label></div><label class="f"><span>Role name shown to applicants</span><input class="in" name="roleName" value="' + esc(S.roleName) + '" placeholder="e.g. Whitelisted"></label><p class="muted small">The bot checks the role, so it must be in that server. Leave the IDs empty for no role check.</p>' +
+      (S.botReady ? "" : '<p class="muted small">Messages to applicants on Discord need the bot token (DISCORD_BOT_TOKEN).</p>') + "</div>",
+      submit: function (f) { return E.send("PUT", "/recruitment/settings", { open: f.open.checked, intro: f.intro.value, passMark: Number(f.passMark.value || 0), autoInterview: f.autoInterview.checked, discordLogin: f.discordLogin.value, guildId: f.guildId.value.trim(), roleId: f.roleId.value.trim(), roleName: f.roleName.value }); } }).then(function (r) { if (r) E.route(); }); };
+    // interview slots
+    var box = $("[data-iv]"); if (box) E.api("GET", "/recruitment/interviews").then(function (iv) {
+      if (!iv.success) return;
+      box.innerHTML = '<div class="card" style="margin-bottom:14px"><div class="spread"><h2 style="margin:0">Interview slots</h2><button class="btn sm" data-ivadd>Open interview times</button></div><p class="muted small" style="margin:4px 0 8px">Applicants in Interview pick a free time from their status link. A booking goes on the calendar.</p>' +
+        (iv.items.length ? iv.items.map(function (s) { return '<div class="spread" style="border-top:1px solid var(--line);padding:7px 0;gap:8px"><span>' + F.dt(s.startsAt) + ' <span class="muted small">' + s.minutes + " min · " + esc(s.interviewer) + (s.location ? " · " + esc(s.location) : "") + "</span> " + (s.application ? E.badge("Booked", "good") + ' <a href="/ems/recruitment/' + s.application.id + '">' + esc(s.application.fullName) + "</a>" : E.badge("Free", "plain")) + '</span><button class="btn sm ghost" data-ivdel="' + s.id + '" data-booked="' + (s.application ? 1 : 0) + '">Remove</button></div>'; }).join("") : E.empty("No interview times open")) + "</div>";
+      var add = $("[data-ivadd]", box); add.onclick = function () { E.dialog({ title: "Open interview times", body: '<div class="form"><label class="f"><span>First slot starts</span><input class="in" type="datetime-local" name="startsAt" value="' + E.dayInput() + 'T20:00"></label><div class="two"><label class="f"><span>Minutes each</span><input class="in" type="number" name="minutes" value="30" min="10" max="180"></label><label class="f"><span>Slots in a row</span><input class="in" type="number" name="count" value="4" min="1" max="12"></label></div><label class="f"><span>Where</span><input class="in" name="location" placeholder="e.g. Pillbox lobby, or Discord voice: Interviews"></label><p class="muted small">You are the interviewer. Times are in the hospital timezone.</p></div>', ok: "Open times",
+        submit: function (f) { return E.send("POST", "/recruitment/interviews", { startsAt: E.fromInput(f.startsAt.value), minutes: Number(f.minutes.value), count: Number(f.count.value), location: f.location.value }); } }).then(function (r) { if (r) { E.toast(r.created + " interview time" + (r.created > 1 ? "s" : "") + " opened."); E.route(); } }); };
+      $$("[data-ivdel]", box).forEach(function (b) { b.onclick = function () { (b.dataset.booked === "1" ? E.confirm("Remove a booked slot?", "The applicant is told on Discord and can pick another time.", "Remove") : Promise.resolve(true)).then(function (ok) { if (ok) E.api("DELETE", "/recruitment/interviews/" + b.dataset.ivdel).then(function (r) { E.toast(r.success ? "Removed." : r.message, !r.success); E.route(); }); }); }; });
+    });
   } });
   // the applicant's test answers; scored questions show right or wrong (scored on the server)
   function testCard(a) {
@@ -114,11 +159,20 @@
       return '<div class="page-head"><div><h1>' + esc(a.fullName) + " " + B(a.status) + '</h1><p class="sub"><span class="mono">' + esc(a.ref) + "</span> · received " + F.dt(a.createdAt) + "</p></div>" +
         (open ? '<div class="row"><button class="btn" data-st="Reviewing">Reviewing</button><button class="btn" data-st="Interview">Interview</button>' + (E.can("personnel.create") ? '<button class="btn pri" data-accept>Accept</button>' : "") + '<button class="btn bad" data-st="Rejected">Reject</button></div>' : a.member ? '<a class="btn" href="/ems/roster/' + a.member + '">Open their profile</a>' : "") + "</div>" +
         '<div class="grid g2" style="align-items:start"><div class="card"><h2>Application</h2><dl class="facts">' + row("Discord", esc(a.discordName) + (a.discordId ? ' <span class="mono small muted">' + esc(a.discordId) + "</span>" : "")) + row("Username wanted", a.username ? "@" + esc(a.username) : "") + row("Age", a.age) + row("Timezone", esc(a.timezone)) + row("Availability", esc(a.availability)) + "</dl>" +
-        "<h3>Experience</h3><p style=\"white-space:pre-line\">" + (esc(a.experience) || '<span class="muted">–</span>') + "</p><h3>Why they want to join</h3><p style=\"white-space:pre-line\">" + esc(a.motivation) + "</p></div>" + testCard(a) +
+        "<h3>Experience</h3><p style=\"white-space:pre-line\">" + (esc(a.experience) || '<span class="muted">–</span>') + "</p><h3>Why they want to join</h3><p style=\"white-space:pre-line\">" + esc(a.motivation) + "</p></div>" + '<div class="card" data-appiv><h2>Interview</h2><p class="muted small">Loading…</p></div>' + testCard(a) +
         '<div class="card"><h2>Notes (recruiters only)</h2><form class="row" id="noteF"><input class="in" name="text" placeholder="Add a note" style="flex:1"><button class="btn">Add</button></form>' + a.notes.map(function (n) { return '<div style="border-top:1px solid var(--line);padding:8px 0"><div class="muted small">' + esc(n.byName) + " · " + F.dt(n.at) + "</div>" + esc(n.text) + "</div>"; }).join("") + (a.decisionNote ? '<div class="msg" style="margin-top:10px">Decision: ' + esc(a.decisionNote) + "</div>" : "") + "</div></div>";
     });
   }, { title: "Application", perm: "hr.applications", crumbs: [["/ems/recruitment", "Recruitment"]], after: function () {
     var x = E._app; if (!x) return; var a = x.a;
+    var ivc = $("[data-appiv]"); if (ivc) Promise.all([E.api("GET", "/recruitment/" + a.id + "/interview"), E.api("GET", "/recruitment/interviews")]).then(function (r) {
+      var me = r[0], all = r[1]; if (!me.success) return;
+      var free = (all.items || []).filter(function (s) { return !s.application && new Date(s.startsAt) > new Date(Date.now() + 3600e3); });
+      ivc.innerHTML = "<h2>Interview</h2>" + (me.interview ? "<p><b>" + F.dt(me.interview.startsAt) + "</b> · " + me.interview.minutes + " min · " + esc(me.interview.interviewer) + (me.interview.location ? " · " + esc(me.interview.location) : "") + "</p>" :
+        a.status === "Interview" ? (free.length ? '<form class="row" data-bookf><select class="in" name="slot" style="flex:1">' + E.opts(free.map(function (s) { return [s.id, F.dt(s.startsAt) + " · " + s.interviewer]; })) + '</select><button class="btn sm">Book for them</button></form><p class="muted small">Or they pick a time from their status link.</p>' : '<p class="muted small">No free interview times. Open some on the Recruitment page.</p>') : '<p class="muted small">Move the application to Interview to book a time. The applicant is told on Discord and can book from their status link.</p>') +
+        "<h3>Discord</h3><p class=\"small\">" + (a.discordVerified ? E.badge("Signed in with Discord", "good") + " " : "") + (me.dmReady ? "" : '<span class="muted">Messages to applicants need the bot token.</span>') + "</p>" +
+        (me.told.length ? me.told.map(function (t) { return '<div class="small" style="border-top:1px solid var(--line);padding:5px 0">' + F.dt(t.at) + " · " + esc(t.what) + " · " + (t.ok ? E.badge("delivered", "good") : E.badge("not delivered", "bad") + ' <span class="muted">' + esc(t.error) + "</span>") + "</div>"; }).join("") : '<p class="muted small">No Discord messages sent yet.</p>');
+      var bf = $("[data-bookf]", ivc); if (bf) bf.onsubmit = function (e) { e.preventDefault(); E.api("POST", "/recruitment/" + a.id + "/book", { slot: bf.slot.value }).then(function (r) { E.toast(r.success ? "Interview booked." : r.message, !r.success); E.route(); }); };
+    });
     var f = $("#noteF"); if (f) f.onsubmit = function (e) { e.preventDefault(); E.api("POST", "/recruitment/" + a.id + "/note", E.formData(f)).then(function (r) { if (r.success) E.route(); else E.toast(r.message, true); }); };
     $$("[data-st]").forEach(function (b) { b.onclick = function () { var s = b.dataset.st; E.dialog({ title: s === "Rejected" ? "Reject " + a.fullName : "Mark as " + s, body: '<label class="f"><span>' + (s === "Rejected" ? "Reason (kept on the application)" : "Note (optional)") + '</span><textarea class="in" name="note"></textarea></label>', danger: s === "Rejected", submit: function (f) { return E.send("POST", "/recruitment/" + a.id + "/status", { status: s, note: f.note.value }); } }).then(function (r) { if (r) E.route(); }); }; });
     var b = $("[data-accept]"); if (b) b.onclick = function () {
@@ -158,7 +212,7 @@
       var d = r[0]; if (!d.success) return E.errorBox(d);
       E._promo = { d: d, ranks: r[1] };
       return '<div class="page-head"><div><h1>Promotions</h1><p class="sub">SOP §20: time in rank, certification, performance with no unresolved strikes, and sign-off from someone at least one rank above the position. Nothing is automatic.</p></div>' + (E.can("hr.promotions.recommend") ? '<button class="btn pri" data-rec>Recommend someone</button>' : "") + "</div>" +
-        tabs("/ems/promotions", st, [["", "Waiting"], ["closed", "Decided"], ["all", "All"]]) +
+        '<div data-sugg></div>' + tabs("/ems/promotions", st, [["", "Waiting"], ["closed", "Decided"], ["all", "All"]]) +
         (d.items.length ? d.items.map(function (p) {
           var mineRec = p.recommendedById === E.me.id, ck = p.checks || {};
           return '<div class="card" style="margin-bottom:12px"><div class="spread" style="flex-wrap:wrap;gap:8px"><div><b>' + who(p.member) + "</b> " + E.rankChip(p.fromRank) + " → " + E.rankChip(p.toRank) + " " + B(p.status) + '<div class="muted small">Recommended by ' + esc(p.recommendedBy) + " · " + F.date(p.createdAt) + (p.decidedBy ? " · decided by " + esc(p.decidedBy.fullName) + (p.decisionNote ? ": " + esc(p.decisionNote) : "") : "") + "</div></div>" +
@@ -169,12 +223,20 @@
     });
   }, { title: "Promotions", perms: ["hr.promotions", "hr.promotions.recommend"], after: function () {
     var x = E._promo; if (!x) return;
+    var sg = $("[data-sugg]"); if (sg) E.api("GET", "/promotions/suggestions").then(function (s) {
+      if (!s.success) return;
+      if (!s.rulesSet) { sg.innerHTML = E.can("personnel.rank") || E.me.isDirector ? '<p class="muted small">Promotion suggestions: set promotion rules on each rank (Ranks → edit → days in rank, duty hours, certificates) and members who meet them are listed here.</p>' : ""; return; }
+      var ready = s.items.filter(function (i) { return i.ready && !i.pending; }), close = s.items.filter(function (i) { return !i.ready && i.met / i.of >= 0.5; }).slice(0, 8);
+      var line = function (i) { return '<div class="spread" style="border-top:1px solid var(--line);padding:8px 0;gap:8px;flex-wrap:wrap"><span><b>' + who(i.member) + "</b> " + E.rankChip(i.rank) + " → " + E.rankChip(i.next) + (i.pending ? " " + E.badge("recommended", "plain") : "") + '<br><span class="small">' + i.criteria.map(function (c) { return (c.ok ? "✓ " : "✗ ") + esc(c.label) + (c.need ? " " + c.have + " / " + c.need : ""); }).join(" · ") + "</span></span>" + (i.ready && !i.pending && E.can("hr.promotions.recommend") ? '<button class="btn sm" data-recfor="' + i.member.id + '" data-to="' + i.next.id + '">Recommend</button>' : "") + "</div>"; };
+      sg.innerHTML = '<div class="card" style="margin-bottom:14px"><h2 style="margin:0">Ready for promotion</h2><p class="muted small" style="margin:4px 0">From each rank\'s promotion rules. A suggestion only: someone still recommends and an approver decides.</p>' + (ready.length ? ready.map(line).join("") : E.empty("Nobody meets their rank's rules yet")) + (close.length ? '<details><summary class="small" style="cursor:pointer;margin-top:8px">Close (' + close.length + ")</summary>" + close.map(line).join("") + "</details>" : "") + "</div>";
+      $$("[data-recfor]", sg).forEach(function (bt) { bt.onclick = function () { E._recPre = { member: bt.dataset.recfor, toRank: bt.dataset.to }; var rb = $("[data-rec]"); if (rb) rb.click(); }; });
+    });
     var b = $("[data-rec]"); if (b) b.onclick = function () {
       E.api("GET", "/members/pick").then(function (m) {
         var my = E.me.isDirector ? 0 : E.me.rank.order, people = (m.items || []).filter(function (u) { return u.status === "Active"; });
         E.dialog({ title: "Recommend a promotion", wide: true, body: '<div class="form"><div class="two"><label class="f"><span>Member</span><select class="in" name="member"><option value="">Choose…</option>' + E.opts(people.map(function (u) { return [u.id, u.fullName + " (" + u.rank.name + ")"]; })) + '</select></label><label class="f"><span>To rank</span><select class="in" name="toRank"></select></label></div><div id="pChecks" class="muted small"></div>' +
           '<label class="f"><span>Why (performance, evaluations, conduct)</span><textarea class="in" name="reason" rows="4"></textarea></label><div class="f"><span>Scorecard (1 = poor, 5 = excellent)</span>' + x.d.scorecard.map(function (s) { return '<div class="spread" style="border-top:1px solid var(--line);padding:6px 0;gap:10px"><span class="small">' + esc(s.label) + '</span><select class="in" name="sc_' + s.key + '" style="width:90px"><option value="">–</option>' + [1, 2, 3, 4, 5].map(function (n) { return "<option>" + n + "</option>"; }).join("") + "</select></div>"; }).join("") + "</div></div>",
-          onOpen: function (f) { f.member.onchange = function () { var u = people.filter(function (p) { return p.id === f.member.value; })[0]; f.toRank.innerHTML = u ? E.opts(x.ranks.filter(function (r) { return r.order < u.rank.order && r.order >= my; }).reverse().map(function (r) { return [r.id, r.name]; })) : ""; if (u) E.api("GET", "/promotions/check/" + u.id).then(function (c) { if (c.success) $("#pChecks").innerHTML = "In rank " + c.checks.daysInRank + " days · duty in the last 4 weeks " + c.checks.hours28 + " h · training " + esc(c.checks.training || "none") + " · active strikes " + c.checks.activeStrikes + (c.requirements ? "<br>Rank requirements: " + esc(c.requirements) : ""); }); }; },
+          onOpen: function (f) { setTimeout(function () { var pr = E._recPre; E._recPre = null; if (pr && f.member.querySelector('option[value="' + pr.member + '"]')) { f.member.value = pr.member; f.member.onchange(); f.toRank.value = pr.toRank; } }); f.member.onchange = function () { var u = people.filter(function (p) { return p.id === f.member.value; })[0]; f.toRank.innerHTML = u ? E.opts(x.ranks.filter(function (r) { return r.order < u.rank.order && r.order >= my; }).reverse().map(function (r) { return [r.id, r.name]; })) : ""; if (u) E.api("GET", "/promotions/check/" + u.id).then(function (c) { if (c.success) $("#pChecks").innerHTML = "In rank " + c.checks.daysInRank + " days · duty in the last 4 weeks " + c.checks.hours28 + " h · training " + esc(c.checks.training || "none") + " · active strikes " + c.checks.activeStrikes + (c.requirements ? "<br>Rank requirements: " + esc(c.requirements) : ""); }); }; },
           ok: "Recommend", submit: function (f) { return E.send("POST", "/promotions", { member: f.member.value, toRank: f.toRank.value, reason: f.reason.value, scorecard: x.d.scorecard.map(function (s) { return { key: s.key, score: f["sc_" + s.key].value }; }) }); } })
           .then(function (r) { if (r) { E.toast(r.warnings && r.warnings.length ? r.warnings[0] : "Recommended. An approver decides.", !!(r.warnings && r.warnings.length)); E.route(); } });
       });

@@ -150,7 +150,7 @@
   E.onLeave = function (fn) { cleanup.push(fn); };
   document.addEventListener("click", function (e) {
     var a = e.target.closest("a[data-link],a[href^='/ems']");
-    if (a && !a.target && !e.ctrlKey && !e.metaKey && !e.shiftKey && a.origin === location.origin && !a.hasAttribute("download")) { e.preventDefault(); E.go(a.getAttribute("href")); return; }
+    if (a && !a.target && !e.ctrlKey && !e.metaKey && !e.shiftKey && a.origin === location.origin && !a.hasAttribute("download") && !/^\/ems\/api\//.test(a.getAttribute("href"))) { /* API links (Discord sign-in, files) leave the page */ e.preventDefault(); E.go(a.getAttribute("href")); return; }
     var tr = e.target.closest("tr[data-href]");
     if (tr && !e.target.closest("a,button,input,select")) E.go(tr.dataset.href);
   });

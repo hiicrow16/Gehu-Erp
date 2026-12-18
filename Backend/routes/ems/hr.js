@@ -26,6 +26,7 @@ const { rateLimit } = require("../../lib/rateLimit");
 const N = require("../../lib/ems/notify");
 const discord = require("../../lib/ems/discord");
 const CFG = require("../../lib/ems/config");
+const AP = () => require("./applicants"); // Discord sign-in for applicants, status links, interview slots
 const { need, wrap, str, OID } = A;
 const iso = (d) => (d ? new Date(d).toISOString() : null);
 const person = (u) => (u && u.fullName ? { id: String(u._id), fullName: u.fullName, emsId: u.emsId, callSign: u.callSign || "" } : null);
@@ -52,17 +53,19 @@ const appQuestions = (s) => require("./website").siteOf(s.publicSite).recruitmen
 pub.get("/apply", wrap(async (req, res) => {
   const s = await A.settings(), r = recruitment(s);
   const test = r.open ? require("../../lib/ems/apptest").publicView(appQuestions(s)) : null;
-  res.json({ success: true, ...r, hospital: V.publicSettings(s), captcha: r.open ? captcha.make() : null, test });
+  res.json({ success: true, ...r, hospital: V.publicSettings(s), captcha: r.open ? captcha.make() : null, test, discord: AP().discordInfo(s, req) });
 }));
 pub.post("/apply", rateLimit({ windowMs: 60 * 60e3, max: 10, message: "Too many tries from here. Try again in an hour." }), wrap(async (req, res) => {
   const b = req.body || {}, s = await A.settings();
   need(recruitment(s).open, "Applications are closed right now.", 403);
   if (b.website) return res.status(201).json({ success: true, ref: "APP-0000", message: "Application received." }); // bots fill the hidden field
+  const me = AP().checkApplicant(s, req); // Discord sign-in (when required or used): the Discord account comes from Discord, not the form
   need(captcha.check(b.captchaToken, b.captcha), "The letters in the picture didn't match. Try the new picture.");
   const f = {
     fullName: str(b.fullName, 80), username: str(b.username, 30).toLowerCase(), discordName: str(b.discordName, 40), discordId: str(b.discordId, 22),
     timezone: str(b.timezone, 60), availability: str(b.availability, 300), experience: str(b.experience, 2000), motivation: str(b.motivation, 2000),
   };
+  if (me) { f.discordName = me.username; f.discordId = me.id; f.discordVerified = true; }
   need(f.fullName.length >= 3, "Enter your character's full name.");
   need(!f.username || /^[a-z0-9._-]{3,30}$/.test(f.username), "Username: 3–30 letters, numbers, dots, dashes or underscores.");
   need(f.discordName.length >= 2, "Enter your Discord username so command can contact you.");
@@ -71,32 +74,43 @@ pub.post("/apply", rateLimit({ windowMs: 60 * 60e3, max: 10, message: "Too many 
   if (b.age !== undefined && b.age !== "") { const n = Number(b.age); need(Number.isInteger(n) && n >= 13 && n <= 120, "Age: a whole number."); f.age = n; }
   const graded = require("../../lib/ems/apptest").grade(appQuestions(s), b.answers, b.testVersion); // throws a 400 with a clear message
   f.answers = graded.answers; f.score = graded.score;
-  const recent = await Application.countDocuments({ discordName: f.discordName, status: { $in: ["New", "Reviewing", "Interview"] } });
-  need(!recent, "There's already an open application for this Discord name.", 409);
+  const recent = await Application.countDocuments({ $or: [{ discordName: f.discordName }, ...(f.discordId ? [{ discordId: f.discordId }] : [])], status: { $in: ["New", "Reviewing", "Interview"] } });
+  need(!recent, me ? "Your Discord account already has an open application." : "There's already an open application for this Discord name.", 409);
+  // pass mark: a pass can move the application to Interview by itself (Recruitment settings)
+  const R = s.recruitment || {}, passed = !!(R.passMark && f.score && f.score.total && (f.score.right / f.score.total) * 100 >= R.passMark);
+  if (passed && R.autoInterview) f.status = "Interview";
+  f.statusKey = A.secret(24);
   const ref = "APP-" + String(await counter("emsApp")).padStart(4, "0");
-  const a = await Application.create({ ...f, ref, ipHash: A.sha(String(req.ip || "")).slice(0, 16) });
+  const a = await Application.create({ ...f, ref, ipHash: A.sha(String(req.ip || "")).slice(0, 16), notes: f.status === "Interview" ? [{ byName: "EMS Command", text: `Passed the test (${f.score.right} / ${f.score.total}, pass mark ${R.passMark}%): moved to Interview automatically` }] : [] });
   await A.audit(req, "application.new", { type: "application", id: a._id, label: `${ref} ${a.fullName}`, actorName: "Public form" });
   await N.safe(N.holders("hr.applications").then((ids) => N.notify(ids, { kind: "recruitment", title: `New application ${ref}`, body: a.fullName, link: "/ems/recruitment/" + a._id })));
   DC.notifyKind("hr.recruit", { title: `📝 New application ${ref}`, body: `${a.fullName} (Discord: ${a.discordName})`, link: "/ems/recruitment/" + a._id }).catch(() => {});
-  res.status(201).json({ success: true, ref, message: `Application ${ref} received. Command will contact you on Discord (${f.discordName}). No account is made until you're accepted.` });
+  AP().tellApplicant(a, a.status === "Interview" ? "Interview" : "received");
+  res.status(201).json({ success: true, ref, statusUrl: "/ems/apply/status/" + f.statusKey, interview: a.status === "Interview", message: `Application ${ref} received. Command will contact you on Discord (${f.discordName}). No account is made until you're accepted.` });
 }));
 
 const appView = (a, full) => ({
   id: String(a._id), ref: a.ref, fullName: a.fullName, username: a.username, discordName: a.discordName, discordId: a.discordId, age: a.age, timezone: a.timezone,
   status: a.status, createdAt: iso(a.createdAt), decidedAt: iso(a.decidedAt), decisionNote: a.decisionNote, member: a.member ? String(a.member) : null,
-  score: a.score || null,
+  score: a.score || null, discordVerified: !!a.discordVerified,
   ...(full ? { answers: a.answers || [], availability: a.availability, experience: a.experience, motivation: a.motivation, notes: (a.notes || []).map((n) => ({ byName: n.byName, at: iso(n.at), text: n.text })).reverse() } : {}),
 });
 router.get("/recruitment", A.can("hr.applications"), wrap(async (req, res) => {
   const st = req.query.status, f = st === "closed" ? { status: { $in: ["Accepted", "Rejected", "Withdrawn"] } } : st === "all" ? {} : { status: { $in: ["New", "Reviewing", "Interview"] } };
   const list = await Application.find(f).sort({ createdAt: -1 }).limit(300).lean();
   const counts = Object.fromEntries((await Application.aggregate([{ $group: { _id: "$status", n: { $sum: 1 } } }])).map((x) => [x._id, x.n]));
-  res.json({ success: true, items: list.map((a) => appView(a)), counts, ...recruitment(await A.settings()) });
+  const s = await A.settings(), R = s.recruitment || {};
+  res.json({ success: true, items: list.map((a) => appView(a)), counts, ...recruitment(s), settings: { discordLogin: R.discordLogin || "off", guildId: R.guildId || "", roleId: R.roleId || "", roleName: R.roleName || "", passMark: R.passMark || 0, autoInterview: !!R.autoInterview, discordReady: AP().configured(), botReady: !!process.env.DISCORD_BOT_TOKEN } });
 }));
 router.put("/recruitment/settings", A.can("hr.applications"), wrap(async (req, res) => {
   const b = req.body || {}, before = recruitment(await A.settings()), set = {};
   if (b.open !== undefined) set["recruitment.open"] = !!b.open;
   if (b.intro !== undefined) set["recruitment.intro"] = str(b.intro, 1500);
+  if (b.discordLogin !== undefined) { need(["off", "optional", "required"].includes(b.discordLogin), "Discord sign-in: off, optional or required."); set["recruitment.discordLogin"] = b.discordLogin; }
+  for (const k of ["guildId", "roleId"]) if (b[k] !== undefined) { const v = str(b[k], 22); need(!v || /^\d{15,22}$/.test(v), "Discord server and role IDs are 15 to 22 digits."); set["recruitment." + k] = v; }
+  if (b.roleName !== undefined) set["recruitment.roleName"] = str(b.roleName, 60);
+  if (b.passMark !== undefined) { const n = Number(b.passMark); need(Number.isInteger(n) && n >= 0 && n <= 100, "Pass mark: 0 to 100 (%)."); set["recruitment.passMark"] = n; }
+  if (b.autoInterview !== undefined) set["recruitment.autoInterview"] = !!b.autoInterview;
   await CFG.save(req, set, "recruitment");
   const after = recruitment(await A.settings());
   await A.audit(req, "recruitment.settings", { type: "settings", id: "recruitment", label: "Recruitment" }, before, after);
@@ -119,6 +133,7 @@ router.post("/recruitment/:id/status", A.can("hr.applications"), wrap(async (req
   if (note) a.notes.push({ by: req.ems.user._id, byName: req.ems.user.fullName, text: `${b.status}: ${note}` });
   await a.save();
   await A.audit(req, "application.status", { type: "application", id: a._id, label: `${a.ref} ${a.fullName}` }, { status: before }, { status: a.status }, note);
+  if (before !== a.status && ["Interview", "Rejected"].includes(a.status)) await AP().tellApplicant(a, a.status);
   res.json({ success: true, application: appView(a, true) });
 }));
 router.post("/recruitment/:id/accept", A.can("hr.applications"), A.can("personnel.create"), wrap(async (req, res) => {
@@ -138,6 +153,7 @@ router.post("/recruitment/:id/accept", A.can("hr.applications"), A.can("personne
   a.notes.push({ by: req.ems.user._id, byName: req.ems.user.fullName, text: `Accepted as ${rank.name} (${u.emsId})` }); await a.save();
   await A.audit(req, "application.accept", { type: "application", id: a._id, label: `${a.ref} ${a.fullName}` }, { status: "open" }, { status: "Accepted", member: u.emsId, rank: rank.name });
   await A.audit(req, "member.create", { type: "user", id: u._id, label: u.fullName }, undefined, { emsId: u.emsId, username, rank: rank.name, from: a.ref });
+  AP().tellApplicant(a, "Accepted");
   res.json({ success: true, application: appView(a, true), member: V.member(u, rank, true), link, message: `Accepted. ${a.fullName} is ${u.emsId}. Send them the welcome link on Discord: it works once, for 24 hours.` });
 }));
 
@@ -235,6 +251,33 @@ const promoView = (p, ranks) => ({
   recommendedBy: p.recommendedByName, recommendedById: String(p.recommendedBy), status: p.status, decidedBy: person(p.decidedBy), decidedAt: iso(p.decidedAt), decisionNote: p.decisionNote, createdAt: iso(p.createdAt),
 });
 const rankMap = async () => Object.fromEntries((await Rank.find().lean()).map((r) => [String(r._id), r]));
+// who looks ready for the next rank, from the rank's own rules (Ranks → promotion rules): days in rank, duty hours in
+// the last 28 days, certificates held, no active strikes. A suggestion only: someone still recommends and approves.
+router.get("/promotions/suggestions", wrap(async (req, res) => {
+  need(A.has(req, "hr.promotions") || A.has(req, "hr.promotions.recommend"), "You don't have permission to see promotions.", 403);
+  const ranks = await Rank.find().sort({ order: 1 }).lean(), byId = Object.fromEntries(ranks.map((r) => [String(r._id), r]));
+  const my = req.ems.user.isDirector ? 0 : req.ems.rank ? req.ems.rank.order : 999;
+  const ruled = ranks.filter((r) => r.promoteDays || r.promoteHours28 || (r.promoteCerts || []).length);
+  const users = (await User.find({ archived: false, status: "Active", isDirector: { $ne: true }, rank: { $in: ruled.map((r) => r._id) } }).lean()).filter((u) => byId[String(u.rank)].order > my);
+  const pending = new Set((await Promotion.find({ status: "Pending" }).select("member").lean()).map((p) => String(p.member)));
+  const { Certificate } = require("../../models/ems/patients");
+  const certs = await Certificate.find({ member: { $in: users.map((u) => u._id) }, citizen: { $ne: true }, revoked: false, $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }] }).select("member title").lean();
+  const held = {}; for (const c of certs) (held[String(c.member)] = held[String(c.member)] || new Set()).add(c.title.toLowerCase());
+  const items = [];
+  for (const u of users) {
+    const r = byId[String(u.rank)], c = await checksFor(u);
+    const up = ranks.filter((x) => x.order < r.order), next = up.filter((x) => x.division && x.division === r.division).pop() || up.pop() || null;
+    if (!next) continue;
+    const crit = [];
+    if (r.promoteDays) crit.push({ label: "Days in rank", need: r.promoteDays, have: c.daysInRank, ok: c.daysInRank >= r.promoteDays });
+    if (r.promoteHours28) crit.push({ label: "Duty hours, last 28 days", need: r.promoteHours28, have: c.hours28, ok: c.hours28 >= r.promoteHours28 });
+    for (const t of r.promoteCerts || []) crit.push({ label: "Certificate: " + t, ok: !!(held[String(u._id)] && held[String(u._id)].has(t.toLowerCase())) });
+    crit.push({ label: "No active strikes", ok: !c.activeStrikes, have: c.activeStrikes });
+    items.push({ member: person(u), rank: V.rankView(r), next: V.rankView(next), ready: crit.every((x) => x.ok), met: crit.filter((x) => x.ok).length, of: crit.length, criteria: crit, pending: pending.has(String(u._id)) });
+  }
+  items.sort((a, b) => b.ready - a.ready || b.met / b.of - a.met / a.of);
+  res.json({ success: true, items, rulesSet: ruled.length });
+}));
 router.get("/promotions", wrap(async (req, res) => {
   const staff = A.has(req, "hr.promotions"), rec = A.has(req, "hr.promotions.recommend"), q = req.query;
   need(staff || rec, "You don't have permission to see promotions.", 403);

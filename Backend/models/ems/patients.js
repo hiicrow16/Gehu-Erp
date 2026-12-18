@@ -42,9 +42,10 @@ const ALPHA = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const newCode = () => { const b = crypto.randomBytes(12); let s = ""; for (const x of b) s += ALPHA[x % ALPHA.length]; return s; };
 const certSchema = new Schema({
   code: { type: String, required: true, unique: true, default: newCode },
-  member: { type: ID, ref: "EmsUser", required: true, index: true }, memberName: String, memberEmsId: String,
+  member: { type: ID, ref: "EmsUser", required: function () { return !this.citizen; }, index: true }, memberName: String, memberEmsId: String,
+  citizen: { type: Boolean, default: false }, // issued to a citizen (not a member): a medical clearance or fitness certificate
   title: { type: String, required: true, trim: true, maxlength: 100 },
-  kind: { type: String, enum: ["Course", "Certification", "Specialisation", "Award", "Other"], default: "Certification" },
+  kind: { type: String, enum: ["Course", "Certification", "Specialisation", "Award", "Medical", "Other"], default: "Certification" },
   details: { type: String, default: "", maxlength: 500 },
   issuedAt: { type: Date, default: Date.now },
   expiresAt: { type: Date, default: null },

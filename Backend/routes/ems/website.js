@@ -249,9 +249,12 @@ pub.post("/public/enquiry", rateLimit({ windowMs: 60 * 60e3, max: 8, message: "T
 
 /* ======================= automatic activity lines ======================= */
 const lastAuto = {};
-async function autoActivity(kind, text, link = "", throttleMs = kind === "unit" ? 10 * 60e3 : 0) {
+// the same moments also post to Discord channels that take them (Discord page → channel → "Public website: ...")
+const TO_DISCORD = { news: ["web.news", 0x3b82f6], notice: ["web.notice", 0xf59e0b], recruitment: ["web.recruit", 0x22c55e], hospital: ["web.hospital", 0x8b5cf6] };
+async function autoActivity(kind, text, link = "", throttleMs = kind === "unit" ? 10 * 60e3 : 0, extra = "") {
   if (throttleMs && lastAuto[kind] && Date.now() - lastAuto[kind] < throttleMs) return;
   lastAuto[kind] = Date.now();
+  if (TO_DISCORD[kind]) require("../../lib/ems/discord").notifyKind(TO_DISCORD[kind][0], { title: String(text).slice(0, 240), body: extra || undefined, link, color: TO_DISCORD[kind][1] }).catch(() => {});
   const site = await published();
   await Activity.create({ kind, text: String(text).slice(0, 240), link, source: "auto", status: site.city.autoApprove.includes(kind) ? "Approved" : "Pending" });
   ping("content");
@@ -406,7 +409,7 @@ router.put("/web/news/:id", can("web.news"), wrap(async (req, res) => {
   if (a.status === "Published" && !a.publishAt) a.publishAt = new Date();
   await a.save();
   await A.audit(req, "web.news." + (was !== a.status ? a.status.toLowerCase() : "update"), { type: "article", id: a._id, label: a.title }, { status: was }, { status: a.status, publishAt: a.publishAt });
-  if (was !== "Published" && a.status === "Published" && a.publishAt <= new Date()) await autoActivity("news", `New from PHMC: ${a.title}`, "/ems/news/" + a.slug);
+  if (was !== "Published" && a.status === "Published" && a.publishAt <= new Date()) await autoActivity("news", `New from PHMC: ${a.title}`, "/ems/news/" + a.slug, 0, a.summary);
   if (a.status === "Pending" && was !== "Pending") safe(holders("web.publish").then((ids) => notify(ids.filter((id) => String(id) !== String(req.ems.user._id)), { kind: "form", title: "News article to approve", body: a.title, link: "/ems/admin/website/news/" + a._id })));
   ping("content");
   res.json({ success: true, article: artView(a.toObject()) });
@@ -444,7 +447,7 @@ router.post("/web/notices", can("web.bulletin"), wrap(async (req, res) => {
   const n = new Notice({ author: req.ems.user._id, authorName: req.ems.user.fullName });
   await noticeFields(req.body || {}, n); await n.save();
   await A.audit(req, "web.notice.create", { type: "notice", id: n._id, label: n.title }, null, { status: n.status, visibility: n.visibility });
-  if (n.status === "Published" && n.visibility === "public" && n.priority !== "Normal") await autoActivity("notice", `${n.priority} notice: ${n.title}`, "/ems/bulletin");
+  if (n.status === "Published" && n.visibility === "public" && n.priority !== "Normal") await autoActivity("notice", `${n.priority} notice: ${n.title}`, "/ems/bulletin", 0, n.body);
   ping("content");
   res.status(201).json({ success: true, notice: noticeAdmin(n.toObject()) });
 }));
@@ -453,7 +456,7 @@ router.put("/web/notices/:id", can("web.bulletin"), wrap(async (req, res) => {
   const n = await Notice.findById(req.params.id); need(n, "No such notice.", 404);
   const was = n.status; await noticeFields(req.body || {}, n); n.updatedByName = req.ems.user.fullName; await n.save();
   await A.audit(req, "web.notice.update", { type: "notice", id: n._id, label: n.title }, { status: was }, { status: n.status });
-  if (was !== "Published" && n.status === "Published" && n.visibility === "public" && n.priority !== "Normal") await autoActivity("notice", `${n.priority} notice: ${n.title}`, "/ems/bulletin");
+  if (was !== "Published" && n.status === "Published" && n.visibility === "public" && n.priority !== "Normal") await autoActivity("notice", `${n.priority} notice: ${n.title}`, "/ems/bulletin", 0, n.body);
   ping("content");
   res.json({ success: true, notice: noticeAdmin(n.toObject()) });
 }));
@@ -496,7 +499,7 @@ async function housekeeping() {
   const r = await Notice.updateMany({ status: "Published", expiresAt: { $ne: null, $lte: new Date(Date.now() - days * 864e5) } }, { $set: { status: "Archived", updatedByName: "Automatic (expired)" } });
   const now = Date.now(), due = await Article.find({ status: "Published", publishAt: { $gt: new Date(lastDue), $lte: new Date(now) } }).lean();
   lastDue = now;
-  for (const a of due) await autoActivity("news", `New from PHMC: ${a.title}`, "/ems/news/" + a.slug);
+  for (const a of due) await autoActivity("news", `New from PHMC: ${a.title}`, "/ems/news/" + a.slug, 0, a.summary);
   if (r.modifiedCount || due.length) ping("content");
 }
 function start() { setInterval(() => housekeeping().catch((e) => console.error("EMS website:", e.message)), 60e3).unref(); }

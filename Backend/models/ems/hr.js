@@ -25,6 +25,9 @@ const applicationSchema = new Schema({
   decidedBy: { type: ID, ref: "EmsUser", default: null }, decidedAt: { type: Date, default: null }, decisionNote: { type: String, maxlength: 600, default: "" },
   member: { type: ID, ref: "EmsUser", default: null }, // the account made on acceptance
   ipHash: { type: String, default: "" },
+  statusKey: { type: String, default: "", select: false }, // the applicant's private status-page link (no account); never sent to staff
+  discordVerified: { type: Boolean, default: false }, // discordId/discordName came from signing in with Discord
+  told: [{ _id: false, at: Date, what: String, ok: Boolean, error: String }], // Discord messages sent to the applicant
 }, { timestamps: true, collection: "emsApplications" });
 applicationSchema.index({ status: 1, createdAt: -1 });
 const Application = mongoose.models.EmsApplication || mongoose.model("EmsApplication", applicationSchema);
@@ -81,7 +84,7 @@ const Discipline = mongoose.models.EmsDiscipline || mongoose.model("EmsDisciplin
 // calendar: meetings, training sessions, events
 const eventSchema = new Schema({
   title: { type: String, trim: true, maxlength: 120, required: true },
-  kind: { type: String, enum: ["Meeting", "Training", "Event", "Other"], default: "Meeting" },
+  kind: { type: String, enum: ["Meeting", "Training", "Event", "Interview", "Other"], default: "Meeting" },
   startsAt: { type: Date, required: true }, endsAt: { type: Date, required: true },
   location: { type: String, trim: true, maxlength: 120, default: "" },
   description: { type: String, trim: true, maxlength: 3000, default: "" },
@@ -96,4 +99,41 @@ const eventSchema = new Schema({
 eventSchema.index({ startsAt: 1 });
 const Event = mongoose.models.EmsEvent || mongoose.model("EmsEvent", eventSchema);
 
-module.exports = { Application, Leave, Promotion, Discipline, Event, KINDS };
+// interview slots: recruiters open times, applicants in Interview book one from their status page
+const interviewSchema = new Schema({
+  startsAt: { type: Date, required: true }, minutes: { type: Number, min: 10, max: 180, default: 30 },
+  location: { type: String, trim: true, maxlength: 120, default: "" },
+  interviewer: { type: ID, ref: "EmsUser", required: true }, interviewerName: String,
+  application: { type: ID, ref: "EmsApplication", default: null }, bookedAt: { type: Date, default: null },
+  event: { type: ID, ref: "EmsEvent", default: null },
+}, { timestamps: true, collection: "emsInterviews" });
+interviewSchema.index({ startsAt: 1 });
+const Interview = mongoose.models.EmsInterview || mongoose.model("EmsInterview", interviewSchema);
+
+// citizens asking for a medical certificate (clearance, fitness, ...) from the public website
+const medRequestSchema = new Schema({
+  ref: { type: String, required: true, unique: true }, // MED-0001
+  name: { type: String, required: true, trim: true, maxlength: 80 }, // character name, printed on the certificate
+  discordName: { type: String, trim: true, maxlength: 40, default: "" }, phone: { type: String, trim: true, maxlength: 30, default: "" },
+  kind: { type: String, required: true, maxlength: 60 }, purpose: { type: String, trim: true, maxlength: 600, default: "" },
+  status: { type: String, enum: ["New", "Scheduled", "Issued", "Declined", "Cancelled"], default: "New" },
+  appointment: { type: String, trim: true, maxlength: 200, default: "" }, // when/where, written by staff
+  handledBy: { type: ID, ref: "EmsUser", default: null }, handledByName: String, note: { type: String, maxlength: 600, default: "" },
+  certificate: { type: ID, ref: "EmsCertificate", default: null }, certCode: { type: String, default: "" },
+  statusKey: { type: String, default: "", select: false }, ipHash: { type: String, default: "" },
+}, { timestamps: true, collection: "emsMedRequests" });
+medRequestSchema.index({ status: 1, createdAt: -1 });
+const MedRequest = mongoose.models.EmsMedRequest || mongoose.model("EmsMedRequest", medRequestSchema);
+
+// weekly pay from verified duty hours x rank rate; a draft until approved; nothing pays out by itself
+const payRunSchema = new Schema({
+  weekStart: { type: String, required: true, unique: true }, // YYYY-MM-DD (local week start)
+  lines: [{ _id: false, user: { type: ID, ref: "EmsUser" }, name: String, emsId: String, rank: String, citizenIds: [String], hours: Number, rate: Number, amount: Number, adjust: { type: Number, default: 0 }, note: String }],
+  total: { type: Number, default: 0 },
+  status: { type: String, enum: ["Draft", "Approved", "Paid"], default: "Draft" },
+  createdByName: String, approvedBy: { type: ID, ref: "EmsUser", default: null }, approvedByName: String, approvedAt: Date, paidByName: String, paidAt: Date,
+}, { timestamps: true, collection: "emsPayRuns" });
+const PayRun = mongoose.models.EmsPayRun || mongoose.model("EmsPayRun", payRunSchema);
+
+require("../../lib/ems/registry").add(Interview, MedRequest, PayRun);
+module.exports = { Application, Leave, Promotion, Discipline, Event, Interview, MedRequest, PayRun, KINDS };

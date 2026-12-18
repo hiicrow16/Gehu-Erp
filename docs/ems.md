@@ -330,6 +330,27 @@ approvals are described in **[ems-fivem.md](ems-fivem.md)**. The game-side insta
 - **Staff side**: a "My unit status" card on the dashboard (available, on break or unavailable; it counts only while on duty), the staff directory with current statuses, and the staff bulletin.
 - **New permissions**: `web.manage` (Director), `web.news`, `web.publish` and `web.bulletin` (given once to command ranks). The module switch is "Public website"; with it off, `/ems` goes to sign-in as before.
 
+## Recruitment pipeline, promotions, pay, certificates for citizens, the app (December 2026)
+
+- **Sign in with Discord on the apply form** (Recruitment → settings): off, optional or required. Applicants sign in with Discord (only the `identify` scope), so the Discord name and ID on the application come from Discord and can't be typed. One open application per Discord account.
+  - An optional required role (server ID, role ID, the name shown) is checked with the bot, which must be in that server.
+  - **Pending until set up:** it needs `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` on Render, and the redirect `https://hiicrow.site/ems/api/v1/apply/discord/callback` added under Developer Portal → OAuth2 → Redirects. Until then the settings say it isn't connected, and applicants type their Discord name.
+- **Pass mark**: a % of the scored test questions. With "a pass moves the application to Interview" ticked, passing applicants go straight to Interview.
+- **Applicant status link**: every application gets a private link (`/ems/apply/status/…`) showing its stage. In Interview the applicant books a free interview time there, or cancels up to an hour before.
+- **Interview slots**: recruiters open times on the Recruitment page (several in a row). A booking goes on the calendar as an Interview and notifies the interviewer. Removing a booked slot tells the applicant.
+- **Discord messages to applicants**: the bot messages them when the application is received, moves to Interview or is rejected or accepted, and when an interview is booked or cancelled. Each message, delivered or not, is listed on the application. They need `DISCORD_BOT_TOKEN`, and an applicant who shares no server with the bot or blocks DMs won't get them.
+- **Public website → Discord**: channels can take "Public website: news / important and urgent notices / recruitment opened or closed / hospital status". Published news posts with its summary and a link.
+- **Promotion suggestions**: each rank can have promotion rules (days in rank, duty hours in the last 28 days, certificates held). The Promotions page lists who meets them ("Ready for promotion") and who is close, with a Recommend button. Nothing is promoted by itself.
+- **Pay** (`/ems/pay`, `hr.pay`): verified duty hours in a week (Monday to Sunday) × the rank's pay per hour.
+  - A draft can be adjusted (with a reason). Approval needs `hr.pay.approve` (Director only by default); then comes the payout file (citizen ID, name, amount) and "mark paid". Excel export at any time.
+  - Nothing pays anyone: people pay in the city from the file.
+- **Medical certificates for citizens**: a public form at `/ems/medical` (linked from the City page): medical clearance, fitness, psychological evaluation, driving fitness, other.
+  - Doctors (`med.requests`, given to doctor and command ranks) arrange the examination and issue the certificate on Certificate requests. The citizen follows it on a private link and gets a code anyone can check at `/ems/verify`.
+- **Installable app and push notifications**: EMS Command can be installed from the browser (manifest and service worker under `/ems/`). On My profile → App and notifications, each device can turn on push. Every bell notification is then also pushed to the device.
+  - The push keys are made once and kept in the database; nothing to set.
+  - On iPhone, push works only after Add to Home Screen.
+- **Keep-awake**: on Render the server calls its own health check every 13 minutes, so it doesn't fall asleep. Set `KEEP_AWAKE=off` to stop it. One always-on free service fits Render's 750 free hours a month.
+
 ## Render free plan: what to expect
 
 - The backend sleeps after ~15 minutes without visitors; the first visit after that waits ~30–60 seconds while it wakes. EMS pages keep retrying quietly and the live connection reconnects by itself.
@@ -344,4 +365,6 @@ approvals are described in **[ems-fivem.md](ems-fivem.md)**. The game-side insta
 | `NODE_ENV=production` | already set on Render | makes the cookie Secure |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | only for Google Sheets / Drive | the service account's whole JSON key file (or the same text base64-encoded). Set it on Render only |
 | `DISCORD_BOT_TOKEN` | only for Discord | the bot's token from the Discord Developer Portal (Bot → Reset Token). Set it on Render only, never in the code or chat |
+| `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` | only for Discord sign-in on the apply form | the bot application's Client ID and Client Secret (Developer Portal → OAuth2). Render only |
+| `KEEP_AWAKE` | optional | `off` stops the 13-minute self-ping on Render |
 | `EMS_SITE_URL` | optional | the site address used in links inside Discord answers (default `https://hiicrow.site`) |

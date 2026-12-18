@@ -12,6 +12,7 @@ async function notify(users, n) {
   const doc = { kind: n.kind || "info", title: String(n.title).slice(0, 160), body: String(n.body || "").slice(0, 400), link: /^\/ems\//.test(n.link || "") ? n.link : "", urgent: !!n.urgent, at: new Date() };
   const saved = await Notification.insertMany(ids.map((user) => ({ ...doc, user })), { ordered: false }).catch(() => []);
   for (const s of saved) live.toUsers([s.user], "notify", { id: String(s._id), ...doc, at: doc.at.toISOString() });
+  if (saved.length) require("./push").send(saved.map((s) => s.user), doc); // phones and desktops that turned push on (never throws)
   return saved.length;
 }
 // members an item is for: everyone, some ranks, and/or one department
