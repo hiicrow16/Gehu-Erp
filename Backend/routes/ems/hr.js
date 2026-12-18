@@ -47,9 +47,12 @@ router.get("/members/pick", wrap(async (req, res) => {
 
 /* ======================= recruitment ======================= */
 const recruitment = (s) => ({ open: !!(s.recruitment && s.recruitment.open) && !(s.modules && s.modules.recruitment === false), intro: (s.recruitment && s.recruitment.intro) || "" });
+// the application test as published with the website (Public Website Manager → Recruitment)
+const appQuestions = (s) => require("./website").siteOf(s.publicSite).recruitment.questions;
 pub.get("/apply", wrap(async (req, res) => {
   const s = await A.settings(), r = recruitment(s);
-  res.json({ success: true, ...r, hospital: V.publicSettings(s), captcha: r.open ? captcha.make() : null });
+  const test = r.open ? require("../../lib/ems/apptest").publicView(appQuestions(s)) : null;
+  res.json({ success: true, ...r, hospital: V.publicSettings(s), captcha: r.open ? captcha.make() : null, test });
 }));
 pub.post("/apply", rateLimit({ windowMs: 60 * 60e3, max: 10, message: "Too many tries from here. Try again in an hour." }), wrap(async (req, res) => {
   const b = req.body || {}, s = await A.settings();
@@ -66,6 +69,8 @@ pub.post("/apply", rateLimit({ windowMs: 60 * 60e3, max: 10, message: "Too many 
   need(!f.discordId || /^\d{15,22}$/.test(f.discordId), "A Discord ID is 15 to 22 digits.");
   need(f.motivation.length >= 30, "Tell us why you want to join (at least 30 characters).");
   if (b.age !== undefined && b.age !== "") { const n = Number(b.age); need(Number.isInteger(n) && n >= 13 && n <= 120, "Age: a whole number."); f.age = n; }
+  const graded = require("../../lib/ems/apptest").grade(appQuestions(s), b.answers, b.testVersion); // throws a 400 with a clear message
+  f.answers = graded.answers; f.score = graded.score;
   const recent = await Application.countDocuments({ discordName: f.discordName, status: { $in: ["New", "Reviewing", "Interview"] } });
   need(!recent, "There's already an open application for this Discord name.", 409);
   const ref = "APP-" + String(await counter("emsApp")).padStart(4, "0");
@@ -79,7 +84,8 @@ pub.post("/apply", rateLimit({ windowMs: 60 * 60e3, max: 10, message: "Too many 
 const appView = (a, full) => ({
   id: String(a._id), ref: a.ref, fullName: a.fullName, username: a.username, discordName: a.discordName, discordId: a.discordId, age: a.age, timezone: a.timezone,
   status: a.status, createdAt: iso(a.createdAt), decidedAt: iso(a.decidedAt), decisionNote: a.decisionNote, member: a.member ? String(a.member) : null,
-  ...(full ? { availability: a.availability, experience: a.experience, motivation: a.motivation, notes: (a.notes || []).map((n) => ({ byName: n.byName, at: iso(n.at), text: n.text })).reverse() } : {}),
+  score: a.score || null,
+  ...(full ? { answers: a.answers || [], availability: a.availability, experience: a.experience, motivation: a.motivation, notes: (a.notes || []).map((n) => ({ byName: n.byName, at: iso(n.at), text: n.text })).reverse() } : {}),
 });
 router.get("/recruitment", A.can("hr.applications"), wrap(async (req, res) => {
   const st = req.query.status, f = st === "closed" ? { status: { $in: ["Accepted", "Rejected", "Withdrawn"] } } : st === "all" ? {} : { status: { $in: ["New", "Reviewing", "Interview"] } };

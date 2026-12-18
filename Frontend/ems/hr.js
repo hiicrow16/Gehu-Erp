@@ -39,13 +39,25 @@
       if (!d.success) return E.authCard(E.errorBox(d));
       if (d.hospital) E.hospital = E.hospital || d.hospital;
       if (!d.open) return E.authCard('<h2 style="margin:0 0 8px">Applications are closed</h2><p class="muted">Recruitment isn\'t open right now. Check the department\'s Discord for when it opens.</p>');
-      E._cap = d.captcha;
+      E._cap = d.captcha; E._test = d.test;
+      var qs = (d.test && d.test.questions) || [], sec = null, n = 0;
+      var testHtml = qs.map(function (q) {
+        var h = "";
+        if (q.section !== sec) { sec = q.section; if (sec) h += '<h3 style="margin:18px 0 4px;font-size:15px">' + esc(sec) + "</h3>"; }
+        n++; var lab = '<span>' + n + ". " + esc(q.text) + (q.required ? ' <b style="color:var(--bad,#ef4444)">*</b>' : ' <span class="muted">(optional)</span>') + "</span>";
+        if (q.type === "long") return h + '<label class="f">' + lab + '<textarea class="in" data-q="' + q.id + '" maxlength="2000" rows="4"></textarea></label>';
+        if (q.type === "short") return h + '<label class="f">' + lab + '<input class="in" data-q="' + q.id + '" maxlength="300"></label>';
+        var opts = q.type === "yesno" ? ["Yes", "No"] : q.options;
+        return h + '<fieldset class="f" style="border:0;padding:0;margin:0 0 10px"><legend style="padding:0;margin-bottom:6px;font-size:12.5px;font-weight:500">' + lab.replace(/^<span>|<\/span>$/g, "") + "</legend>" +
+          opts.map(function (o) { return '<label class="check" style="margin:4px 0"><input type="radio" name="tq_' + q.id + '" data-q="' + q.id + '" value="' + esc(o) + '"> <span>' + esc(o) + "</span></label>"; }).join("") + "</fieldset>";
+      }).join("");
       return E.authCard('<h2 style="margin:0 0 6px">Apply to join</h2>' + (d.intro ? '<p class="muted small" style="white-space:pre-line">' + esc(d.intro) + "</p>" : "") +
         '<form class="form" id="applyF" novalidate><label class="f"><span>Character\'s full name</span><input class="in" name="fullName" required maxlength="80"></label>' +
         '<div class="two"><label class="f"><span>Discord username</span><input class="in" name="discordName" required maxlength="40"></label><label class="f"><span>Discord ID (optional)</span><input class="in" name="discordId" inputmode="numeric" maxlength="22"></label></div>' +
         '<div class="two"><label class="f"><span>Username you\'d like (optional)</span><input class="in" name="username" autocapitalize="none" maxlength="30"></label><label class="f"><span>Age (optional)</span><input class="in" name="age" type="number" min="13" max="120"></label></div>' +
         '<div class="two"><label class="f"><span>Timezone</span><input class="in" name="timezone" maxlength="60" placeholder="e.g. IST"></label><label class="f"><span>When can you play?</span><input class="in" name="availability" maxlength="300"></label></div>' +
         '<label class="f"><span>RP / EMS experience</span><textarea class="in" name="experience" maxlength="2000"></textarea></label><label class="f"><span>Why do you want to join?</span><textarea class="in" name="motivation" maxlength="2000" required></textarea></label>' +
+        (qs.length ? '<div style="border-top:1px solid var(--line);margin-top:8px;padding-top:6px"><h2 style="margin:8px 0 2px">Application test</h2><p class="muted small" style="margin:0">' + qs.length + ' questions. Answer in your own words; command staff read every answer. Questions marked * must be answered.</p>' + testHtml + "</div>" : "") +
         '<input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">' +
         '<div class="f"><span>Type the letters in the picture</span><div class="row"><span class="cap" id="capImg">' + (d.captcha ? d.captcha.svg : "") + '</span><input class="in" name="captcha" autocomplete="off" autocapitalize="characters" style="max-width:160px"></div></div>' +
         '<div class="msg bad" data-err hidden></div><button class="btn pri" style="justify-content:center">Send application</button><p class="muted small" style="margin:0">No account is made until command accepts you. Never share a password with anyone.</p></form>');
@@ -55,6 +67,9 @@
     f.onsubmit = function (e) {
       e.preventDefault(); var d = E.formData(f), err = $("[data-err]", f), btn = $("button", f);
       d.captchaToken = E._cap && E._cap.token; E.busy(btn, true); err.hidden = true;
+      var ans = {}; $$("[data-q]", f).forEach(function (el) { if (el.type === "radio") { if (el.checked) ans[el.dataset.q] = el.value; } else ans[el.dataset.q] = el.value.trim(); });
+      Object.keys(d).forEach(function (k) { if (/^tq_/.test(k)) delete d[k]; });
+      d.answers = ans; d.testVersion = E._test ? E._test.version : undefined;
       E.api("POST", "/apply", d, { quiet: true }).then(function (r) {
         E.busy(btn, false);
         if (r.success) { f.outerHTML = '<div class="msg good"><b>' + esc(r.ref) + "</b><br>" + esc(r.message) + "</div>"; return; }
@@ -74,12 +89,23 @@
       return '<div class="page-head"><div><h1>Recruitment</h1><p class="sub">Applications are ' + (d.open ? E.badge("open", "good") : E.badge("closed", "plain")) + ' · public form: <a href="/ems/apply" target="_blank">' + esc(location.host) + '/ems/apply</a></p></div><button class="btn" data-recset>' + (d.open ? "Close or edit" : "Open applications") + "</button></div>" +
         '<div class="grid g4" style="margin-bottom:14px">' + [["New", c.New], ["Reviewing", c.Reviewing], ["Interview", c.Interview], ["Accepted", c.Accepted]].map(function (x) { return '<div class="card stat"><span>' + x[0] + "</span><b>" + (x[1] || 0) + "</b></div>"; }).join("") + "</div>" +
         tabs("/ems/recruitment", st, [["", "Open"], ["closed", "Decided"], ["all", "All"]]) +
-        E.table(["Ref", "Name", "Discord", "Status", "Received"], d.items.map(function (a) { return ['<span class="mono">' + esc(a.ref) + "</span>", "<b>" + esc(a.fullName) + "</b>", esc(a.discordName), B(a.status), F.ago(a.createdAt)]; }), E.empty("No applications here", d.open ? "Share the form link above." : "Open applications to accept new ones."), function (i) { return ' data-href="/ems/recruitment/' + d.items[i].id + '"'; });
+        E.table(["Ref", "Name", "Discord", "Test", "Status", "Received"], d.items.map(function (a) { return ['<span class="mono">' + esc(a.ref) + "</span>", "<b>" + esc(a.fullName) + "</b>", esc(a.discordName), a.score ? E.badge(a.score.right + " / " + a.score.total, a.score.right / a.score.total >= 0.7 ? "good" : a.score.right / a.score.total >= 0.5 ? "warn" : "bad") : '<span class="muted">–</span>', B(a.status), F.ago(a.createdAt)]; }), E.empty("No applications here", d.open ? "Share the form link above." : "Open applications to accept new ones."), function (i) { return ' data-href="/ems/recruitment/' + d.items[i].id + '"'; });
     });
   }, { title: "Recruitment", perm: "hr.applications", after: function () {
     var b = $("[data-recset]"), d = E._rec; if (!b || !d) return;
     b.onclick = function () { E.dialog({ title: "Recruitment", body: '<div class="form"><label class="check"><input type="checkbox" name="open"' + (d.open ? " checked" : "") + '> <span>Applications are open</span></label><label class="f"><span>Text shown on the form</span><textarea class="in" name="intro" rows="5">' + esc(d.intro) + "</textarea></label></div>", submit: function (f) { return E.send("PUT", "/recruitment/settings", { open: f.open.checked, intro: f.intro.value }); } }).then(function (r) { if (r) E.route(); }); };
   } });
+  // the applicant's test answers; scored questions show right or wrong (scored on the server)
+  function testCard(a) {
+    if (!a.answers || !a.answers.length) return "";
+    var sec = null;
+    return '<div class="card" style="grid-column:1/-1"><div class="spread"><h2 style="margin:0">Application test</h2>' + (a.score ? E.badge("Knowledge score " + a.score.right + " / " + a.score.total, a.score.right / a.score.total >= 0.7 ? "good" : a.score.right / a.score.total >= 0.5 ? "warn" : "bad") : "") + "</div>" +
+      a.answers.map(function (x, i) {
+        var h = ""; if (x.section !== sec) { sec = x.section; if (sec) h += '<h3 style="margin:16px 0 6px">' + esc(sec) + "</h3>"; }
+        var mark = x.right === true ? " " + E.badge("right", "good") : x.right === false ? " " + E.badge("wrong", "bad") + ' <span class="muted small">right answer: ' + esc(x.rightAnswer) + "</span>" : "";
+        return h + '<div style="border-top:1px solid var(--line);padding:8px 0"><div class="muted small">' + (i + 1) + ". " + esc(x.question) + '</div><div style="white-space:pre-line;margin-top:3px">' + (x.answer ? esc(x.answer) : '<span class="muted">(no answer)</span>') + mark + "</div></div>";
+      }).join("") + "</div>";
+  }
   E.page(/^\/ems\/recruitment\/([a-f0-9]{24})$/, function (id) {
     return Promise.all([E.api("GET", "/recruitment/" + id), E.ranks()]).then(function (r) {
       var d = r[0]; if (!d.success) return E.errorBox(d);
@@ -88,7 +114,7 @@
       return '<div class="page-head"><div><h1>' + esc(a.fullName) + " " + B(a.status) + '</h1><p class="sub"><span class="mono">' + esc(a.ref) + "</span> · received " + F.dt(a.createdAt) + "</p></div>" +
         (open ? '<div class="row"><button class="btn" data-st="Reviewing">Reviewing</button><button class="btn" data-st="Interview">Interview</button>' + (E.can("personnel.create") ? '<button class="btn pri" data-accept>Accept</button>' : "") + '<button class="btn bad" data-st="Rejected">Reject</button></div>' : a.member ? '<a class="btn" href="/ems/roster/' + a.member + '">Open their profile</a>' : "") + "</div>" +
         '<div class="grid g2" style="align-items:start"><div class="card"><h2>Application</h2><dl class="facts">' + row("Discord", esc(a.discordName) + (a.discordId ? ' <span class="mono small muted">' + esc(a.discordId) + "</span>" : "")) + row("Username wanted", a.username ? "@" + esc(a.username) : "") + row("Age", a.age) + row("Timezone", esc(a.timezone)) + row("Availability", esc(a.availability)) + "</dl>" +
-        "<h3>Experience</h3><p style=\"white-space:pre-line\">" + (esc(a.experience) || '<span class="muted">–</span>') + "</p><h3>Why they want to join</h3><p style=\"white-space:pre-line\">" + esc(a.motivation) + "</p></div>" +
+        "<h3>Experience</h3><p style=\"white-space:pre-line\">" + (esc(a.experience) || '<span class="muted">–</span>') + "</p><h3>Why they want to join</h3><p style=\"white-space:pre-line\">" + esc(a.motivation) + "</p></div>" + testCard(a) +
         '<div class="card"><h2>Notes (recruiters only)</h2><form class="row" id="noteF"><input class="in" name="text" placeholder="Add a note" style="flex:1"><button class="btn">Add</button></form>' + a.notes.map(function (n) { return '<div style="border-top:1px solid var(--line);padding:8px 0"><div class="muted small">' + esc(n.byName) + " · " + F.dt(n.at) + "</div>" + esc(n.text) + "</div>"; }).join("") + (a.decisionNote ? '<div class="msg" style="margin-top:10px">Decision: ' + esc(a.decisionNote) + "</div>" : "") + "</div></div>";
     });
   }, { title: "Application", perm: "hr.applications", crumbs: [["/ems/recruitment", "Recruitment"]], after: function () {

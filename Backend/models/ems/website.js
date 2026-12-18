@@ -57,7 +57,8 @@ const Activity = mongoose.models.EmsPublicActivity || mongoose.model("EmsPublicA
 // what a member shows on the public team page; changes they ask for wait for web.manage
 const profileSchema = new Schema({
   user: { type: ID, ref: "EmsUser", required: true, unique: true },
-  listed: { type: Boolean, default: false }, // approved for the public team page
+  listed: { type: Boolean, default: false }, // approved for the public team page (when the site lists only approved members)
+  hidden: { type: Boolean, default: false }, // a manager took them off the public team page
   featured: { type: Boolean, default: false }, hidePhoto: { type: Boolean, default: false },
   bio: { type: String, default: "", maxlength: 600 }, specialization: { type: String, default: "", maxlength: 80 },
   pending: { bio: String, specialization: String, at: Date, wantListed: Boolean }, // a request from the member

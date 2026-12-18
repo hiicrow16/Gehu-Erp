@@ -17,6 +17,8 @@ const applicationSchema = new Schema({
   availability: { type: String, trim: true, maxlength: 300, default: "" },
   experience: { type: String, trim: true, maxlength: 2000, default: "" },
   motivation: { type: String, trim: true, maxlength: 2000, default: "" },
+  answers: { type: [Schema.Types.Mixed], default: [] }, // the application test: [{ section, type, question, answer, right?, rightAnswer? }] (lib/ems/apptest.js)
+  score: { type: Schema.Types.Mixed, default: null }, // { right, total } for choice questions with a right answer
   status: { type: String, enum: ["New", "Reviewing", "Interview", "Accepted", "Rejected", "Withdrawn"], default: "New" },
   notes: [note], // private to recruiters
   reviewer: { type: ID, ref: "EmsUser", default: null },

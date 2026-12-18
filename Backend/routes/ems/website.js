@@ -16,6 +16,7 @@ const { Article, Notice, Enquiry, Activity, PublicProfile } = require("../../mod
 const A = require("../../lib/ems/auth");
 const CFG = require("../../lib/ems/config");
 const AV = require("../../lib/ems/availability");
+const AT = require("../../lib/ems/apptest");
 const V = require("./views");
 const captcha = require("../../lib/captcha");
 const { rateLimit } = require("../../lib/rateLimit");
@@ -41,11 +42,11 @@ const DEFAULT_SITE = () => ({
   contact: { text: "", address: "", discord: "", email: "", phone: "", hours: "" },
   footer: { text: "" }, social: [], meta: { title: "", description: "" },
   appearance: { accent: "#3b82f6", font: "system" },
-  directory: { enabled: true, ranks: [], fields: Object.fromEntries(FIELDS.map((f) => [f, true])) },
+  directory: { enabled: true, listAll: true, ranks: [], fields: Object.fromEntries(FIELDS.map((f) => [f, true])) },
   city: { liveStatus: true, stats: ["totalPersonnel", "available", "call", "off", "activeUnits"], showActiveCalls: false, updateSeconds: 20, autoApprove: ["news", "recruitment"], hospital: { state: "Operational", note: "" },
     map: { enabled: false, image: null, points: [{ name: "Pillbox Hill Medical Centre", kind: "Hospital", x: 307, y: -595, note: "" }] } },
   statuses: AV.DEFAULT_STATUSES,
-  recruitment: { headline: "Join the PHMC medical team", positions: [], requirements: "", expectations: "", process: "", training: "", faq: [] },
+  recruitment: { headline: "Join the PHMC medical team", positions: [], requirements: "", expectations: "", process: "", training: "", faq: [], questions: AT.DEFAULT() },
   bulletin: { archiveAfterDays: 0 },
 });
 // stored values over the defaults, one level deep per block (unknown keys never come through)
@@ -80,7 +81,7 @@ async function cleanSite(b) {
   o.meta = { title: str(o.meta.title, 80), description: str(o.meta.description, 200) };
   o.appearance = { accent: HEX(o.appearance.accent, "#3b82f6"), font: ["system", "serif", "rounded"].includes(o.appearance.font) ? o.appearance.font : "system" };
   const ranks = new Set((await Rank.find().select("_id").lean()).map((r) => String(r._id)));
-  o.directory = { enabled: o.directory.enabled !== false, ranks: (Array.isArray(o.directory.ranks) ? o.directory.ranks : []).map(String).filter((r) => ranks.has(r)), fields: Object.fromEntries(FIELDS.map((f) => [f, o.directory.fields[f] !== false])) };
+  o.directory = { enabled: o.directory.enabled !== false, listAll: o.directory.listAll !== false, ranks: (Array.isArray(o.directory.ranks) ? o.directory.ranks : []).map(String).filter((r) => ranks.has(r)), fields: Object.fromEntries(FIELDS.map((f) => [f, o.directory.fields[f] !== false])) };
   const c = o.city, statKeys = new Set(STATS.map((x) => x[0])), kinds = new Set(ACTIVITY_KINDS.map((x) => x[0]));
   const n = Number(c.updateSeconds); need(Number.isInteger(n) && n >= 10 && n <= 300, "Update frequency: 10 to 300 seconds.");
   const map = c.map || {};
@@ -93,7 +94,8 @@ async function cleanSite(b) {
   const r = o.recruitment;
   o.recruitment = { headline: str(r.headline, 120), requirements: str(r.requirements, 3000), expectations: str(r.expectations, 3000), process: str(r.process, 3000), training: str(r.training, 3000),
     positions: (Array.isArray(r.positions) ? r.positions : []).slice(0, 20).map((p) => ({ title: str(p.title, 80), about: str(p.about, 600), requirements: str(p.requirements, 600), open: p.open !== false })).filter((p) => p.title),
-    faq: (Array.isArray(r.faq) ? r.faq : []).slice(0, 30).map((q) => ({ q: str(q.q, 200), a: str(q.a, 1500) })).filter((q) => q.q && q.a) };
+    faq: (Array.isArray(r.faq) ? r.faq : []).slice(0, 30).map((q) => ({ q: str(q.q, 200), a: str(q.a, 1500) })).filter((q) => q.q && q.a),
+    questions: (() => { try { return AT.parse(typeof r.questionsText === "string" ? r.questionsText : AT.toText((Array.isArray(r.questions) ? r.questions : []).map((q) => ({ ...q, options: Array.isArray(q.options) ? q.options.map(String) : [] })))); } catch (e) { throw new A.Nope("Application test: " + e.message, 400); } })() };
   const ad = Number(o.bulletin.archiveAfterDays); o.bulletin = { archiveAfterDays: Number.isInteger(ad) && ad >= 0 && ad <= 365 ? ad : 0 };
   return o;
 }
@@ -111,7 +113,9 @@ router.post("/web/images", wrap(async (req, res) => {
 
 /* ======================= public: site, status ======================= */
 const published = async () => siteOf((await A.settings()).publicSite);
-const pubSite = (site) => ({ ...site, bulletin: undefined, directory: { enabled: site.directory.enabled, fields: site.directory.fields } });
+// never public: manager-only blocks, and the application test (its right answers)
+const pubSite = (site) => ({ ...site, bulletin: undefined, directory: { enabled: site.directory.enabled, fields: site.directory.fields }, recruitment: { ...site.recruitment, questions: undefined, testQuestions: site.recruitment.questions.length } });
+const shown = (site, p) => !!p && !p.hidden && (site.directory.listAll || p.listed);
 // a preview of the draft, for signed-in website managers only
 function maybeManager(req, res) { return new Promise((ok) => { if (!A.cookieOf(req)) return ok(false); A.signedIn(req, res, (e) => ok(!e && A.has(req, "web.manage"))); }); }
 pub.get("/public/site", wrap(async (req, res) => {
@@ -137,13 +141,14 @@ pub.get("/public/status", wrap(async (req, res) => {
 
 /* ======================= public: medical team ======================= */
 const listedOf = async (site) => {
-  const profiles = await PublicProfile.find({ listed: true }).lean();
-  const users = await User.find({ _id: { $in: profiles.map((p) => p.user) }, archived: false, status: { $in: ["Active", "On Leave"] } }).select("fullName rank department avatar joinedAt lastPromotedAt status").lean();
+  // listAll: every active member (of the ranks chosen) unless a manager hid them; otherwise only approved members
+  const profiles = await PublicProfile.find(site.directory.listAll ? {} : { listed: true }).lean();
+  const users = await User.find({ ...(site.directory.listAll ? {} : { _id: { $in: profiles.map((p) => p.user) } }), archived: false, status: { $in: ["Active", "On Leave"] } }).select("fullName rank department avatar joinedAt lastPromotedAt status").lean();
   const ranks = Object.fromEntries((await Rank.find().lean()).map((r) => [String(r._id), r]));
   const depts = Object.fromEntries((await Department.find().select("name").lean()).map((d) => [String(d._id), d.name]));
   const allowedRanks = new Set(site.directory.ranks);
   const byUser = Object.fromEntries(profiles.map((p) => [String(p.user), p]));
-  return users.filter((u) => !allowedRanks.size || allowedRanks.has(String(u.rank))).map((u) => ({ u, p: byUser[String(u._id)], rank: ranks[String(u.rank)], dept: depts[String(u.department)] || "" }));
+  return users.filter((u) => (!allowedRanks.size || allowedRanks.has(String(u.rank))) && shown(site, byUser[String(u._id)] || { listed: false })).map((u) => ({ u, p: byUser[String(u._id)] || { bio: "", specialization: "" }, rank: ranks[String(u.rank)], dept: depts[String(u.department)] || "" }));
 };
 function card(x, site, snap, full) {
   const f = site.directory.fields, st = snap.members.find((m) => m.id === String(x.u._id)), stDef = site.statuses.find((s) => s.key === (st ? st.status : "off"));
@@ -183,7 +188,7 @@ pub.get("/public/team/:id", wrap(async (req, res) => {
 pub.get("/public/photo/:id", wrap(async (req, res) => {
   need(OID.test(req.params.id), "Not found.", 404);
   const site = await published(); need(site.directory.enabled && site.directory.fields.photo, "Not found.", 404);
-  const p = await PublicProfile.findOne({ user: req.params.id, listed: true, hidePhoto: { $ne: true } }).lean(); need(p, "Not found.", 404);
+  const x = (await listedOf(site)).find((y) => String(y.u._id) === req.params.id); need(x && !x.p.hidePhoto, "Not found.", 404);
   const u = await User.findOne({ _id: req.params.id, archived: false }).select("avatar").lean(); need(u && u.avatar, "Not found.", 404);
   const [f] = await bucket().find({ _id: u.avatar }).limit(1).toArray(); need(f && f.metadata, "Not found.", 404);
   res.set({ "Content-Type": f.metadata.contentType, "Content-Length": f.length, "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'", "Cache-Control": "public, max-age=300" });
@@ -225,7 +230,8 @@ pub.get("/public/activity", wrap(async (req, res) => {
 pub.get("/public/recruitment", wrap(async (req, res) => {
   const s = await A.settings(), site = siteOf(s.publicSite), open = !!(s.recruitment && s.recruitment.open) && !(s.modules && s.modules.recruitment === false);
   res.set("Cache-Control", "no-store");
-  res.json({ success: true, open, intro: (s.recruitment && s.recruitment.intro) || "", ...site.recruitment, positions: site.recruitment.positions.filter((p) => p.open), apply: "/ems/apply" });
+  const sections = [...new Set(site.recruitment.questions.map((q) => q.section).filter(Boolean))];
+  res.json({ success: true, open, intro: (s.recruitment && s.recruitment.intro) || "", ...site.recruitment, questions: undefined, test: { questions: site.recruitment.questions.length, scored: site.recruitment.questions.filter((q) => q.correct !== null).length, sections }, positions: site.recruitment.positions.filter((p) => p.open), apply: "/ems/apply" });
 }));
 pub.get("/public/enquiry", wrap(async (req, res) => res.json({ success: true, captcha: captcha.make() })));
 pub.post("/public/enquiry", rateLimit({ windowMs: 60 * 60e3, max: 8, message: "Too many messages from here. Try again in an hour." }), wrap(async (req, res) => {
@@ -264,8 +270,8 @@ router.put("/me/unit-status", wrap(async (req, res) => {
   res.json({ success: true, status: st });
 }));
 router.get("/me/public-profile", wrap(async (req, res) => {
-  const p = (await PublicProfile.findOne({ user: req.ems.user._id }).lean()) || {};
-  res.json({ success: true, listed: !!p.listed, bio: p.bio || "", specialization: p.specialization || "", pending: p.pending && p.pending.at ? p.pending : null, hidePhoto: !!p.hidePhoto });
+  const p = (await PublicProfile.findOne({ user: req.ems.user._id }).lean()) || { listed: false };
+  res.json({ success: true, listed: shown(await published(), p), bio: p.bio || "", specialization: p.specialization || "", pending: p.pending && p.pending.at ? p.pending : null, hidePhoto: !!p.hidePhoto });
 }));
 router.post("/me/public-profile", wrap(async (req, res) => {
   const b = req.body || {}, bio = str(b.bio, 600), specialization = str(b.specialization, 80);
@@ -290,7 +296,7 @@ router.get("/web/site", can("web.manage"), wrap(async (req, res) => {
   const s = await A.settings(), ranks = await Rank.find().sort({ order: 1 }).select("name").lean();
   res.json({ success: true, draft: siteOf(s.publicDraft || s.publicSite), published: siteOf(s.publicSite), hasDraft: !!s.publicDraft && JSON.stringify(siteOf(s.publicDraft)) !== JSON.stringify(siteOf(s.publicSite)),
     options: { sections: SECTIONS, nav: NAV, stats: STATS, fields: FIELDS, activityKinds: ACTIVITY_KINDS, ranks: ranks.map((r) => [String(r._id), r.name]), hospitalStates: ["Operational", "Busy", "Limited service", "Closed"] },
-    recruitmentOpen: !!(s.recruitment && s.recruitment.open) });
+    recruitmentOpen: !!(s.recruitment && s.recruitment.open), testText: AT.toText(siteOf(s.publicDraft || s.publicSite).recruitment.questions), testDefault: AT.DEFAULT_TEXT });
 }));
 router.put("/web/site", can("web.manage"), wrap(async (req, res) => {
   const draft = await cleanSite((req.body || {}).site);
@@ -323,13 +329,15 @@ router.put("/web/recruitment", wrap(async (req, res) => {
 router.get("/web/team", can("web.manage"), wrap(async (req, res) => {
   const [users, profiles, ranks] = await Promise.all([User.find({ archived: false }).select("fullName rank status avatar").lean(), PublicProfile.find().lean(), Rank.find().lean()]);
   const P = Object.fromEntries(profiles.map((p) => [String(p.user), p])), R = Object.fromEntries(ranks.map((r) => [String(r._id), r]));
-  res.json({ success: true, items: users.map((u) => { const p = P[String(u._id)] || {}; return { id: String(u._id), name: u.fullName, rank: R[String(u.rank)] ? R[String(u.rank)].name : "", order: R[String(u.rank)] ? R[String(u.rank)].order : 999, status: u.status, hasPhoto: !!u.avatar, listed: !!p.listed, featured: !!p.featured, hidePhoto: !!p.hidePhoto, bio: p.bio || "", specialization: p.specialization || "", pending: p.pending && p.pending.at ? p.pending : null }; }).sort((a, b) => !!b.pending - !!a.pending || a.order - b.order) });
+  const site = await published(), rankOk = (id) => !site.directory.ranks.length || site.directory.ranks.includes(String(id));
+  res.json({ success: true, listAll: site.directory.listAll, items: users.map((u) => { const p = P[String(u._id)] || {}; return { id: String(u._id), name: u.fullName, rank: R[String(u.rank)] ? R[String(u.rank)].name : "", order: R[String(u.rank)] ? R[String(u.rank)].order : 999, status: u.status, hasPhoto: !!u.avatar, listed: shown(site, P[String(u._id)] || { listed: false }), rankShown: rankOk(u.rank), featured: !!p.featured, hidePhoto: !!p.hidePhoto, bio: p.bio || "", specialization: p.specialization || "", pending: p.pending && p.pending.at ? p.pending : null }; }).sort((a, b) => !!b.pending - !!a.pending || a.order - b.order) });
 }));
 router.put("/web/team/:id", can("web.manage"), wrap(async (req, res) => {
   need(OID.test(req.params.id), "No such member.", 404);
   const u = await User.findById(req.params.id).select("fullName").lean(); need(u, "No such member.", 404);
   const b = req.body || {}, set = {};
   for (const k of ["listed", "featured", "hidePhoto"]) if (b[k] !== undefined) set[k] = !!b[k];
+  if (b.listed !== undefined) set.hidden = !b.listed;
   if (b.bio !== undefined) set.bio = str(b.bio, 600);
   if (b.specialization !== undefined) set.specialization = str(b.specialization, 80);
   if (set.listed) { set.approvedByName = req.ems.user.fullName; set.approvedAt = new Date(); }
@@ -343,7 +351,7 @@ router.post("/web/team/:id/:act(approve|reject)", can("web.manage"), wrap(async 
   need(OID.test(req.params.id), "No such member.", 404);
   const p = await PublicProfile.findOne({ user: req.params.id }); need(p && p.pending && p.pending.at, "Nothing waiting for this member.", 409);
   const u = await User.findById(p.user).select("fullName").lean();
-  if (req.params.act === "approve") { p.bio = p.pending.bio; p.specialization = p.pending.specialization || ""; if (p.pending.wantListed !== undefined) p.listed = !!p.pending.wantListed; p.approvedByName = req.ems.user.fullName; p.approvedAt = new Date(); }
+  if (req.params.act === "approve") { p.bio = p.pending.bio; p.specialization = p.pending.specialization || ""; if (p.pending.wantListed !== undefined) { p.listed = !!p.pending.wantListed; p.hidden = !p.pending.wantListed; } p.approvedByName = req.ems.user.fullName; p.approvedAt = new Date(); }
   const note = str((req.body || {}).note, 300); if (req.params.act === "reject") need(note.length >= 3, "Say why (they will see it).");
   p.pending = undefined; await p.save();
   await A.audit(req, "web.profile." + req.params.act, { type: "user", id: p.user, label: u ? u.fullName : "" }, null, { bio: p.bio }, note);
