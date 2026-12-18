@@ -110,8 +110,17 @@
     return '<div class="page-head"><h1>My profile</h1></div>' + profileTabs("p") + '<div class="card"><div class="row" style="gap:14px;margin-bottom:14px">' + E.avatar(me, "lg") + "<div><h2 style=\"margin:0\">" + esc(me.fullName) + "</h2><div class=\"muted\">@" + esc(me.username) + "</div><div data-profile-photo></div></div></div>" +
       '<dl class="facts"><dt>EMS ID</dt><dd class="mono">' + esc(me.emsId) + "</dd><dt>Rank</dt><dd>" + E.rankChip(me.rank) + "</dd><dt>Call sign</dt><dd>" + esc(me.callSign || "–") + "</dd><dt>Status</dt><dd>" + E.statusBadge(me.status) + "</dd><dt>Division</dt><dd>" + esc(me.division || "–") +
       "</dd><dt>Specialisations</dt><dd>" + (me.specialisations.length ? me.specialisations.map(function (s) { return E.badge(s, "plain"); }).join(" ") : "–") + "</dd><dt>Discord</dt><dd>" + esc(me.discordName || "Not linked") + "</dd><dt>Joined</dt><dd>" + E.fmt.date(me.joinedAt) + "</dd><dt>My permissions</dt><dd>" + (me.isDirector ? "Everything (Director)" : me.perms.length + " permissions") + "</dd></dl>" +
-      '<p class="muted small" style="margin-bottom:0">Your details are kept by command staff. Ask them if something is wrong.</p></div>';
-  }, { title: "My profile", after: function () { (E.profileAfter || []).forEach(function (f) { f(); }); } });
+      '<p class="muted small" style="margin-bottom:0">Your details are kept by command staff. Ask them if something is wrong.</p></div>' + '<div data-mysecs></div>';
+  }, { title: "My profile", after: function () {
+    (E.profileAfter || []).forEach(function (f) { f(); });
+    // the same cards as HR → My profile (game characters, public website profile, awards …)
+    var me = { id: E.me.id, fullName: E.me.fullName }, box = $("[data-mysecs]");
+    var mine = (E.memberSections || []).filter(function (s) { return !s.show || s.show(me); });
+    Promise.all(mine.map(function (s) { return Promise.resolve(s.html(me)).catch(function () { return ""; }); })).then(function (parts) {
+      if (!box || !document.body.contains(box)) return;
+      box.innerHTML = parts.join(""); mine.forEach(function (s) { if (s.wire) s.wire(me); });
+    });
+  } });
   // two-factor card on the security page
   function codesHtml(list) { return '<div class="msg warn"><b>Save these recovery codes now.</b> Each works once if you lose your phone. They won\'t be shown again.</div><pre class="card mono" style="user-select:all">' + list.join("\n") + "</pre>"; }
   function tfa() {
