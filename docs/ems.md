@@ -310,7 +310,10 @@ approvals are described in **[ems-fivem.md](ems-fivem.md)**. The game-side insta
   - Clocking in on the website alone never makes anyone available.
   - With no game server connected, or a quiet one, the site says **Live status paused** and gives the last verified time; nobody is shown as available.
   - Pages update through a second Socket.IO channel, `/ems/api/v1/live-public`. It needs no sign-in, carries no data (only "status changed" or "content changed"), and works with polling only. Pages also refresh on a timer.
-- **Medical team**: nobody appears until a website manager lists them. Members can send a biography and specialization for approval from My profile.
+- **Medical team**: by default every active member (of the ranks ticked in the manager) is listed, and a manager can hide anyone. Untick "List every active member" to list only approved members. Members can send a biography and specialization for approval from My profile.
+- **Application test**: the apply form (`/ems/apply`) includes a test written for PHMC, with 17 questions in 4 sections: about you, your character, medical knowledge (7 multiple-choice questions scored on the server) and RP scenarios.
+  - Edit it in Public website → Recruitment, as text: `# Section`, `[short*]`/`[long]`/`[yesno]`/`[choice*]` questions, `-` options and `+` for the right one. It goes live when you publish.
+  - Right answers are never sent to applicants. Reviewers see every answer, right/wrong marks and the score on the application.
   - What visitors see (photo, bio, rank, department, availability, specialization, qualifications, achievements, joined, service) is chosen in the manager.
   - Usernames, EMS IDs, Discord and game identifiers, notes, discipline and patient data are never sent; the public API builds every answer field by field.
 - **Newsroom**: draft → (send for approval) → publish now or at a set time → unpublish → archive → delete. Writing needs `web.news`; publishing, scheduling and unpublishing need `web.publish`.
