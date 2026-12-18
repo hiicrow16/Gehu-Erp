@@ -169,6 +169,7 @@
     if (!hit) return shell("Not found", '<div class="card">' + E.empty("Page not found", "That EMS page doesn't exist.", '<a class="btn" href="/ems/dashboard">Go to the dashboard</a>') + "</div>");
     var o = hit.p.o;
     if (!o.public && !E.me) return E.go("/ems/login?next=" + encodeURIComponent(location.pathname + location.search), true);
+    if (!o.public && E.me && E.me.must2fa && path !== "/ems/profile/security") return E.go("/ems/profile/security", true); // their position needs two-factor sign-in first
     if (o.public && o.signedOutOnly && E.me) return E.go("/ems/dashboard", true);
     var perms = o.perms || (o.perm ? [o.perm] : null);
     if (perms && !E.canAny.apply(null, perms)) return shell(o.title || "No access", '<div class="card">' + E.empty("You don't have access to this page", "Ask command staff if you think you should.") + "</div>", o);

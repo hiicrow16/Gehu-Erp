@@ -39,6 +39,9 @@
 
   /* ---------- live updates ---------- */
   var lastEmergency = 0;
+  // other modules listen for live events with E.onLive(event, fn), before or after the socket exists
+  E._live = E._live || {};
+  E.onLive = function (ev, fn) { (E._live[ev] = E._live[ev] || []).push(fn); if (E.sock) E.sock.on(ev, fn); };
   function connect() {
     if (E.sock || !window.io || !E.me) return;
     E.sock = window.io(location.origin, { path: "/ems/api/v1/live", transports: ["polling"], withCredentials: true, reconnectionDelay: 2000, reconnectionDelayMax: 30000 });
@@ -51,6 +54,7 @@
     E.sock.on("config", function (c) { // an admin changed settings: pick up module switches and names without a reload
       E.loadMe().then(function () { if (c && c.area === "modules") E.route(); });
     });
+    Object.keys(E._live).forEach(function (ev) { E._live[ev].forEach(function (fn) { E.sock.on(ev, fn); }); });
     E.sock.on("connect_error", function () { /* sleeping backend or signed out: Socket.IO retries; the API stays the source of truth */ });
   }
   function emergency(force) {
@@ -154,6 +158,7 @@
       '<label class="check"><input type="checkbox" name="gateway"' + (s.gateway ? " checked" : "") + (s.enabled ? "" : " disabled") + '> <span><b>Bot connection on</b>' + (s.enabled ? "" : ' <span class="muted small">(turn Discord on first)</span>') + "</span></label>" +
       '<label class="check"><input type="checkbox" name="commands"' + (s.commands ? " checked" : "") + '> <span>Slash commands' + (s.commandsAt ? ' <span class="muted small">registered ' + F.ago(s.commandsAt) + "</span>" : "") + "</span></label>" +
       '<label class="check"><input type="checkbox" name="rankFromDiscord"' + (s.rankFromDiscord ? " checked" : "") + '> <span><b>Accept rank changes made in Discord</b> <span class="muted small">Applied only when the person who changed the role is a linked PHMC member allowed to make that change; anyone else\'s change is held for approval or put back.</span></span></label>' +
+      ((E._dc.commandList || []).length ? '<details style="margin:6px 0"><summary>Single commands</summary><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 14px;margin-top:6px">' + E._dc.commandList.map(function (c) { return '<label class="check"><input type="checkbox" data-cmd="' + esc(c.name) + '"' + ((s.commandsOff || []).indexOf(c.name) >= 0 ? '' : ' checked') + '> <span><b>/' + esc(c.name) + '</b> <span class="muted small">' + esc(c.description) + '</span></span></label>'; }).join('') + '</div></details>' : '') +
       '<div><button class="btn">Save bot settings</button></div></form>' +
       '<details style="margin-top:10px"><summary>What the bot needs in Discord</summary><ol class="steps"><li>Developer Portal → your app → <b>Bot</b> → turn on <b>Server Members Intent</b> (needed to see rank role changes). Message Content Intent is not needed.</li>' +
       '<li>Invite it with scopes <b>bot</b> and <b>applications.commands</b>, and the permissions <b>View Channels, Send Messages, Embed Links, Manage Roles, View Audit Log</b> (permissions number <code>268455040</code>), in every server you add.</li>' +
@@ -281,6 +286,7 @@
     var t = $("[data-dtoggle]"); if (t) t.onclick = function () { E.api("PUT", "/integrations/discord", { enabled: !E._dc.discord.enabled }).then(function (r) { E.toast(r.success ? "Saved." : r.message, !r.success); E.route(); }); };
     var bf = $("#dbF"); if (bf) bf.onsubmit = function (e) {
       e.preventDefault(); var s = E._dc.discord, body = { commands: bf.commands.checked, rankFromDiscord: bf.rankFromDiscord.checked };
+      if ($$('[data-cmd]', bf).length) body.commandsOff = $$('[data-cmd]', bf).filter(function (x) { return !x.checked; }).map(function (x) { return x.getAttribute('data-cmd'); });
       if (bf.gateway.checked !== !!s.gateway) body.gateway = bf.gateway.checked;
       E.api("PUT", "/integrations/discord", body).then(function (r) { E.toast(r.success ? "Saved." + (body.gateway ? " The bot connects within a few seconds." : "") : r.message, !r.success); if (r.success) setTimeout(E.route, body.gateway ? 3000 : 0); });
     };

@@ -131,7 +131,7 @@ router.post("/notifications/read", wrap(async (req, res) => {
 /* ---------- Discord settings ---------- */
 router.get("/integrations/discord", A.can("int.discord"), wrap(async (req, res) => {
   const [ranks, deps] = await Promise.all([Rank.find().sort({ order: 1 }).select("name").lean(), Department.find().sort({ name: 1 }).select("name").lean()]);
-  res.json({ success: true, discord: await discord.status(), ranks: ranks.map((r) => ({ id: String(r._id), name: r.name })), departments: deps.map((d) => ({ id: String(d._id), name: d.name })), env: { DISCORD_BOT_TOKEN: !!process.env.DISCORD_BOT_TOKEN } });
+  res.json({ success: true, discord: await discord.status(), ranks: ranks.map((r) => ({ id: String(r._id), name: r.name })), departments: deps.map((d) => ({ id: String(d._id), name: d.name })), env: { DISCORD_BOT_TOKEN: !!process.env.DISCORD_BOT_TOKEN }, commandList: require("../../lib/ems/discordBot").COMMANDS.map(([name, description]) => ({ name, description })) });
 }));
 const snow = (v, label) => { const s = str(v, 22); need(!s || discord.SNOW.test(s), `${label}: a Discord ID is 15 to 22 digits (Developer Mode on, then right-click → Copy ID).`); return s; };
 const audited = async (req, before, label = "Discord") => {
@@ -170,6 +170,7 @@ router.put("/integrations/discord", A.can("int.discord"), wrap(async (req, res) 
   if (b.gateway !== undefined) { if (b.gateway) need(before.enabled || b.enabled, "Turn Discord on first (it needs a passing check).", 409); set["discord.gateway"] = !!b.gateway; }
   if (b.rankFromDiscord !== undefined) set["discord.rankFromDiscord"] = !!b.rankFromDiscord;
   if (b.commands !== undefined) { set["discord.commands"] = !!b.commands; set["discord.commandsAt"] = null; }
+  if (b.commandsOff !== undefined) { const names = new Set(require("../../lib/ems/discordBot").COMMANDS.map((x) => x[0])); need(Array.isArray(b.commandsOff) && b.commandsOff.every((n) => names.has(n)), "Unknown slash command."); set["discord.commandsOff"] = [...new Set(b.commandsOff)]; set["discord.commandsAt"] = null; }
   if (b.enabled !== undefined) {
     if (b.enabled) { need(process.env.DISCORD_BOT_TOKEN, "Add DISCORD_BOT_TOKEN on the server first. Until then Discord stays off.", 409); const s = await discord.status(); need(s.state === "connected", "Run a successful check first, so we know Discord answers.", 409); }
     set["discord.enabled"] = !!b.enabled;
@@ -179,7 +180,7 @@ router.put("/integrations/discord", A.can("int.discord"), wrap(async (req, res) 
   if (set["discord.servers"]) set["discord.servers"] = set["discord.servers"].map(discord.normServer);
   await require("../../lib/ems/config").save(req, set, "discord");
   const after = await audited(req, before);
-  await refresh(req, set["discord.commands"] !== undefined || ids);
+  await refresh(req, set["discord.commands"] !== undefined || set["discord.commandsOff"] !== undefined || ids);
   res.json({ success: true, discord: after });
 }));
 

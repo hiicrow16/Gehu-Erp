@@ -10,6 +10,9 @@ const departmentSchema = new Schema({
   description: { type: String, default: "", maxlength: 400 },
   color: { type: String, default: "#38bdf8", match: /^#[0-9a-f]{6}$/i },
   head: { type: ID, ref: "EmsUser", default: null },
+  parent: { type: ID, ref: "EmsDepartment", default: null }, // a sub-department sits under another
+  supervisors: [{ type: ID, ref: "EmsUser" }],
+  archived: { type: Boolean, default: false },
 }, { timestamps: true, collection: "emsDepartments" });
 const Department = mongoose.models.EmsDepartment || mongoose.model("EmsDepartment", departmentSchema);
 
@@ -57,6 +60,8 @@ const shiftSchema = new Schema({
   open: { type: Boolean, default: true }, // members may sign themselves up
   members: [{ type: ID, ref: "EmsUser" }],
   notes: { type: String, default: "", maxlength: 600 },
+  type: { type: String, default: "standard", maxlength: 20 }, // a key from the shift types setting
+  attendance: [{ _id: false, user: { type: ID, ref: "EmsUser" }, status: String, note: String, by: { type: ID, ref: "EmsUser" }, byName: String, at: Date }], // corrections only; the rest is worked out from duty
   createdBy: { type: ID, ref: "EmsUser" },
 }, { timestamps: true, collection: "emsShifts" });
 shiftSchema.index({ startsAt: 1 });

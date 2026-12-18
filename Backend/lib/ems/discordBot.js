@@ -81,7 +81,8 @@ async function registerCommands(appId) {
   const c = await D.cfg();
   if (!appId) return;
   const { Setting } = require("../../models/ems/core");
-  const all = COMMANDS.map(([name, description, options]) => ({ name, description, type: 1, options: options || [], dm_permission: false }));
+  const off = new Set(c.commandsOff || []);
+  const all = COMMANDS.filter(([name]) => !off.has(name)).map(([name, description, options]) => ({ name, description, type: 1, options: options || [], dm_permission: false }));
   for (const sv of D.live(c)) {
     const body = c.commands === false || !sv.commands ? [] : all;
     try { await D.call("PUT", `/applications/${appId}/guilds/${sv.guildId}/commands`, body); await D.log("commands", true, `${D.label(sv)}: ` + (body.length ? `${body.length} slash commands registered` : "slash commands removed")); }
@@ -97,6 +98,7 @@ async function interaction(i) {
   try {
     const sv = D.serverByGuild(c, i.guild_id);
     if (!sv || !sv.commands || c.commands === false) out = { content: "This bot only answers in the PHMC servers set up on EMS Command." };
+    else if ((c.commandsOff || []).includes(i.data.name)) out = { content: "Command staff have switched this command off. Use the website instead." };
     else out = await require("./discordCommands").run(i.data.name, i.data.options || [], (i.member && i.member.user) || i.user || {});
   } catch (e) { out = { content: "Something went wrong. Try again, or use the website." }; console.error("[ems] slash command:", e.message); }
   out.allowed_mentions = { parse: [] };

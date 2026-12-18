@@ -110,6 +110,36 @@ router.post("/duty", A.wrap(async (req, res) => {
 }));
 const fmt = (s) => { s = Math.max(0, Math.round(s || 0)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h} h ${m} min` : `${m} min`; };
 
+/* ---------- dispatch: a call from the game (a 911 script, a panic button, an alert), and units responding ---------- */
+// body: { externalId?, title, type?, priority?, location?, postal?, coords?: {x,y,z}, details?, caller? }
+router.post("/calls", A.wrap(async (req, res) => {
+  const s = await A.settings();
+  if (s.modules && s.modules.dispatch === false) return fail(res, 403, "Dispatch is switched off on EMS Command.");
+  const D = require("./dispatch");
+  try {
+    const { call, duplicate } = await D.createCall(req.data, { source: "fivem", server: req.server.key, externalId: A.str(req.data.externalId, 60) });
+    res.status(duplicate ? 200 : 201).json({ success: true, duplicate, call: { id: String(call._id), ref: D.label(call), status: call.status } });
+  } catch (e) { if (e instanceof A.Nope) return fail(res, e.status || 400, e.message); throw e; }
+}));
+// body: { player, call: number, action: "attach" | "status", status? }   → /emsattach 12, /emsunit "On scene"
+router.post("/calls/respond", A.wrap(async (req, res) => {
+  const s = await A.settings();
+  if (s.modules && s.modules.dispatch === false) return res.json({ success: false, message: "Dispatch is switched off." });
+  const m = await memberOf(req);
+  if (m.error) return res.json({ success: false, message: m.error });
+  const { perms } = await A.load(m.user);
+  if (!perms.has("dispatch.view")) return res.json({ success: false, message: "Your PHMC rank can't take calls." });
+  const D = require("./dispatch"), n = parseInt(req.data.call, 10), act = String(req.data.action || "");
+  const call = Number.isFinite(n) ? await D.Call.findOne({ number: n }) : await D.Call.findOne({ status: "Assigned", units: { $elemMatch: { user: m.user._id, status: { $ne: "Cleared" } } } });
+  if (!call) return res.json({ success: false, message: Number.isFinite(n) ? `No call ${n}.` : "You're not on a call." });
+  try {
+    if (act === "attach") await D.attach(call, m.user, m.user);
+    else if (act === "status") await D.unitStatus(call, m.user._id, String(req.data.status || ""), m.user);
+    else return fail(res, 400, "Unknown action.");
+    res.json({ success: true, message: `${D.label(call)}: ${act === "attach" ? "attached" : String(req.data.status)}.`, call: { ref: D.label(call), title: call.title, location: call.location, postal: call.postal, coords: call.coords || null } });
+  } catch (e) { if (e instanceof A.Nope) return res.json({ success: false, message: e.message }); throw e; }
+}));
+
 /* ---------- /emslink CODE: the player proves the character is theirs ---------- */
 router.post("/link", A.wrap(async (req, res) => {
   const code = String(req.data.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");

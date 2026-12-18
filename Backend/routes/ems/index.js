@@ -17,12 +17,23 @@ router.get("/settings/public", A.wrap(async (req, res) => res.json({ success: tr
 router.use(require("../../lib/ems/config").guard); // a switched-off module refuses its API (data kept)
 router.use("/", require("./hr").pub); // the public application form (no sign-in)
 router.use("/", require("./files").pub); // logos are public; profile photos check the session themselves
+router.use("/", require("./patients").pub); // the public certificate check
+router.use("/", require("./twofactor")); // the code step of signing in, and my two-factor setup (checks sign-in itself)
 router.use("/", require("./auth")); // login, setup, reset links: some routes are public, the rest check sign-in themselves
 router.use(A.signedIn); // everything below needs an EMS session
 router.use("/", require("./access"));
 router.use("/", require("./org")); // before people: /members/export.csv
 router.use("/", require("./hr")); // before people: keeps leave status current when members are read
 router.use("/", require("./people"));
+router.use("/", require("./personnel")); // org chart, profile fields, awards, reviews, temporary access
+router.use("/", require("./dispatch")); // emergency calls and units
+router.use("/", require("./patients")); // patient records and certificates
+router.use("/", require("./academy")); // courses, exams, certifications
+router.use("/", require("./shifts")); // shift types, swaps, attendance
+router.use("/", require("./inventory")); // stock and fleet maintenance
+router.use("/", require("./insight")); // operations analytics
+router.use("/", require("./forms")); // form builder, automation rules, my notification settings
+router.use("/", require("./documents")); // document manager
 router.use("/", require("./duty"));
 router.use("/", require("./sop"));
 router.use("/", require("./training"));

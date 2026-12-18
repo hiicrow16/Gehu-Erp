@@ -16,18 +16,34 @@ const { need, wrap, str, OID } = A;
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 4 } }).single("file");
 
 /* ---------- departments ---------- */
-const deptView = (d, count) => ({ id: String(d._id), name: d.name, description: d.description, color: d.color, head: d.head ? String(d.head) : null, members: count || 0 });
+const deptView = (d, count) => ({ id: String(d._id), name: d.name, description: d.description, color: d.color, head: d.head ? String(d.head) : null, parent: d.parent ? String(d.parent) : null, supervisors: (d.supervisors || []).map(String), archived: !!d.archived, members: count || 0 });
 router.get("/departments", wrap(async (req, res) => {
   const [list, counts] = await Promise.all([Department.find().sort({ name: 1 }).lean(), User.aggregate([{ $match: { archived: false, department: { $ne: null } } }, { $group: { _id: "$department", n: { $sum: 1 } } }])]);
   const n = Object.fromEntries(counts.map((c) => [String(c._id), c.n]));
   res.json({ success: true, items: list.map((d) => deptView(d, n[String(d._id)])) });
 }));
-const deptFields = async (b) => {
+const deptFields = async (b, self) => {
   const out = {};
   if (b.name !== undefined) { out.name = str(b.name, 60); need(out.name.length >= 2, "Give the department a name."); out.key = out.name.toLowerCase(); }
   if (b.description !== undefined) out.description = str(b.description, 400);
   if (b.color !== undefined) { need(/^#[0-9a-f]{6}$/i.test(b.color), "Colours are written like #38bdf8."); out.color = b.color.toLowerCase(); }
   if (b.head !== undefined) { if (!b.head) out.head = null; else { need(OID.test(String(b.head)) && await User.exists({ _id: b.head, archived: false }), "Pick a member as head."); out.head = b.head; } }
+  if (b.parent !== undefined) {
+    if (!b.parent) out.parent = null;
+    else {
+      need(OID.test(String(b.parent)) && String(b.parent) !== String(self || ""), "Pick another department as the parent.");
+      // no loops: walk up from the new parent; we must never reach this department
+      let cur = String(b.parent), hops = 0;
+      while (cur && hops++ < 20) { need(cur !== String(self || ""), "That would put the department inside itself."); const p = await Department.findById(cur).select("parent").lean(); need(p, "That parent department doesn't exist."); cur = p.parent ? String(p.parent) : null; }
+      out.parent = b.parent;
+    }
+  }
+  if (b.supervisors !== undefined) {
+    const ids = [...new Set((Array.isArray(b.supervisors) ? b.supervisors : String(b.supervisors || "").split(",")).map((x) => String(x).trim()).filter((x) => OID.test(x)))].slice(0, 10);
+    need((await User.countDocuments({ _id: { $in: ids }, archived: false })) === ids.length, "One of those supervisors isn't a member.");
+    out.supervisors = ids;
+  }
+  if (b.archived !== undefined) out.archived = !!b.archived;
   return out;
 };
 router.post("/departments", A.can("personnel.departments"), wrap(async (req, res) => {
@@ -40,7 +56,7 @@ router.post("/departments", A.can("personnel.departments"), wrap(async (req, res
 router.put("/departments/:id", A.can("personnel.departments"), wrap(async (req, res) => {
   need(OID.test(req.params.id), "No such department.", 404);
   const d = await Department.findById(req.params.id); need(d, "No such department.", 404);
-  const f = await deptFields(req.body || {});
+  const f = await deptFields(req.body || {}, d._id);
   if (f.key && f.key !== d.key) need(!(await Department.exists({ key: f.key })), "A department with that name already exists.", 409);
   const before = deptView(d); Object.assign(d, f); await d.save();
   await A.audit(req, "department.update", { type: "department", id: d._id, label: d.name }, before, deptView(d));
@@ -50,6 +66,7 @@ router.delete("/departments/:id", A.can("personnel.departments"), wrap(async (re
   need(OID.test(req.params.id), "No such department.", 404);
   const d = await Department.findByIdAndDelete(req.params.id); need(d, "No such department.", 404);
   const r = await User.updateMany({ department: d._id }, { $set: { department: null } });
+  await Department.updateMany({ parent: d._id }, { $set: { parent: d.parent || null } }); // sub-departments move up one level
   await A.audit(req, "department.delete", { type: "department", id: d._id, label: d.name }, undefined, undefined, `${r.modifiedCount} members moved out`);
   res.json({ success: true });
 }));

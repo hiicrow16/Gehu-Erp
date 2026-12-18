@@ -21,6 +21,7 @@ async function seed() {
     for (const [i, [name, short, d, callsignPrefix, perms]] of P.RANKS.entries())
       await Rank.create({ name, short, order: i + 1, division: P.DIVISIONS[d], callsignPrefix, perms: [...new Set(perms)], ftoEligible: P.FTO_RANKS.includes(name) });
   }
+  await require("../../lib/ems/permRollout").rollout();
 }
 async function newId() { const s = await A.settings(); return `${s.idPrefix}-${String(await counter("emsId")).padStart(4, "0")}`; }
 
@@ -67,6 +68,10 @@ router.post("/auth/login", loginLimit, wrap(async (req, res) => {
     throw new A.Nope(wrong, 401);
   }
   if (user.archived || !CAN_SIGN_IN.includes(user.status)) { await ev(false, "status"); throw new A.Nope(`This account is ${user.archived ? "archived" : user.status.toLowerCase()}${user.statusReason ? ": " + user.statusReason : ""}. Speak to command staff.`, 403); }
+  if (user.totp && user.totp.enabled) { // the password was right; now the code from their app (routes/ems/twofactor.js)
+    await ev(true, "password-ok");
+    return res.json({ success: true, twoFactor: true, ticket: await require("./twofactor").ticketFor(user) });
+  }
   await User.updateOne({ _id: user._id }, { $set: { failedLogins: 0, lockUntil: null, lastLoginAt: new Date() } });
   await ev(true, "ok");
   const sess = await A.startSession(req, res, user);
@@ -84,7 +89,7 @@ router.post("/auth/logout", A.signedIn, wrap(async (req, res) => {
 // who am I: profile, rank, permissions, the CSRF token for this session, and the hospital identity
 router.get("/auth/me", A.signedIn, wrap(async (req, res) => {
   const s = await A.settings();
-  res.json({ success: true, csrf: req.ems.session.csrf, me: { ...V.member(req.ems.user, req.ems.rank, true), isDirector: !!req.ems.user.isDirector, perms: [...req.ems.perms].sort() }, hospital: V.publicSettings(s), modules: require("../../lib/ems/config").modState(s), modulePages: Object.fromEntries(require("../../lib/ems/config").MODULES.map((m) => [m.key, m.pages])) });
+  res.json({ success: true, csrf: req.ems.session.csrf, me: { ...V.member(req.ems.user, req.ems.rank, true), isDirector: !!req.ems.user.isDirector, twoFactor: !!(req.ems.user.totp && req.ems.user.totp.enabled), must2fa: !(req.ems.user.totp && req.ems.user.totp.enabled) && require("../../lib/ems/totp").required(await A.settings(), req.ems.user, req.ems.perms), perms: [...req.ems.perms].sort() }, hospital: V.publicSettings(s), modules: require("../../lib/ems/config").modState(s), modulePages: Object.fromEntries(require("../../lib/ems/config").MODULES.map((m) => [m.key, m.pages])) });
 }));
 
 /* ---------- passwords ---------- */

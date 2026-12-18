@@ -122,14 +122,14 @@ There is no dispatch or MDT yet.
 |---|---|
 | Dynamic config engine with versions, history, restore | Phase 1: **Implemented + Tested** (this change) |
 | Module manager | Phase 1: **Implemented + Tested** (this change) |
-| Org chart, sub-departments | Not started (departments exist, flat) |
-| Temporary / expiring permissions, approval for self-grants | Not started |
-| Configurable profile fields | Not started |
-| Dispatch + MDT | Not started (needs your hospital/ambulance resources to inspect first) |
-| Patient records (beyond the 7 report forms) | Not started |
-| Academy courses / question banks / certifications with expiry | Partial (FTP/FTO only) |
-| Shift swaps, attendance alerts | Partial (shifts exist) |
-| Inventory with stock thresholds | Not started (fleet register exists) |
+| Org chart, sub-departments | Phase 3: **Tested** (sub-departments with loop check, supervisors, org chart page) |
+| Temporary / expiring permissions, approval for self-grants | Phase 3: **Tested** (1 hour to 30 days, never to yourself, only permissions you hold, audited, end by themselves) |
+| Configurable profile fields | Phase 3: **Tested** (Control centre → Profile fields; staff-only and self-edit options); awards, commendations and performance reviews also added |
+| Dispatch + MDT | Phase 6: **Tested** locally (website board, units, timeline, live refresh; game calls through the signed bridge and the bridge Lua 1.1.0 in the Lua test harness). **Not production verified** on a real QBCore or Qbox server |
+| Patient records (beyond the 7 report forms) | Phase 7: **Tested** (records, flags, encounters linked to reports and calls, every opening audited) |
+| Academy courses / question banks / certifications with expiry | Phase 8: **Tested** (server-marked exams, shuffled choices, time limit, attempt limit, retake wait, certificates with a public check page and PDF, expiry reminders) |
+| Shift swaps, attendance alerts | Phase 9: **Tested** (shift types, swaps with approval, attendance worked out from duty sessions, audited corrections) |
+| Inventory with stock thresholds | Phase 10: **Tested** (categories, atomic stock use, one low-stock alert until restocked, counts, usage report, fleet maintenance jobs) |
 | Form builder, workflow automation | Not started |
 | Google two-way sync with field mapping | Not started (one-way export exists) |
 | Document manager | Not started (SOP manager exists) |
@@ -174,3 +174,24 @@ Each phase adds code. No existing collection is renamed or rewritten.
 
 Status: **Tested** (`emsctl` 53/53 API checks, `emsui9` 19/19 page checks in Chrome, all earlier suites re-run).
 Production verified once you try it on hiicrow.site. Later phases follow the prompt's order and are not started.
+
+## O. Phases 3 to 6 (18 Dec 2026)
+
+| Phase | What | Status |
+|---|---|---|
+| 3 | Org chart, sub-departments, supervisors, profile fields, awards, reviews, temporary access | Tested (emsp3 38, emsui10) |
+| 4–5 | Discord channel purposes for dispatch, academy, inventory, automation and an admin log; single slash commands on/off | Tested against the Discord stand-in (emsbot 67). Not production verified on real Discord |
+| 6 | Dispatch: calls, units, statuses, notes, close/cancel/reopen, settings, game calls and /emsattach, /emsunit | Tested (emsdisp 46, emsui10). FiveM part **not production verified** |
+
+New permissions reach existing ranks once, by the starting defaults (`lib/ems/permRollout.js`): members get dispatch.view; Paramedic, Doctor and above get dispatch.create; command ranks get dispatch.manage, hr.awards, hr.reviews. After that the Director's edits stand.
+| 7 | Patient records and certificates with a public check page | Tested (emsp710, emsui11) |
+| 8 | Academy | Tested (emsp710, emsui11) |
+| 9 | Shift types, swaps, attendance | Tested (emsp710, emsui11) |
+| 10 | Inventory and fleet maintenance | Tested (emsp710, emsui11) |
+
+| 11 | Operations analytics (dispatch response times, units, attendance, academy pass rates, certificates, stock use) | Tested (emsp1114, emsui12) |
+| 12 | Form builder with approval, automation rules (fixed triggers and actions only), personal notification muting | Tested (emsp1114, emsui12) |
+| 13 | Document manager (uploads checked by content, versions, view permissions, Google links) | Tested (emsp1114, emsui12). Google files are **links only**: nothing is synced from Google Drive. |
+| 14 | Two-factor sign-in (authenticator app codes, recovery codes, required for admins or everyone, admin reset) | Tested (emsp1114, emsui12). Set `EMS_TOTP_KEY` on Render (any long random text) to keep the encryption key outside the database; until then a random key is kept in the `emsKeys` collection, which backups leave out. |
+
+None of phases 3 to 14 is **production verified** until it has been used on the live site; FiveM dispatch also needs a real QBCore or Qbox server.

@@ -5,7 +5,7 @@ lua54 'yes'
 name 'phmc_ems_bridge'
 author 'HIICROW'
 description 'PHMC EMS Command bridge: reports verified EMS duty presence to EMS Command (QBCore and Qbox)'
-version '1.0.0'
+version '1.1.0'
 
 -- Everything that talks to EMS Command runs on the server. The client file only adds chat suggestions.
 shared_scripts {
@@ -23,6 +23,7 @@ server_scripts {
     'server/api.lua',
     'server/player.lua',
     'server/duty.lua',
+    'server/dispatch.lua',
     'server/heartbeat.lua',
     'server/commands.lua',
     'server/recovery.lua',

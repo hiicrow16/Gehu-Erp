@@ -13,8 +13,8 @@ const T = require("./time");
 
 const MODELS = [Setting, Counter, Rank, Role, User, Department, Slot, Duty, Shift, Sop, SopAck, Training, Application, Leave, Promotion, Discipline, Event, Announcement, AnnRead, Audit];
 const { Asset, Report } = require("../../models/ems/records");
-const extra = () => [Asset, Report];
-const HIDE = { emsUsers: { passwordHash: 0, failedLogins: 0, lockUntil: 0 } };
+const extra = () => [Asset, Report, ...require("./registry").list()];
+const HIDE = { emsUsers: { passwordHash: 0, failedLogins: 0, lockUntil: 0, totp: 0 } };
 
 async function snapshot() {
   const out = { format: "ems-command-backup", version: 1, createdAt: new Date().toISOString(), note: "No passwords, sessions or reset links are included. Members set a new password after a restore.", collections: {} };

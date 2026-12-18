@@ -62,7 +62,9 @@ async function load(user) {
     roles.push(...found);
     queue = found.map((r) => r.inherits && String(r.inherits)).filter(Boolean);
   }
-  return { rank, roles, perms: P.effective(user, rank, roles) };
+  const now = Date.now(), temp = (user.tempGrants || []).filter((g) => g && g.until && new Date(g.until) > now).map((g) => g.perm);
+  const u = temp.length ? { isDirector: user.isDirector, grants: [...(user.grants || []), ...temp], denies: user.denies } : user;
+  return { rank, roles, perms: P.effective(u, rank, roles) };
 }
 
 // sign-in check for every EMS route (except the few public ones)
@@ -80,6 +82,10 @@ const signedIn = wrap(async (req, res, next) => {
     await Session.updateOne({ _id: sess._id }, { $set: { lastSeenAt: sess.lastSeenAt, expiresAt: sess.expiresAt } });
   }
   const { rank, roles, perms } = await load(user);
+  if (!(user.totp && user.totp.enabled) && !/^\/(auth\/(me|logout|2fa)|settings\/public|notifications)/.test(req.path)) {
+    const s = await settings();
+    if (require("./totp").required(s, user, perms)) throw new Nope("Set up two-factor sign-in first: My profile → Password and sessions.", 403);
+  }
   req.ems = { user, rank, roles, perms, session: sess };
   next();
 });

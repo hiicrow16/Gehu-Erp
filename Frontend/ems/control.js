@@ -7,7 +7,7 @@
 
   var AREA = { branding: "Branding", system: "System", security: "Security", duty: "Duty", discord: "Discord", fivem: "FiveM", google: "Google", recruitment: "Recruitment", training: "Training", hr: "HR rules", modules: "Modules", logos: "Logos" };
   var tabs = function (on) {
-    return '<div class="row" style="margin:-4px 0 16px;gap:6px">' + [["", "Overview"], ["/modules", "Modules"], ["/history", "Settings history"], ["/hr", "HR rules"]].map(function (t) {
+    return '<div class="row" style="margin:-4px 0 16px;gap:6px">' + [["", "Overview"], ["/modules", "Modules"], ["/history", "Settings history"], ["/hr", "HR rules"], ["/fields", "Profile fields"]].map(function (t) {
       return '<a class="btn' + (t[0] === on ? " pri" : "") + '" href="/ems/admin/control' + t[0] + '">' + t[1] + "</a>";
     }).join("") + "</div>";
   };

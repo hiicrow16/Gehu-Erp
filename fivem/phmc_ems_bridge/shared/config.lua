@@ -1,7 +1,7 @@
 -- Defaults for anything missing from config.lua, and the resource version reported to EMS Command.
 Config = Config or {}
 PHMC = PHMC or {}
-PHMC.Version = '1.0.0'
+PHMC.Version = '1.1.0'
 
 local defaults = {
     Framework = 'auto', ApiUrl = 'https://hiicrow.site/ems/api/v1/bridge', ServerId = 'phmc-main', ServerName = 'PHMC RP',

@@ -222,3 +222,8 @@ dl.facts.rep dt.ck{font-weight:700;text-align:right}dl.facts.rep dt.ck.y{color:v
 
 /* control centre */
 .cc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;align-items:stretch}.cc-grid>.card{margin:0}
+/* org chart */
+.org-ranks{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.org-div h3{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3)}
+.org-rank{padding:6px 0;border-top:1px solid var(--line)}.org-rank .small{margin-top:3px}
+.org-tree{display:flex;flex-direction:column;gap:10px}.org-card{border:1px solid var(--line);border-left:4px solid var(--pri);border-radius:8px;padding:8px 12px;background:var(--card2)}
+.org-kids{margin:8px 0 0 22px;padding-left:12px;border-left:1px dashed var(--line2);display:flex;flex-direction:column;gap:8px}

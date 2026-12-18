@@ -274,6 +274,32 @@ approvals are described in **[ems-fivem.md](ems-fivem.md)**. The game-side insta
   specialisation list (also the roster sheet's tick columns). They were fixed in code before; the defaults are the
   old values.
 
+## People and dispatch (master plan phases 3 to 6)
+
+- **Org chart** (Department → Org chart): ranks by division with who holds them, and the department tree. Departments can sit inside another (no loops) and have a head and up to 10 supervisors. Deleting a department moves its sub-departments up one level.
+- **Profile fields** (Control centre → Profile fields): extra fields on every profile. Types: short text, long text, number, date, choice list, yes/no. Each can be required, staff-only, or editable by the member.
+- **Awards, reviews, temporary access** are on each profile and on **My profile**. Reviews use the HR scorecard; the member acknowledges them. Temporary access (Director / sys.admins) lasts 1 hour to 30 days, can't be given to yourself, only covers permissions you hold, and ends by itself.
+- **Discord**: new channel purposes (dispatch, academy, inventory, automation, admin log). Single slash commands can be switched off; they are removed from Discord at the next registration, and an old client using one is told it's off.
+- **Dispatch** (Operations → Dispatch): calls with priority P1 to P4, type, location, postal. Members on PHMC duty attach themselves (switchable), dispatchers assign. A unit can be on one call at a time. Units on duty get a notification for P1 and P2 calls (setting). Every change goes on the call timeline and refreshes open boards live.
+- **Game calls**: the bridge resource 1.1.0 adds `exports.phmc_ems_bridge:CreateCall({...})` for other scripts (a repeated `externalId` returns the first call), `/emsattach NUMBER` (sets a GPS waypoint) and `/emsunit enroute|onscene|transporting|hospital|clear`. Tested in the Lua harness only, not yet on a live QBCore or Qbox server.
+
+## Patients, academy, shifts and stock (master plan phases 7 to 10)
+
+- **Patient records** (Operations → Patient records): role-play characters with citizen ID, blood type, allergies, conditions, flags (DNR, Violent …) and encounters that can link a report (PCR-…) and a dispatch call (CALL-…). Every opening of a record is in the audit log. Members can read and write records; archive hides one from search.
+- **Certificates** (Training → Certificates): issued by command staff (certs.issue) or by passing an academy course. Each has a 12-character code; anyone can check it at **/ems/verify** without signing in (name, title, dates, valid / expired / revoked only). Each has a PDF. Holders are reminded 14 days before a certificate runs out.
+- **Academy** (Training → Academy): courses with lessons and a question bank. The server draws the questions, shuffles the choices and keeps the answers; it enforces the pass mark, time limit, number of attempts and the wait before a retake. A pass can issue a certificate valid for a set number of days. Staff assign courses with a due date and can reset someone's attempts (audited with the old scores).
+- **Shifts**: shift types with colours (Shifts → Rules), swap requests (to a named member or anyone; command approval is a setting), and attendance worked out from PHMC duty sessions: present, late (setting), left early, missed. Staff with shifts.swap can change a status with a reason. Each profile shows the last 30 days.
+- **Inventory** (Operations → Inventory): stock items by category and location. Members record what they used (never below zero, even two at once); stock managers add stock and record counts with a reason. One alert (bell and the Discord inventory channel) when an item reaches its minimum, until it's restocked. **Fleet maintenance** plans and signs off jobs per vehicle; signing off can put the vehicle back in service. Inventory needs the Fleet module on.
+
+## Forms, automation, documents and two-factor (master plan phases 11 to 14)
+
+- **Operations analytics** (Analytics → Operations): calls by priority and type, median time from a call to the first unit and to "On scene", busiest units, shift attendance, academy pass rates, certificates running out, stock used most. Only real records count.
+- **Forms** (HR → Forms): command staff (forms.manage) build forms from short text, long text, number, date, choice and tick-box questions, and pick who sees and decides the answers. Members fill them in; reviewers approve or reject with a reason, and the member is told.
+- **Automation** (Admin → Automation, automation.manage): "when this happens, if these conditions hold, do these things". Triggers: a call is created, a course is passed, a certificate expires within 14 days, stock reaches its minimum, a form is sent, a member account is made, a shift swap is approved. Actions: notify everyone with a permission, notify the member it's about, post to a Discord channel purpose, assign a course. Text uses {{placeholders}} filled with plain text. Nothing typed in a rule is ever run as code. Every run is logged.
+- **My notifications** (My profile): untick kinds you don't want in your bell. Urgent ones always arrive.
+- **Documents** (Operations → Documents): PDFs, pictures, Word / Excel / PowerPoint and .txt / .csv files up to 10 MB, checked by their first bytes, in folders, with versions and a "who can see it" permission. PDFs and pictures open in a sandboxed tab; other files download. Google Docs / Sheets / Drive files can be added as links (links only: nothing is copied from Google). Archive first; only a Director deletes for good.
+- **Two-factor sign-in** (My profile → Password and sessions): after the password, a 6-digit code from an authenticator app, or one of ten one-time recovery codes. Settings → Security can require it for the Director and anyone with system permissions, or for everyone; members who need it and haven't set it up can only open the setup page. An admin above a member can reset it (lost phone), which signs them out everywhere. Secrets are encrypted: set `EMS_TOTP_KEY` on Render (long random text) to keep the key outside the database.
+
 ## Render free plan: what to expect
 
 - The backend sleeps after ~15 minutes without visitors; the first visit after that waits ~30–60 seconds while it wakes. EMS pages keep retrying quietly and the live connection reconnects by itself.

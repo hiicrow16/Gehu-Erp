@@ -3,6 +3,32 @@
 // The Director is a protected flag on the account, not a permission, so nobody can grant it.
 
 const GROUPS = [
+  ["Dispatch", [
+    ["dispatch.view", "See the dispatch board and attach to calls"],
+    ["dispatch.create", "Create emergency calls"],
+    ["dispatch.manage", "Assign units, edit, cancel and reopen calls; dispatch settings"],
+  ]],
+  ["Patients and certificates", [
+    ["patients.view", "Search and open patient records (each opening is audited)"],
+    ["patients.edit", "Create and edit patient records and encounters"],
+    ["certs.issue", "Issue and revoke certificates"],
+  ]],
+  ["Academy", [
+    ["academy.view", "Take academy courses and exams"],
+    ["academy.manage", "Write courses, lessons and exams; manage certifications"],
+  ]],
+  ["Shifts and stock", [
+    ["shifts.swap", "Approve shift swaps and mark missed shifts"],
+    ["inventory.view", "See stock levels"],
+    ["inventory.manage", "Add stock items, record stock in and out, fleet maintenance"],
+  ]],
+  ["Insight and automation", [
+    ["analytics.view", "See analytics dashboards"],
+    ["forms.manage", "Build forms"],
+    ["automation.manage", "Set up automation rules"],
+    ["docs.view", "Open the document library"],
+    ["docs.manage", "Add, version and remove documents"],
+  ]],
   ["Personnel", [
     ["personnel.view", "View the full roster and profiles"],
     ["personnel.create", "Create staff accounts"],
@@ -48,6 +74,8 @@ const GROUPS = [
     ["hr.promotions", "Approve promotions"],
     ["hr.discipline.limited", "Issue verbal warnings"],
     ["hr.discipline", "Manage disciplinary records"],
+    ["hr.awards", "Give awards and commendations"],
+    ["hr.reviews", "Write performance reviews"],
   ]],
   ["Calendar", [
     ["cal.manage", "Schedule meetings and training sessions"],
@@ -93,8 +121,8 @@ const valid = (k) => ALL.includes(k);
 // FTO; Promote Yes → approve, Limited → recommend; Discipline Yes → full, Limited → verbal warnings only. The SOP also
 // says administrative authority comes from the chain of command, so command ranks get the HR and personnel tools.
 // System and integration permissions start with the Director only. The Director can change every default.
-const MEMBER = ["sop.view", "reports.create", "assets.view"];
-const TRAIN = ["training.fto"];
+const MEMBER = ["sop.view", "reports.create", "assets.view", "dispatch.view", "academy.view", "inventory.view", "docs.view", "patients.view", "patients.edit"];
+const TRAIN = ["training.fto", "dispatch.create"];
 const LIMITED = ["hr.promotions.recommend", "hr.discipline.limited"];
 const COMMAND = [
   "personnel.view", "personnel.create", "personnel.edit", "personnel.archive", "personnel.rank", "personnel.departments", "personnel.accounts",
@@ -104,7 +132,8 @@ const COMMAND = [
   "training.fto", "training.assignTrainees", "training.assignFto", "training.edit", "training.approve", "training.certify",
   "hr.applications", "hr.leave", "hr.promotions.recommend", "hr.promotions", "hr.discipline.limited", "hr.discipline",
   "cal.manage", "reports.view", "reports.approve", "reports.export", "assets.manage",
-  "fivem.monitor", "fivem.link", "sync.approve",
+  "fivem.monitor", "fivem.link", "sync.approve", "hr.awards", "hr.reviews",
+  "dispatch.create", "dispatch.manage", "academy.manage", "certs.issue", "patients.view", "patients.edit", "shifts.swap", "inventory.manage", "analytics.view", "forms.manage", "automation.manage", "docs.manage",
 ];
 // SOP §19: "An FTO must hold at least Paramedic or Senior Doctor rank"
 const FTO_RANKS = ["Director", "Chief", "Deputy Chief", "Assistant Director", "Chief Medical Officer (CMO)", "Medical Officer", "Senior Doctor", "Lead Paramedic", "Combat Medic", "Paramedic"];

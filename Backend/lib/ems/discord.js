@@ -23,6 +23,8 @@ const KINDS = [
   ["hr.rank", "Promotions and demotions"], ["hr.join", "New members"], ["hr.leave", "Leave approved"],
   ["hr.recruit", "New job applications"], ["hr.discipline", "Discipline issued (private channel!)"],
   ["train.sop", "New SOP version in force"], ["train.fto", "Field training started and finished"],
+  ["dispatch", "Dispatch: new emergency calls and assignments"], ["academy", "Academy: courses passed, certifications expiring"],
+  ["inventory", "Inventory: stock running low"], ["automation", "Automation rules (messages you set up)"], ["admin.log", "Admin log: settings and module changes (private channel!)"],
 ];
 const KIND_IDS = new Set(KINDS.map((k) => k[0]));
 const rid = () => require("crypto").randomBytes(5).toString("hex");
@@ -92,7 +94,7 @@ async function status() {
   const state = !has ? "pending" : !c.lastCheck || !c.lastCheck.at ? "unchecked" : c.lastCheck.ok ? "connected" : "error";
   return {
     state, tokenSet: has, enabled: !!c.enabled, ...legacyView(c.servers[0]), servers: c.servers, kinds: KINDS.map(([id, name]) => ({ id, name })),
-    gateway: !!c.gateway, rankFromDiscord: !!c.rankFromDiscord, commands: c.commands !== false, commandsAt: c.commandsAt || null,
+    gateway: !!c.gateway, rankFromDiscord: !!c.rankFromDiscord, commands: c.commands !== false, commandsOff: c.commandsOff || [], commandsAt: c.commandsAt || null,
     bot: (() => { try { const b = require("./discordBot").status(); return { status: b.status, error: b.error, since: b.since, name: b.botName, membersIntent: b.intents === 0 ? null : b.intents === 3, lastEvent: b.lastEvent }; } catch (e) { return null; } })(), lastCheck: c.lastCheck && c.lastCheck.at ? { ok: c.lastCheck.ok, at: c.lastCheck.at, bot: c.lastCheck.bot || "", guild: c.lastCheck.guild || "", error: c.lastCheck.error || "" } : null,
   };
 }

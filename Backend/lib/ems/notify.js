@@ -6,8 +6,9 @@ const { Notification } = require("../../models/ems/comms");
 const live = require("./live");
 
 async function notify(users, n) {
-  const ids = [...new Set((Array.isArray(users) ? users : [users]).filter(Boolean).map(String))];
+  let ids = [...new Set((Array.isArray(users) ? users : [users]).filter(Boolean).map(String))];
   if (!ids.length) return 0;
+  if (!n.urgent && n.kind) { const off = new Set((await User.find({ _id: { $in: ids }, muted: n.kind }).select("_id").lean()).map((u) => String(u._id))); ids = ids.filter((id) => !off.has(id)); if (!ids.length) return 0; }
   const doc = { kind: n.kind || "info", title: String(n.title).slice(0, 160), body: String(n.body || "").slice(0, 400), link: /^\/ems\//.test(n.link || "") ? n.link : "", urgent: !!n.urgent, at: new Date() };
   const saved = await Notification.insertMany(ids.map((user) => ({ ...doc, user })), { ordered: false }).catch(() => []);
   for (const s of saved) live.toUsers([s.user], "notify", { id: String(s._id), ...doc, at: doc.at.toISOString() });

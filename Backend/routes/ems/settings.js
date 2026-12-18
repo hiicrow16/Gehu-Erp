@@ -32,6 +32,11 @@ router.put("/settings", wrap(async (req, res) => {
     need(A.has(req, "sys.security"), "You don't have permission to change security settings.", 403);
     for (const [k, lo, hi] of [["sessionHours", 1, 72], ["maxSessionDays", 1, 30], ["lockAfter", 3, 20], ["lockMinutes", 1, 1440]])
       if (b.security[k] !== undefined) { const n = Number(b.security[k]); need(Number.isInteger(n) && n >= lo && n <= hi, `${k}: ${lo} to ${hi}.`); set["security." + k] = n; }
+    if (b.security.twoFactor !== undefined) {
+      need(["optional", "admins", "all"].includes(b.security.twoFactor), "Two-factor: optional, admins or all.");
+      if (b.security.twoFactor !== "optional") need(req.ems.user.totp && req.ems.user.totp.enabled, "Turn on two-factor sign-in for yourself first, so you can't lock yourself out.", 409);
+      set["security.twoFactor"] = b.security.twoFactor;
+    }
   }
   if (b.duty) {
     need(A.has(req, "duty.config"), "You don't have permission to change duty settings.", 403);

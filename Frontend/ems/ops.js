@@ -78,16 +78,18 @@
 
   /* ---------- shifts ---------- */
   E.page(/^\/ems\/shifts$/, function () {
-    return E.api("GET", "/shifts").then(function (d) {
+    return Promise.all([E.api("GET", "/shifts"), E.loadShiftTypes ? E.loadShiftTypes() : null]).then(function (rr) {
+      var d = rr[0], ST = (rr[1] && rr[1].types) || [], typeOf = function (k) { return ST.filter(function (t) { return t.key === k; })[0]; };
       if (!d.success) return E.errorBox(d);
-      E._shifts = d.items;
+      E._shifts = d.items; E._stypes = ST;
       var byDay = {}, days = [];
       d.items.forEach(function (s) { var k = F.date(s.startsAt); if (!byDay[k]) { byDay[k] = []; days.push(k); } byDay[k].push(s); });
-      return '<div class="page-head"><div><h1>Shifts</h1><p class="sub">The next 14 days.</p></div>' + (d.canManage ? '<button class="btn pri" data-newshift>New shift</button>' : "") + "</div>" +
+      return '<div class="page-head"><div><h1>Shifts</h1><p class="sub">The next 14 days.</p></div><div class="row"><a class="btn" href="/ems/shifts/swaps">Swaps</a>' + (E.can("duty.config") ? '<a class="btn" href="/ems/shifts/settings">Rules</a>' : "") + (d.canManage ? '<button class="btn pri" data-newshift>New shift</button>' : "") + "</div></div>" +
         (days.length ? days.map(function (k) {
           return "<h3>" + esc(k) + '</h3><div class="stack">' + byDay[k].map(function (s) {
-            return '<div class="card"><div class="spread"><div><b>' + esc(s.title) + '</b><div class="muted small">' + F.time(s.startsAt) + " – " + F.time(s.endsAt) + (s.open ? "" : " · filled by command") + "</div></div><div class=\"row\">" + E.badge(s.members.length + (s.capacity ? " of " + s.capacity : "") + " going", s.full ? "warn" : "plain") +
-              (s.mine ? '<button class="btn sm" data-leave="' + s.id + '">Leave</button>' : s.open && !s.full ? '<button class="btn sm pri" data-join="' + s.id + '">Sign up</button>' : "") +
+            var ty = typeOf(s.type); return '<div class="card"' + (ty ? ' style="border-left:4px solid ' + esc(ty.color) + '"' : "") + '><div class="spread"><div><b>' + esc(s.title) + "</b>" + (ty ? ' <span class="muted small">' + esc(ty.label) + "</span>" : "") + '<div class="muted small">' + F.time(s.startsAt) + " – " + F.time(s.endsAt) + (s.open ? "" : " · filled by command") + "</div></div><div class=\"row\">" + E.badge(s.members.length + (s.capacity ? " of " + s.capacity : "") + " going", s.full ? "warn" : "plain") +
+              (s.mine ? '<button class="btn sm" data-leave="' + s.id + '">Leave</button>' + (new Date(s.startsAt) > new Date() ? '<button class="btn sm" data-swap="' + s.id + '">Swap</button>' : "") : s.open && !s.full ? '<button class="btn sm pri" data-join="' + s.id + '">Sign up</button>' : "") +
+              (new Date(s.startsAt) <= new Date() && (s.mine || E.can("duty.view")) ? '<a class="btn sm" href="/ems/shifts/' + s.id + '/attendance">Attendance</a>' : "") +
               (d.canManage ? '<button class="btn sm" data-editshift="' + s.id + '">Edit</button><button class="btn sm bad" data-delshift="' + s.id + '">Delete</button>' : "") + "</div></div>" +
               (s.notes ? '<p class="small" style="margin:8px 0 0">' + esc(s.notes) + "</p>" : "") + (s.members.length ? '<div class="row small" style="margin-top:8px">' + s.members.map(function (m) { return E.badge((m.callSign ? m.callSign + " " : "") + m.fullName, m.id === E.me.id ? "info" : "plain"); }).join("") + "</div>" : "") + "</div>";
           }).join("") + "</div>";
@@ -97,12 +99,13 @@
     var shifts = E._shifts || [];
     $$("[data-join],[data-leave]").forEach(function (b) { b.onclick = function () { var j = !!b.dataset.join; E.api("POST", "/shifts/" + (b.dataset.join || b.dataset.leave) + "/" + (j ? "join" : "leave")).then(function (r) { E.toast(r.success ? (j ? "You're on this shift." : "You've left this shift.") : r.message, !r.success); E.route(); }); }; });
     var form = function (s) {
-      s = s || { title: "", capacity: 0, open: true, notes: "", members: [] };
+      s = s || { title: "", capacity: 0, open: true, notes: "", members: [], type: "standard" };
       var start = s.startsAt ? E.toInput(s.startsAt) : E.dayInput() + "T20:00", end = s.endsAt ? E.toInput(s.endsAt) : E.dayInput() + "T23:00";
-      return '<div class="form"><label class="f"><span>Title</span><input class="in" name="title" value="' + esc(s.title) + '" placeholder="e.g. Evening patrol"></label><div class="two"><label class="f"><span>Starts (' + esc(E.tzName()) + ')</span><input class="in" type="datetime-local" name="startsAt" value="' + start + '"></label><label class="f"><span>Ends</span><input class="in" type="datetime-local" name="endsAt" value="' + end + '"></label></div>' +
+      return '<div class="form"><div class="two"><label class="f"><span>Title</span><input class="in" name="title" value="' + esc(s.title) + '" placeholder="e.g. Evening patrol"></label><label class="f"><span>Type</span><select class="in" name="type">' + E.opts((E._stypes || []).map(function (t) { return [t.key, t.label]; }), s.type || "standard") + "</select></label></div>" + '<div class="two"><label class="f"><span>Starts (' + esc(E.tzName()) + ')</span><input class="in" type="datetime-local" name="startsAt" value="' + start + '"></label><label class="f"><span>Ends</span><input class="in" type="datetime-local" name="endsAt" value="' + end + '"></label></div>' +
         '<div class="two"><label class="f"><span>Places (0 = no limit)</span><input class="in" type="number" min="0" max="100" name="capacity" value="' + (s.capacity || 0) + '"></label><label class="check" style="align-self:end"><input type="checkbox" name="open"' + (s.open ? " checked" : "") + '> <span>Members can sign themselves up</span></label></div><label class="f"><span>Notes</span><textarea class="in" name="notes">' + esc(s.notes) + "</textarea></label></div>";
     };
-    var body = function (f) { var d = E.formData(f); return { title: d.title, startsAt: E.fromInput(d.startsAt), endsAt: E.fromInput(d.endsAt), capacity: Number(d.capacity || 0), open: f.open.checked, notes: d.notes }; };
+    var body = function (f) { var d = E.formData(f); var o = { title: d.title, startsAt: E.fromInput(d.startsAt), endsAt: E.fromInput(d.endsAt), capacity: Number(d.capacity || 0), open: f.open.checked, notes: d.notes }; if (d.type) o.type = d.type; return o; };
+    $$("[data-swap]").forEach(function (b) { b.onclick = function () { E.api("GET", "/shifts/people").then(function (mm) { var list = mm.items || []; E.dialog({ title: "Ask to swap this shift", body: '<div class="form"><label class="f"><span>Who takes it</span><select class="in" name="to"><option value="">Anyone</option>' + E.opts(list.map(function (x) { return [x.id, x.fullName]; })) + '</select></label><label class="f"><span>Note (optional)</span><input class="in" name="note" maxlength="300"></label></div>', ok: "Ask", submit: function (f) { var v = E.formData(f); return E.send("POST", "/shifts/" + b.dataset.swap + "/swap", { to: v.to || null, note: v.note }); } }).then(function (r) { if (r) E.go("/ems/shifts/swaps"); }); }); }; });
     var nb = $("[data-newshift]"); if (nb) nb.onclick = function () { E.dialog({ title: "New shift", body: form(), ok: "Create", submit: function (f) { return E.send("POST", "/shifts", body(f)); } }).then(function (r) { if (r) { E.toast("Shift planned."); E.route(); } }); };
     $$("[data-editshift]").forEach(function (b) { b.onclick = function () { var s = shifts.filter(function (x) { return x.id === b.dataset.editshift; })[0]; E.dialog({ title: "Edit shift", body: form(s), submit: function (f) { return E.send("PUT", "/shifts/" + s.id, body(f)); } }).then(function (r) { if (r) { E.toast("Saved."); E.route(); } }); }; });
     $$("[data-delshift]").forEach(function (b) { b.onclick = function () { E.confirm("Delete this shift?", "Everyone signed up is taken off it.", "Delete", true).then(function (ok) { if (ok) E.api("DELETE", "/shifts/" + b.dataset.delshift).then(function (r) { E.toast(r.success ? "Deleted." : r.message, !r.success); E.route(); }); }); }; });

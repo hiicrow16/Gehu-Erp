@@ -1,7 +1,7 @@
 // HIICROW EMS Command: sign-in, first-run setup, password links, the member dashboard and "my profile".
 (function () {
   "use strict";
-  var E = window.EMS, $ = E.$, esc = E.esc;
+  var E = window.EMS, $ = E.$, $$ = E.$$, esc = E.esc;
 
   function authCard(inner) {
     var h = E.hospital || {}, logo = h.logos && (h.logos.loginLogo || h.logos.emsLogo || h.logos.hospitalLogo);
@@ -28,10 +28,23 @@
       E.busy(btn, true);
       E.api("POST", "/auth/login", d, { quiet: true }).then(function (r) {
         if (!r.success) { E.busy(btn, false); err.textContent = r.message; err.hidden = false; f.password.value = ""; f.password.focus(); return; }
+        if (r.twoFactor) return codeStep(f, r.ticket);
         E.loadMe().then(function () { E.applyBranding(); E.go(nextUrl(), true); });
       });
     };
   } });
+
+  // second step of signing in: the 6-digit code from their app, or a recovery code
+  function codeStep(f, ticket) {
+    f.innerHTML = '<p>Enter the 6-digit code from your authenticator app.</p><label class="f"><span>Code</span><input class="in" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="11" autofocus></label><p class="muted small">Lost your phone? Enter one of your recovery codes instead.</p><div class="msg bad" data-err hidden></div><button class="btn pri" type="submit">Sign in</button>';
+    var err = $("[data-err]", f), btn = $("button", f); f.code.focus();
+    f.onsubmit = function (e) { e.preventDefault(); E.busy(btn, true);
+      E.api("POST", "/auth/login/2fa", { ticket: ticket, code: f.code.value }, { quiet: true }).then(function (r) {
+        if (!r.success) { E.busy(btn, false); err.textContent = r.message; err.hidden = false; f.code.value = ""; if (/again/.test(r.message)) setTimeout(function () { E.go("/ems/login", true); }, 1800); return; }
+        if (r.recoveryLeft !== undefined) E.toast("Signed in with a recovery code. " + r.recoveryLeft + " left.");
+        E.loadMe().then(function () { E.applyBranding(); E.go(nextUrl(), true); });
+      }); };
+  }
 
   /* ---------- first-run setup ---------- */
   E.page(/^\/ems\/setup$/, function () {
@@ -99,10 +112,39 @@
       "</dd><dt>Specialisations</dt><dd>" + (me.specialisations.length ? me.specialisations.map(function (s) { return E.badge(s, "plain"); }).join(" ") : "–") + "</dd><dt>Discord</dt><dd>" + esc(me.discordName || "Not linked") + "</dd><dt>Joined</dt><dd>" + E.fmt.date(me.joinedAt) + "</dd><dt>My permissions</dt><dd>" + (me.isDirector ? "Everything (Director)" : me.perms.length + " permissions") + "</dd></dl>" +
       '<p class="muted small" style="margin-bottom:0">Your details are kept by command staff. Ask them if something is wrong.</p></div>';
   }, { title: "My profile", after: function () { (E.profileAfter || []).forEach(function (f) { f(); }); } });
+  // two-factor card on the security page
+  function codesHtml(list) { return '<div class="msg warn"><b>Save these recovery codes now.</b> Each works once if you lose your phone. They won\'t be shown again.</div><pre class="card mono" style="user-select:all">' + list.join("\n") + "</pre>"; }
+  function tfa() {
+    var box = $("#tfaBox"); if (!box) return;
+    E.api("GET", "/auth/2fa").then(function (d) {
+      if (!d.success) return;
+      box.innerHTML = '<div class="card" style="margin-bottom:14px"><div class="spread"><h2 style="margin:0">Two-factor sign-in</h2>' + (d.enabled ? E.badge("On", "good") : d.required ? E.badge("Required", "bad") : E.badge("Off", "plain")) + "</div>" +
+        (d.required && !d.enabled ? '<div class="msg warn">Your position has to use two-factor sign-in. Set it up to keep using EMS Command.</div>' : "") +
+        (d.enabled ? '<p class="muted">On since ' + E.fmt.date(d.enabledAt) + ". " + d.recoveryLeft + ' recovery codes left.</p><div class="row"><button class="btn" data-tfa="codes">New recovery codes</button>' + (d.required ? "" : '<button class="btn danger" data-tfa="off">Turn off</button>') + "</div>"
+          : '<p class="muted">After your password you also type a code from an app on your phone (Google Authenticator, Microsoft Authenticator, Authy, 1Password…). Someone with only your password can\'t sign in.</p><button class="btn pri" data-tfa="setup">Set it up</button>') + '<div id="tfaStep"></div></div>';
+      var step = $("#tfaStep");
+      $$("[data-tfa]").forEach(function (b) { b.onclick = function () { var k = b.dataset.tfa;
+        if (k === "setup") step.innerHTML = '<form class="form" id="tfa1" style="margin-top:12px"><label class="f"><span>Your password</span><input class="in" type="password" name="password" autocomplete="current-password"></label><button class="btn pri">Next</button></form>';
+        if (k === "codes") step.innerHTML = '<form class="form" id="tfaC" style="margin-top:12px"><label class="f"><span>A code from your app</span><input class="in" name="code" inputmode="numeric" maxlength="7"></label><p class="muted small">Your old recovery codes stop working.</p><button class="btn">Make new codes</button></form>';
+        if (k === "off") step.innerHTML = '<form class="form" id="tfaO" style="margin-top:12px"><label class="f"><span>Your password</span><input class="in" type="password" name="password" autocomplete="current-password"></label><label class="f"><span>A code from your app (or a recovery code)</span><input class="in" name="code" maxlength="11"></label><button class="btn danger">Turn off</button></form>';
+        var f1 = $("#tfa1"); if (f1) f1.onsubmit = function (e) { e.preventDefault(); E.api("POST", "/auth/2fa/setup", { password: f1.password.value }).then(function (r) {
+          if (!r.success) return E.toast(r.message, true);
+          step.innerHTML = '<ol style="margin-top:12px"><li>In your authenticator app, add an account. On this phone you can <a href="' + esc(r.uri) + '">open it in the app</a>; otherwise choose “enter a setup key” and type:<div class="card mono" style="user-select:all;margin:8px 0;font-size:1.1em">' + esc(r.secret) + '</div>Account: <b>' + esc(E.me.username) + '</b> · Type: time-based</li><li>Type the 6-digit code the app shows:</li></ol><form class="form" id="tfa2"><label class="f"><span>Code</span><input class="in" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></label><button class="btn pri">Turn on</button></form>';
+          var f2 = $("#tfa2"); f2.code.focus(); f2.onsubmit = function (e2) { e2.preventDefault(); E.api("POST", "/auth/2fa/enable", { code: f2.code.value }).then(function (r2) {
+            if (!r2.success) return E.toast(r2.message, true);
+            step.innerHTML = codesHtml(r2.recoveryCodes) + '<button class="btn pri" data-tfadone>I saved them</button>';
+            $("[data-tfadone]").onclick = function () { E.loadMe().then(function () { E.route(); }); };
+          }); };
+        }); };
+        var fc = $("#tfaC"); if (fc) fc.onsubmit = function (e) { e.preventDefault(); E.api("POST", "/auth/2fa/recovery", { code: fc.code.value }).then(function (r) { if (!r.success) return E.toast(r.message, true); step.innerHTML = codesHtml(r.recoveryCodes); }); };
+        var fo = $("#tfaO"); if (fo) fo.onsubmit = function (e) { e.preventDefault(); E.api("POST", "/auth/2fa/disable", { password: fo.password.value, code: fo.code.value }).then(function (r) { E.toast(r.success ? "Two-factor sign-in is off." : r.message, !r.success); if (r.success) E.route(); }); };
+      }; });
+    });
+  }
   E.page(/^\/ems\/profile\/security$/, function () {
     return Promise.all([E.api("GET", "/auth/sessions"), E.api("GET", "/auth/logins")]).then(function (r) {
       var s = r[0], l = r[1];
-      return '<div class="page-head"><h1>My profile</h1></div>' + profileTabs("s") +
+      return '<div class="page-head"><h1>My profile</h1></div>' + profileTabs("s") + '<div id="tfaBox"></div>' +
         '<div class="grid g2" style="align-items:start"><div class="card"><h2>Change password</h2><form class="form" id="pwF" novalidate><input type="hidden" name="username" value="' + esc(E.me.username) + '" autocomplete="username"><label class="f"><span>Current password</span><input class="in" type="password" name="current" autocomplete="current-password"></label>' +
         '<label class="f"><span>New password</span><input class="in" type="password" name="password" autocomplete="new-password"><div class="hint">10+ characters with a letter and a number. Your other devices will be signed out.</div></label><label class="f"><span>Type it again</span><input class="in" type="password" name="again" autocomplete="new-password"></label><div class="msg bad" data-err hidden></div><div><button class="btn pri">Change password</button></div></form></div>' +
         '<div class="card"><div class="spread"><h2 style="margin:0">Signed-in devices</h2>' + ((s.items || []).length > 1 ? '<button class="btn sm" data-others>Sign out the others</button>' : "") + "</div>" +
@@ -110,6 +152,7 @@
         '<h2 style="margin-top:20px">Recent sign-ins</h2>' + E.table(["When", "Result", "Device"], (l.items || []).map(function (x) { return [E.fmt.dt(x.at), x.ok ? E.badge("Signed in", "good") : E.badge(reasonText(x.reason), "bad"), esc(ua(x.ua))]; }));
     });
   }, { title: "Password and sessions", after: function () {
+    tfa();
     var f = $("#pwF");
     if (f) f.onsubmit = function (e) {
       e.preventDefault(); var d = E.formData(f), err = $("[data-err]", f);

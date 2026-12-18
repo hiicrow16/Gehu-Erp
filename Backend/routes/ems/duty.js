@@ -205,7 +205,7 @@ router.get("/duty/export.csv", A.can("duty.export"), wrap(async (req, res) => {
 
 /* ---------- shifts ---------- */
 function shiftView(s, me) {
-  return { id: String(s._id), title: s.title, startsAt: iso(s.startsAt), endsAt: iso(s.endsAt), capacity: s.capacity, open: s.open, notes: s.notes,
+  return { id: String(s._id), title: s.title, type: s.type || "standard", startsAt: iso(s.startsAt), endsAt: iso(s.endsAt), capacity: s.capacity, open: s.open, notes: s.notes,
     members: (s.members || []).map((m) => (m && m.fullName ? { id: String(m._id), fullName: m.fullName, callSign: m.callSign || "" } : { id: String(m) })),
     mine: (s.members || []).some((m) => String(m._id || m) === String(me)), full: !!s.capacity && (s.members || []).length >= s.capacity };
 }
@@ -220,6 +220,7 @@ const shiftFields = async (b) => {
   if (b.capacity !== undefined) { const n = Number(b.capacity || 0); need(Number.isInteger(n) && n >= 0 && n <= 100, "Places: 0 (no limit) to 100."); out.capacity = n; }
   if (b.open !== undefined) out.open = !!b.open;
   if (b.notes !== undefined) out.notes = str(b.notes, 600);
+  if (b.type !== undefined) { const types = require("./shifts").cfgOf(await A.settings()).types.map((t) => t.key); need(types.includes(String(b.type)), "Pick a shift type."); out.type = String(b.type); }
   if (b.members !== undefined) {
     const ids = [...new Set((Array.isArray(b.members) ? b.members : []).map(String))].filter((x) => OID.test(x)).slice(0, 100);
     const found = await User.find({ _id: { $in: ids }, archived: false }).select("_id").lean();

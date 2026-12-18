@@ -37,6 +37,8 @@ Config.Commands = {
     duty = 'emsduty',
     status = 'emsstatus',
     link = 'emslink',
+    attach = 'emsattach', -- take a dispatch call: /emsattach 12
+    unit = 'emsunit',     -- your unit status on that call: /emsunit onscene
 }
 
 -- PHMC rank → framework job grade. Even when the Director switches it on in EMS Command, this server only applies

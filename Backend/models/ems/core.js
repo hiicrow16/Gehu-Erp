@@ -58,6 +58,13 @@ const userSchema = new Schema({
   roles: [{ type: ID, ref: "EmsRole" }],
   grants: [{ type: String }],
   denies: [{ type: String }],
+  tempGrants: [{ _id: false, perm: String, until: Date, by: { type: ID, ref: "EmsUser" }, byName: String, reason: String }], // end by themselves
+  custom: { type: Schema.Types.Mixed, default: {} }, // values of the admin-defined profile fields
+  muted: { type: [String], default: [] }, // notification kinds this member doesn't want in their bell (urgent ones still come)
+  totp: { // two-factor sign-in (lib/ems/totp.js); secrets are encrypted and never sent to a page
+    secret: { type: String, select: false }, pending: { type: String, select: false }, enabled: { type: Boolean, default: false }, enabledAt: Date,
+    lastStep: { type: Number, default: null }, recovery: { type: [String], select: false }, ticketHash: { type: String, select: false, index: { sparse: true } }, ticketUntil: Date, ticketTries: { type: Number, default: 0 },
+  },
   ftoCertified: { type: Boolean, default: false },
   fto: { type: ID, ref: "EmsUser", default: null }, // assigned FTO, for trainees
   failedLogins: { type: Number, default: 0, select: false },
@@ -149,6 +156,7 @@ const settingSchema = new Schema({
     sessionHours: { type: Number, default: 12, min: 1, max: 72 },
     maxSessionDays: { type: Number, default: 7, min: 1, max: 30 },
     lockAfter: { type: Number, default: 5, min: 3, max: 20 },
+    twoFactor: { type: String, enum: ["optional", "admins", "all"], default: "optional" }, // who must use two-factor sign-in
     lockMinutes: { type: Number, default: 15, min: 1, max: 1440 },
   },
   discord: { // Discord settings (the bot token itself is only ever an environment variable on the server)
@@ -158,6 +166,7 @@ const settingSchema = new Schema({
     rankFromDiscord: { type: Boolean, default: false }, // accept rank-role changes made in Discord (by authorised staff only)
     adminRoles: { type: [String], default: [] }, // if set, a Discord rank change also needs one of these roles on the person making it
     commands: { type: Boolean, default: true }, // slash commands answer (when the bot connection is on)
+    commandsOff: { type: [String], default: [] }, // single slash commands switched off
     appId: { type: String, default: "" }, commandsAt: { type: Date, default: null },
     servers: { type: Schema.Types.Mixed, default: null }, // [{ id, name, guildId, rankRoles, adminRoles, channels: [{ channelId, kinds, departments, access }] }] (lib/ems/discord.js); null = the old single-server fields above
   },
@@ -185,7 +194,9 @@ const settingSchema = new Schema({
     maxHours: { type: Number, default: 12, min: 2, max: 24 }, // a session left open longer is closed at this length
   },
   modules: { type: Schema.Types.Mixed, default: {} }, // { recruitment: false, … }: switched-off modules (lib/ems/config.js MODULES)
-  hr: { type: Schema.Types.Mixed, default: {} }, // HR rules: appealDays, strikeGuide, scorecard, specialisations (defaults in lib/ems/config.js)
+  hr: { type: Schema.Types.Mixed, default: {} },
+  personnel: { type: Schema.Types.Mixed, default: {} }, // { fields: [{ key, label, type, options, required, visibility, selfEdit }] }
+  phases: { type: Schema.Types.Mixed, default: {} }, // settings of the master-plan modules (dispatch, academy, inventory, …) // HR rules: appealDays, strikeGuide, scorecard, specialisations (defaults in lib/ems/config.js)
   extra: { type: Schema.Types.Mixed, default: {} }, // later phases keep their own settings here
 }, { timestamps: true, collection: "emsSettings", minimize: false });
 const Setting = mongoose.models.EmsSetting || mongoose.model("EmsSetting", settingSchema);
