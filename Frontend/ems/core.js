@@ -164,25 +164,34 @@
   function route() {
     cleanup.forEach(function (fn) { try { fn(); } catch (e) {} }); cleanup = [];
     var path = location.pathname.replace(/\/+$/, "") || "/ems";
-    if (path === "/ems") return E.go(E.me ? "/ems/dashboard" : "/ems/login", true);
+    // /ems is the public PHMC website (ems/site.js); with that module switched off it goes where it used to
+    if (path === "/ems" && (!E.pages.some(function (p) { return p.re.test("/ems"); }) || (E.modules && E.modules.website === false))) return E.go(E.me ? E.landing() : "/ems/login", true);
     var hit = find(path);
     if (!hit) return shell("Not found", '<div class="card">' + E.empty("Page not found", "That EMS page doesn't exist.", '<a class="btn" href="/ems/dashboard">Go to the dashboard</a>') + "</div>");
     var o = hit.p.o;
     if (!o.public && !E.me) return E.go("/ems/login?next=" + encodeURIComponent(location.pathname + location.search), true);
     if (!o.public && E.me && E.me.must2fa && path !== "/ems/profile/security") return E.go("/ems/profile/security", true); // their position needs two-factor sign-in first
-    if (o.public && o.signedOutOnly && E.me) return E.go("/ems/dashboard", true);
+    if (o.public && o.signedOutOnly && E.me) return E.go(E.landing(), true);
     var perms = o.perms || (o.perm ? [o.perm] : null);
     if (perms && !E.canAny.apply(null, perms)) return shell(o.title || "No access", '<div class="card">' + E.empty("You don't have access to this page", "Ask command staff if you think you should.") + "</div>", o);
     if (!o.public && E.modOff(path)) return shell(o.title || "Switched off", '<div class="card">' + E.empty("This module is switched off", "Its records are kept. " + (E.can("sys.modules") ? "You can switch it on in the control centre." : "Ask a Director if you need it."), E.can("sys.modules") ? '<a class="btn pri" href="/ems/admin/control">Control centre</a>' : "") + "</div>", o);
     var out = hit.p.view.apply(null, hit.m.slice(1));
     var draw = function (html) {
       if (o.public) { $("#app").className = ""; $("#app").innerHTML = html; } else shell(o.title, html, o);
-      document.title = (o.title ? o.title + " · " : "") + ((E.hospital && E.hospital.short) || "EMS") + " EMS Command";
+      document.title = o.site ? (o.title && o.title.indexOf((E.hospital && E.hospital.name) || "\u0000") < 0 ? o.title + " · " : "") + ((E.hospital && E.hospital.name) || "Pillbox Hill Medical Centre") : (o.title ? o.title + " · " : "") + ((E.hospital && E.hospital.short) || "EMS") + " EMS Command";
       if (o.after) o.after(); E.ready.forEach(function (fn) { fn(path); });
     };
     if (out && out.then) { if (!o.public) shell(o.title, E.loading(), o); out.then(draw); } else draw(out);
   }
   E.route = route;
+  // where a member lands after signing in, by what they can do (each page checks permissions on the server too)
+  E.landing = function () {
+    if (!E.me) return "/ems/login";
+    if (E.me.isDirector) return "/ems/admin/control";
+    if (E.can("personnel.edit") && E.can("duty.view")) return "/ems/command";
+    if (E.can("dispatch.manage") && !E.modOff("/ems/dispatch")) return "/ems/dispatch";
+    return "/ems/dashboard";
+  };
 
   /* ---------- the shell ---------- */
   function brandHtml() {

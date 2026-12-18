@@ -35,7 +35,7 @@ pub.get("/files/:id", wrap(async (req, res, next) => {
     res.removeHeader("Vary");
     bucket().openDownloadStream(f._id).on("error", () => res.end()).pipe(res);
   };
-  if (f.metadata.kind === "logo") return send();
+  if (f.metadata.kind === "logo" || f.metadata.kind === "web") return send(); // logos and public website pictures
   A.signedIn(req, res, (e) => (e ? next(e) : send()));
 }));
 
@@ -81,3 +81,4 @@ router.delete("/members/:id/avatar", wrap(async (req, res) => {
 module.exports = router;
 module.exports.pub = pub;
 module.exports.SLOTS = SLOTS;
+module.exports.store = store;

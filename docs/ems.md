@@ -300,6 +300,33 @@ approvals are described in **[ems-fivem.md](ems-fivem.md)**. The game-side insta
 - **Documents** (Operations → Documents): PDFs, pictures, Word / Excel / PowerPoint and .txt / .csv files up to 10 MB, checked by their first bytes, in folders, with versions and a "who can see it" permission. PDFs and pictures open in a sandboxed tab; other files download. Google Docs / Sheets / Drive files can be added as links (links only: nothing is copied from Google). Archive first; only a Director deletes for good.
 - **Two-factor sign-in** (My profile → Password and sessions): after the password, a 6-digit code from an authenticator app, or one of ten one-time recovery codes. Settings → Security can require it for the Director and anyone with system permissions, or for everyone; members who need it and haven't set it up can only open the setup page. An admin above a member can reset it (lost phone), which signs them out everywhere. Secrets are encrypted: set `EMS_TOTP_KEY` on Render (long random text) to keep the key outside the database.
 
+## Public PHMC website (front page at /ems)
+
+`/ems` is now the public PHMC website. Nobody needs to sign in to see it; staff use the separate **EMS Personnel Sign In** button.
+
+- **Pages**: Home (`/ems`), About PHMC (`/ems/about`), Our Medical Team (`/ems/team`, one page per doctor), City Operations (`/ems/city`), News & Announcements (`/ems/news`), Bulletin Board (`/ems/bulletin`), Recruitment (`/ems/join`, since `/ems/recruitment` is the staff review page), Contact (`/ems/contact`).
+- **Live city status**: personnel, available, on calls, transporting, off duty, active units, and active calls only if you allow it. Each number is worked out on the server.
+  - A member counts as **available** only when all of these hold: their account is active, they are on PHMC duty, their game character is linked and verified, they are connected to a game server that has sent a heartbeat within the stale timeout, their game job is an EMS job (and job duty is on, if that's required), they aren't attached to a call, and they haven't set On break or Unavailable.
+  - Clocking in on the website alone never makes anyone available.
+  - With no game server connected, or a quiet one, the site says **Live status paused** and gives the last verified time; nobody is shown as available.
+  - Pages update through a second Socket.IO channel, `/ems/api/v1/live-public`. It needs no sign-in, carries no data (only "status changed" or "content changed"), and works with polling only. Pages also refresh on a timer.
+- **Medical team**: nobody appears until a website manager lists them. Members can send a biography and specialization for approval from My profile.
+  - What visitors see (photo, bio, rank, department, availability, specialization, qualifications, achievements, joined, service) is chosen in the manager.
+  - Usernames, EMS IDs, Discord and game identifiers, notes, discipline and patient data are never sent; the public API builds every answer field by field.
+- **Newsroom**: draft → (send for approval) → publish now or at a set time → unpublish → archive → delete. Writing needs `web.news`; publishing, scheduling and unpublishing need `web.publish`.
+- **Bulletin board** (`web.bulletin`): public or staff-only notices with category, priority, picture, link, pin, feature, show-from and expiry. Expired notices are archived automatically.
+  - Visitors can share a notice or report it as incorrect through the contact form.
+- **Contact form**: general enquiries, recruitment enquiries and corrections. Spam is held back by a CAPTCHA picture, a hidden field, a rate limit, and a limit on links. The IP is stored only as a hash and never shown. Messages arrive under Public website → Enquiries.
+- **City activity feed**: only approved lines are public. Automatic lines (a unit became available, news published, an important notice, recruitment opened or closed, hospital status changed) wait for approval unless you set that kind to go public on its own.
+  - Never put patient or incident details in a line.
+- **Public map** (off by default): hospitals and announced locations at in-game coordinates on a plain grid, or on a map picture you have the right to use. It never shows units or incidents.
+- **Public Website Manager** (Administration → Public website, `web.manage`, Director only by default):
+  - Subsections: Homepage (hero, buttons, pictures, section order and switches, navigation), Appearance (accent colour, font, page metadata, social links), Medical team page, City operations (numbers shown, status wording and visibility, hospital status, activity auto-approval, map), Recruitment (open or close, positions, requirements, process, training, FAQ), About, contact and footer.
+  - Edits go to a draft. **Save and preview** opens `/ems?preview=1`, which only website managers can see. **Publish** writes a settings version, which you can compare and restore in Control centre → Settings history.
+- **Sign-in landing**: the Director goes to the control centre, command staff (personnel.edit + duty.view) to the command dashboard, dispatch supervisors to dispatch, and everyone else to their dashboard. Every page and API still checks permissions on the server.
+- **Staff side**: a "My unit status" card on the dashboard (available, on break or unavailable; it counts only while on duty), the staff directory with current statuses, and the staff bulletin.
+- **New permissions**: `web.manage` (Director), `web.news`, `web.publish` and `web.bulletin` (given once to command ranks). The module switch is "Public website"; with it off, `/ems` goes to sign-in as before.
+
 ## Render free plan: what to expect
 
 - The backend sleeps after ~15 minutes without visitors; the first visit after that waits ~30–60 seconds while it wakes. EMS pages keep retrying quietly and the live connection reconnects by itself.

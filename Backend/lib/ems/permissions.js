@@ -8,6 +8,12 @@ const GROUPS = [
     ["dispatch.create", "Create emergency calls"],
     ["dispatch.manage", "Assign units, edit, cancel and reopen calls; dispatch settings"],
   ]],
+  ["Public website", [
+    ["web.manage", "Manage the public website: pages, medical team, city status, enquiries"],
+    ["web.news", "Write newsroom articles"],
+    ["web.publish", "Publish, schedule and unpublish news articles"],
+    ["web.bulletin", "Manage the public bulletin board"],
+  ]],
   ["Patients and certificates", [
     ["patients.view", "Search and open patient records (each opening is audited)"],
     ["patients.edit", "Create and edit patient records and encounters"],
@@ -134,6 +140,7 @@ const COMMAND = [
   "cal.manage", "reports.view", "reports.approve", "reports.export", "assets.manage",
   "fivem.monitor", "fivem.link", "sync.approve", "hr.awards", "hr.reviews",
   "dispatch.create", "dispatch.manage", "academy.manage", "certs.issue", "patients.view", "patients.edit", "shifts.swap", "inventory.manage", "analytics.view", "forms.manage", "automation.manage", "docs.manage",
+  "web.news", "web.publish", "web.bulletin",
 ];
 // SOP §19: "An FTO must hold at least Paramedic or Senior Doctor rank"
 const FTO_RANKS = ["Director", "Chief", "Deputy Chief", "Assistant Director", "Chief Medical Officer (CMO)", "Medical Officer", "Senior Doctor", "Lead Paramedic", "Combat Medic", "Paramedic"];

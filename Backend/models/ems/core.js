@@ -60,6 +60,7 @@ const userSchema = new Schema({
   denies: [{ type: String }],
   tempGrants: [{ _id: false, perm: String, until: Date, by: { type: ID, ref: "EmsUser" }, byName: String, reason: String }], // end by themselves
   custom: { type: Schema.Types.Mixed, default: {} }, // values of the admin-defined profile fields
+  unitStatus: { status: { type: String, default: "available" }, at: Date }, // what the member set while on duty (lib/ems/availability.js)
   muted: { type: [String], default: [] }, // notification kinds this member doesn't want in their bell (urgent ones still come)
   totp: { // two-factor sign-in (lib/ems/totp.js); secrets are encrypted and never sent to a page
     secret: { type: String, select: false }, pending: { type: String, select: false }, enabled: { type: Boolean, default: false }, enabledAt: Date,
@@ -196,6 +197,8 @@ const settingSchema = new Schema({
   modules: { type: Schema.Types.Mixed, default: {} }, // { recruitment: false, … }: switched-off modules (lib/ems/config.js MODULES)
   hr: { type: Schema.Types.Mixed, default: {} },
   personnel: { type: Schema.Types.Mixed, default: {} }, // { fields: [{ key, label, type, options, required, visibility, selfEdit }] }
+  publicSite: { type: Schema.Types.Mixed, default: null }, // the published public website (routes/ems/website.js)
+  publicDraft: { type: Schema.Types.Mixed, default: null }, // the version being edited, shown only as a preview
   phases: { type: Schema.Types.Mixed, default: {} }, // settings of the master-plan modules (dispatch, academy, inventory, …) // HR rules: appealDays, strikeGuide, scorecard, specialisations (defaults in lib/ems/config.js)
   extra: { type: Schema.Types.Mixed, default: {} }, // later phases keep their own settings here
 }, { timestamps: true, collection: "emsSettings", minimize: false });

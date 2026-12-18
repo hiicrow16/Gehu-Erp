@@ -18,6 +18,7 @@ router.use(require("../../lib/ems/config").guard); // a switched-off module refu
 router.use("/", require("./hr").pub); // the public application form (no sign-in)
 router.use("/", require("./files").pub); // logos are public; profile photos check the session themselves
 router.use("/", require("./patients").pub); // the public certificate check
+router.use("/", require("./website").pub); // the public website (no sign-in; fields picked one by one)
 router.use("/", require("./twofactor")); // the code step of signing in, and my two-factor setup (checks sign-in itself)
 router.use("/", require("./auth")); // login, setup, reset links: some routes are public, the rest check sign-in themselves
 router.use(A.signedIn); // everything below needs an EMS session
@@ -34,6 +35,7 @@ router.use("/", require("./inventory")); // stock and fleet maintenance
 router.use("/", require("./insight")); // operations analytics
 router.use("/", require("./forms")); // form builder, automation rules, my notification settings
 router.use("/", require("./documents")); // document manager
+router.use("/", require("./website")); // staff side of the public website, and its manager
 router.use("/", require("./duty"));
 router.use("/", require("./sop"));
 router.use("/", require("./training"));

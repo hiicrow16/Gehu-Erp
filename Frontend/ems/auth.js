@@ -10,7 +10,7 @@
       '<p class="auth-foot">A student-built tool for a GTA RP / FiveM department on <a href="/">hiicrow.site</a>. Not a real medical service. Separate from the college portal: college accounts don\'t work here.</p></div></div>';
   }
   E.authCard = authCard;
-  var nextUrl = function () { var n = E.params().get("next") || ""; return /^\/ems\/[a-z]/.test(n) ? n : "/ems/dashboard"; };
+  var nextUrl = function () { var n = E.params().get("next") || ""; return /^\/ems\/[a-z]/.test(n) && !/^\/ems\/(login|setup)/.test(n) ? n : E.landing(); };
 
   /* ---------- sign in ---------- */
   E.page(/^\/ems\/login$/, function () {

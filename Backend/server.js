@@ -172,8 +172,10 @@ connectDB().then(async () => {
   attachGameServer(server, { allowOrigin: originAllowed, trustProxy: isProd });
   truthOrDare.attach(server, { allowOrigin: originAllowed, trustProxy: isProd });
   require("./lib/ems/live").attach(server, { allowOrigin: originAllowed }); // EMS live updates (long-polling, docs/ems.md)
+  require("./lib/ems/publicLive").attach(server, { allowOrigin: originAllowed }); // public website pings (no data, no sign-in)
   require("./lib/ems/dutyEngine").start(); // EMS: pauses duty hours on game servers that stopped reporting
   require("./lib/ems/discordBot").start(); // EMS: the Discord bot connection, only if switched on and a token is set
-  require("./routes/ems/academy").start(); // EMS: reminders for certificates that run out
+  require("./routes/ems/academy").start();
+  require("./routes/ems/website").start(); // archive expired notices, announce scheduled news // EMS: reminders for certificates that run out
   require("./lib/ems/permRollout").rollout().then((p) => p.length && console.log("EMS: new permissions given to their default ranks:", p.join(", "))).catch((e) => console.error("EMS permission rollout:", e.message));
 });

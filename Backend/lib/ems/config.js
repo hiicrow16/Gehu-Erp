@@ -24,7 +24,7 @@ require("./registry").add(ConfigVersion);
 // status fields written by checks and the system, not by an admin: kept out of history and never restored
 const VOLATILE = /(^|\.)(lastCheck|sheetCheck|driveCheck|commandsAt|appId|requiredSince|lastExport|lastBackup|sheetsLastSync|driveLastSync)$/;
 // who may change (and so restore) each area
-const AREA_PERM = { branding: "sys.branding", system: "sys.settings", security: "sys.security", duty: "duty.config", discord: "int.discord", fivem: "int.fivem", google: "int.google",
+const AREA_PERM = { website: "web.manage", branding: "sys.branding", system: "sys.settings", security: "sys.security", duty: "duty.config", discord: "int.discord", fivem: "int.fivem", google: "int.google",
   recruitment: "hr.applications", training: "training.edit", hr: "sys.settings", modules: "sys.modules", logos: "sys.branding", personnel: "sys.settings", phases: "sys.settings", dispatch: "dispatch.manage", academy: "academy.manage", inventory: "inventory.manage", automation: "automation.manage", notifications: "sys.settings" };
 // switches that need a passing connection check first: a restore may switch them off, never on
 const NEEDS_CHECK = { "discord.enabled": "Discord", "discord.gateway": "the Discord bot connection", "google.sheetsEnabled": "Google Sheets", "google.driveEnabled": "Google Drive", "fivem.requireFiveM": "Require FiveM connection" };
@@ -115,6 +115,7 @@ const MODULES = [
   { key: "forms", label: "Forms", about: "Forms built by command staff, with approval.", api: /^\/forms\b/, pages: ["/ems/forms"] },
   { key: "automation", label: "Automation", about: "Rules that notify or assign courses when something happens.", api: /^\/automation\b/, pages: ["/ems/admin/automation"] },
   { key: "documents", label: "Documents", about: "Files and Google links in folders, with versions.", api: /^\/documents\b/, pages: ["/ems/documents"] },
+  { key: "website", label: "Public website", about: "The public PHMC website: front page, medical team, city status, newsroom, bulletin board.", api: /^\/(public|web)\//, pages: ["/ems/team", "/ems/city", "/ems/news", "/ems/bulletin", "/ems/join", "/ems/admin/website"] },
 ];
 const modState = (s) => Object.fromEntries(MODULES.map((m) => [m.key, !(s.modules && s.modules[m.key] === false)]));
 // Express middleware (mounted before the EMS routers): refuses a switched-off module's API

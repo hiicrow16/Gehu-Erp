@@ -194,4 +194,6 @@ New permissions reach existing ranks once, by the starting defaults (`lib/ems/pe
 | 13 | Document manager (uploads checked by content, versions, view permissions, Google links) | Tested (emsp1114, emsui12). Google files are **links only**: nothing is synced from Google Drive. |
 | 14 | Two-factor sign-in (authenticator app codes, recovery codes, required for admins or everyone, admin reset) | Tested (emsp1114, emsui12). Set `EMS_TOTP_KEY` on Render (any long random text) to keep the encryption key outside the database; until then a random key is kept in the `emsKeys` collection, which backups leave out. |
 
+| Public website | Public PHMC site at /ems, live availability with verification and staleness, medical team with approval and field visibility, newsroom, bulletin, activity feed, enquiries, Website Manager with draft, preview, publish and history, role-based sign-in landing | Tested (emsweb, emsui13). Live availability stays **paused** until a real QBCore or Qbox server sends heartbeats; the logic was tested with game-connection records written straight into the test database. |
+
 None of phases 3 to 14 is **production verified** until it has been used on the live site; FiveM dispatch also needs a real QBCore or Qbox server.
